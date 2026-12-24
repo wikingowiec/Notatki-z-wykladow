@@ -166,6 +166,15 @@ Zainstaluj **Dysk Google na komputer**, a w **Ustawienia → Notatki na telefoni
 
 > Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć. Nagrania i notatki są do własnej nauki.
 
+## Licencja
+
+Aplikacja jest wolnym oprogramowaniem na licencji **GNU GPL w wersji 3** – pełny tekst w pliku [LICENSE](LICENSE).
+Możesz jej używać, zmieniać ją i rozpowszechniać za darmo; zmienione wersje muszą pozostać otwarte na tej samej licencji.
+Autor nie udziela żadnej gwarancji.
+
+Dołączone i pobierane składniki mają własne licencje: czcionki (SIL OFL, `_internal/app/ui/fonts/LICENSE.txt`),
+miniz (MIT), llama.cpp (MIT, `_internal/app/ai/llama.cpp-LICENSE.txt`), modele Bielik i Qwen (Apache 2.0).
+
 ---
 
 <p align="center">

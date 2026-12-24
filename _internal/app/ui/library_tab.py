@@ -1175,7 +1175,7 @@ class LibraryTab(QWidget):
         md = lec.read_text(lec.notes_path) if lec.notes_path.exists() else ""
         items = CS.extract(md)
         cnt = CS.counts(items)
-        names = [tr("Wszystko")] + [f"{CS.KINDS[k]} {cnt[k]}" if cnt[k] else CS.KINDS[k] for k in CS.KINDS]
+        names = [tr("Wszystko")] + [f"{tr(CS.KINDS[k])} {cnt[k]}" if cnt[k] else tr(CS.KINDS[k]) for k in CS.KINDS]
         for b, n in zip(self.cheat_filter.buttons, names):
             b.setText(n)
         self.cheat_filter.buttons[0].setText(tr("Wszystko {n}", n=len(items)) if items else tr("Wszystko"))

@@ -47,7 +47,7 @@ jobs:
           out = Path(f"Wyklady-{ver}-Windows.zip")
           top = "Wykłady"
           skip = {"runtime", "__pycache__"}
-          files = [Path("Wykłady.exe"), Path("README.md")]
+          files = [Path("Wykłady.exe"), Path("README.md"), Path("LICENSE")]
           for p in sorted(Path("_internal").rglob("*")):
               rel = p.relative_to("_internal").parts
               if p.is_file() and not (rel[0] == "runtime" or skip & set(rel) or p.suffix == ".pyc"):

@@ -479,7 +479,7 @@ class SolverView(QWidget):
 
         # zwięzła lista
         card = Sheet(radius=14)
-        card.lay.setContentsMargins(18, 14, 18, 14)
+        card.lay.setContentsMargins(30, 22, 30, 30)      # Sheet rysuje kartę z wcięciem 12/8/12/16 px na cień
         card.lay.setSpacing(8)
         self.card = card
         card.lay.addWidget(label(tr("Odpowiedzi").upper(), "sectionHeader"))
