@@ -595,11 +595,11 @@ def generate_flashcards(lecture: Lecture, settings=None, progress: Optional[Call
     def prog(msg, f):
         if progress:
             progress(msg, span[0] + (span[1] - span[0]) * f)
-    if llm is None:
-        from .llm import Ollama
-        llm = Ollama(settings.ollama_url)
-    model = model or settings.ollama_model
-    num_ctx = int(num_ctx or (settings.ollama_ctx if settings is not None else 16384))
+    if settings is not None and (llm is None or not model or not num_ctx):
+        from .ai import get_llm
+        c = get_llm(settings, "notes")
+        llm, model, num_ctx = llm or c.backend, model or c.model, num_ctx or c.num_ctx
+    num_ctx = int(num_ctx or 16384)
     if cards_per_section is None:
         cards_per_section = int(getattr(settings, "flashcards_per_section", 4) or 4)
     src, lang = lecture_lang(lecture), notes_lang(lecture)
@@ -655,7 +655,7 @@ def generate_flashcards(lecture: Lecture, settings=None, progress: Optional[Call
                 c["marks"] = list(s.marks)
             new.append(c)
     if cancel is not None and cancel.is_set():
-        from .llm import Cancelled
+        from .ai import Cancelled
         raise Cancelled()
     if replace:
         # zachowaj postęp nauki fiszek, które się powtarzają (np. po ponownym generowaniu)

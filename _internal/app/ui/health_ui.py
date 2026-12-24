@@ -1,8 +1,8 @@
 """Widoczne skutki sprawdzenia (nowe w 2.3): karta problemu na ekranie nagrywania i baner „Ollama nie działa”.
 
-OllamaWatch – jeden na aplikację. Co ok. 10 s, w tle i tylko gdy któryś baner jest na widocznej stronie, pyta Ollamę,
-czy działa i jakie ma modele. Uruchamia Ollamę i pobiera modele (llm.Ollama.pull – jak instalator, z zapamiętaniem
-modelu do odinstalowania). Banery tylko wyświetlają jego stan, więc postęp pobierania widać w każdym z nich.
+OllamaWatch – jeden na aplikację. Co ok. 10 s, w tle i tylko gdy któryś baner jest na widocznej stronie, pyta AI wybrane
+w ustawieniach (Ollamę albo inny silnik – backend.status()), czy działa i jakie ma modele. Uruchamia Ollamę i pobiera
+modele (backend.ensure_model – jak instalator, z zapamiętaniem modelu do odinstalowania). Banery tylko wyświetlają jego stan, więc postęp pobierania widać w każdym z nich.
 
 ProblemCard – lista problemów z healthcheck.run_checks: dlaczego, kroki naprawy, przycisk akcji naprawy oraz
 „Nagrywaj mimo to” / „Anuluj”. Same akcje wykonuje ekran nagrywania (sygnał action)."""
@@ -45,6 +45,8 @@ class OllamaWatch(QObject):
         super().__init__()
         self.settings = settings
         self.up: Optional[bool] = None            # None = jeszcze nie wiadomo
+        self.mode = "ollama"                      # tryb AI przy ostatnim sprawdzeniu
+        self.why = ""                             # powód niedostępności (tryby inne niż Ollama)
         self.installed = True
         self.have: Optional[set[str]] = None
         self.busy = ""                            # "" / "start" / "pull"
@@ -81,11 +83,16 @@ class OllamaWatch(QObject):
         if self._checking or self.busy == "start" or (not force and time.monotonic() - self._last < 3):
             return
         self._checking = True
-        url = self.settings.ollama_url
+        from ..ai import ai_mode
+        settings, mode, url = self.settings, ai_mode(self.settings), self.settings.ollama_url
 
         def work():
+            res = {"up": False, "installed": True, "have": None, "mode": mode, "why": ""}
+            if mode != "ollama":
+                res.update(self._check_backend(settings))
+                self._result.emit(res)
+                return
             from .. import ollama_local
-            res = {"up": False, "installed": True, "have": None}
             try:
                 res["up"] = ollama_local.quick_is_up(url, timeout=2)
                 if res["up"]:
@@ -97,12 +104,29 @@ class OllamaWatch(QObject):
             self._result.emit(res)
         threading.Thread(target=work, name="OllamaWatch", daemon=True).start()
 
+    @staticmethod
+    def _check_backend(settings) -> dict:
+        """AI wbudowane / w chmurze: status() i (tylko lokalnie) pobrane modele."""
+        from ..ai import LLMError, backend_for
+        from ..uninstall import canon
+        try:
+            b = backend_for(settings)
+            ok, why = b.status()
+            return {"up": ok, "why": why, "have": {canon(m) for m in b.list_models()} if ok and b.is_local else None}
+        except LLMError as e:
+            return {"up": False, "why": str(e)}
+        except Exception as e:  # noqa: BLE001
+            log.exception("Sprawdzenie AI")
+            return {"up": False, "why": str(e)}
+
     def _on_result(self, res: dict):
         self._checking = False
         self._last = time.monotonic()
-        changed = (res["up"], res["installed"], res["have"]) != (self.up, self.installed, self.have)
-        self.up, self.installed = res["up"], res["installed"]
-        if res["have"] is not None or not res["up"]:
+        changed = ((res["up"], res["installed"], res["have"], res["mode"], res["why"]) !=
+                   (self.up, self.installed, self.have, self.mode, self.why))
+        new_mode = res["mode"] != self.mode
+        self.up, self.installed, self.mode, self.why = res["up"], res["installed"], res["mode"], res["why"]
+        if res["have"] is not None or not res["up"] or new_mode:
             self.have = res["have"]
         if self.up and self.error and self.busy == "":
             self.error = ""
@@ -140,17 +164,16 @@ class OllamaWatch(QObject):
         self.busy, self.busy_frac, self.error, self.pulling = "pull", 0.0, "", list(models)
         self.busy_text = tr("Pobieram model {name}…", name=hc._short(models[0]))
         self.changed.emit()
-        url = self.settings.ollama_url
+        settings = self.settings
         self._on_done = on_done
 
         def work():
-            from ..llm import Ollama
-            llm = Ollama(url)
+            from ..ai import backend_for
             err = ""
             for m in models:
                 name = hc._short(m)
                 try:
-                    llm.pull(m, progress=lambda _st, f, name=name: self._progress.emit(
+                    backend_for(settings).ensure_model(m, progress=lambda _st, f, name=name: self._progress.emit(
                         tr("Pobieram model {name}", name=name) + (f" · {round(100 * f)}%" if f >= 0 else "…"), f))
                 except Exception as e:  # noqa: BLE001
                     log.warning("Pobieranie %s: %s", m, e)
@@ -261,6 +284,10 @@ class OllamaBanner(QFrame):
         action, title, sub, btn = "", "", "", ""
         if w.busy == "start":
             title, sub = tr("Uruchamiam Ollamę…"), tr("To potrwa kilka sekund.")
+        elif w.up is False and w.mode != "ollama":
+            title = (tr("AI niedostępne – odpowiedzi na pytania nie powstaną") if self.compact else
+                     tr("AI niedostępne – notatki i odpowiedzi na pytania nie powstaną"))
+            sub = w.why
         elif w.up is False:
             if not w.installed:
                 action, btn = "install", tr("Pobierz Ollamę")

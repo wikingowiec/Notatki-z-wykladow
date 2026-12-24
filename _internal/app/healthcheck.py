@@ -1,11 +1,11 @@
-"""Szybkie sprawdzenie przed nagrywaniem (nowe w 2.3): czy działa transkrypcja, Ollama, źródło dźwięku i slajdów
+"""Szybkie sprawdzenie przed nagrywaniem (nowe w 2.3): czy działa transkrypcja, AI, źródło dźwięku i slajdów
 oraz czy jest miejsce na dysku. Bez Qt – wynik to lista Problem, interfejs pokazuje ją jako kartę.
 
 Sprawdzenia idą równolegle w wątkach, łącznie najwyżej ok. 3 s (CHECK_TIMEOUT). Sprawdzenie, które nie zdąży,
 po prostu się nie liczy – lepiej nic nie pokazać niż straszyć fałszywym alarmem. Każdy błąd samego sprawdzenia
 (a nie sprawdzanej rzeczy) trafia tylko do logu.
 
-Zasada: nagranie wykładu jest najważniejsze. Problem z AI (Whisper, Ollama) ma area="ai" – „Nagrywaj mimo to”
+Zasada: nagranie wykładu jest najważniejsze. Problem z AI (Whisper, notatki) ma area="ai" – „Nagrywaj mimo to”
 nagrywa dźwięk i slajdy, a transkrypcja i notatki zrobią się później."""
 from __future__ import annotations
 
@@ -75,20 +75,16 @@ def missing_models(have: set[str], models: list[str]) -> list[str]:
 
 
 def needed_models(settings, live_notes: bool, slides: bool) -> list[tuple[str, str]]:
-    """[(model, rola)] – rola: notes / live / vision."""
-    out = []
+    """[(model, rola)] – rola: notes / live / vision. Model "" = AI potrzebne, ale silnik jest niedostępny."""
+    from .ai import role_models
+    roles = []
     if getattr(settings, "auto_generate_notes", True) or live_notes:
-        out.append((settings.ollama_model, "notes"))
-    if live_notes and getattr(settings, "live_model", ""):
-        out.append((settings.live_model, "live"))
-    if slides and getattr(settings, "describe_slides", True) and getattr(settings, "vision_model", ""):
-        out.append((settings.vision_model, "vision"))
-    seen, uniq = set(), []
-    for m, role in out:
-        if m and m not in seen:
-            seen.add(m)
-            uniq.append((m, role))
-    return uniq
+        roles.append("notes")
+    if live_notes:
+        roles.append("live")
+    if slides and getattr(settings, "describe_slides", True):
+        roles.append("vision")
+    return role_models(settings, roles)
 
 
 def ollama_down_problem(installed: bool, critical: bool = True) -> Problem:
@@ -186,7 +182,50 @@ def whisper_present(name: str) -> bool:
     return whisper_cached(name)
 
 
+def ai_up(settings) -> bool:
+    """Czy AI odpowiada (szybko – w tle przed nagrywaniem)."""
+    from .ai import LLMError, ai_mode, backend_for
+    if ai_mode(settings) == "ollama":
+        from . import ollama_local
+        return ollama_local.quick_is_up(settings.ollama_url, timeout=1.5)
+    try:
+        return backend_for(settings).is_ready()
+    except LLMError:
+        return False
+
+
+def ai_down_problem(why: str) -> Problem:
+    return Problem("ai_down", tr("AI niedostępne"), why,
+                   [tr("Sprawdź, jak działa AI: Ustawienia → Notatki AI."),
+                    tr("Nagrywać możesz i bez AI – notatki zrobią się później.")], "", "", True, "ai")
+
+
+def check_ai(settings, live_notes: bool, slides: bool, warm: bool = True) -> list[Problem]:
+    """AI wybrane w ustawieniach: czy działa i czy ma potrzebne modele."""
+    from .ai import LLMError, ai_mode, backend_for
+    if ai_mode(settings) == "ollama":
+        return check_ollama(settings, live_notes, slides, warm)
+    models = needed_models(settings, live_notes, slides)
+    if not models:
+        return []
+    try:
+        b = backend_for(settings)
+        ok, why = b.status()
+    except LLMError as e:
+        ok, why = False, str(e)
+    if not ok:
+        return [ai_down_problem(why)]
+    missing = [(m, r) for m, r in models if m and not b.has_model(m)]
+    if missing and not b.is_local:            # w chmurze nie ma czego pobierać – trzeba wybrać inny model
+        return [ai_down_problem(tr("Model {name} nie jest dostępny.", name=_short(missing[0][0])))]
+    if warm and live_notes and b.is_local and "live" not in [r for _m, r in missing]:
+        warm_up(settings)
+    return [model_problem(m, r) for m, r in missing]
+
+
 def check_ollama(settings, live_notes: bool, slides: bool, warm: bool = True) -> list[Problem]:
+    """Tylko tryb Ollama: program (zainstalowany / uruchomiony) i pobrane modele. Pyta z pominięciem backendu:
+    quick_is_up nie czeka 2 s na odmowę połączenia (Windows), a canon porównuje nazwy bez wielkości liter."""
     from . import ollama_local
     models = needed_models(settings, live_notes, slides)
     if not models:
@@ -201,26 +240,17 @@ def check_ollama(settings, live_notes: bool, slides: bool, warm: bool = True) ->
     out = [model_problem(m, roles[m]) for m in missing_models(have, [m for m, _r in models])]
     live = getattr(settings, "live_model", "")
     if warm and live_notes and live and not missing_models(have, [live]):
-        warm_up(url, live, int(getattr(settings, "live_ctx", 8192)))
+        warm_up(settings)
     return out
 
 
-def warm_up(url: str, model: str, num_ctx: int) -> None:
-    """Załaduj model notatek na żywo do pamięci od razu (num_predict=1), żeby pierwsza notatka nie czekała.
-    num_ctx taki sam jak w LiveNotes – inny przeładowałby model. Nie blokuje startu."""
-    def work():
-        body = json.dumps({"model": model, "prompt": "", "keep_alive": "30m", "stream": False,
-                           "options": {"num_ctx": num_ctx, "num_predict": 1}}).encode()
-        req = urllib.request.Request(url.rstrip("/") + "/api/generate", data=body,
-                                     headers={"Content-Type": "application/json"})
-        t0 = time.monotonic()
-        try:
-            with urllib.request.urlopen(req, timeout=180) as r:
-                r.read()
-            log.info("Model %s załadowany w %.1f s", model, time.monotonic() - t0)
-        except Exception as e:  # noqa: BLE001
-            log.info("Wstępne ładowanie %s: %s", model, e)
-    threading.Thread(target=work, name="OllamaWarmUp", daemon=True).start()
+def warm_up(settings) -> None:
+    """Załaduj model notatek na żywo do pamięci od razu, żeby pierwsza notatka nie czekała (kontekst ten sam co
+    w LiveNotes – inny przeładowałby model). Nie blokuje startu."""
+    from .ai import get_llm
+    c = get_llm(settings, "live")
+    if c.model and c.backend.is_local:
+        threading.Thread(target=c.backend.warm_up, args=(c.model, c.num_ctx), name="AIWarmUp", daemon=True).start()
 
 
 def _process_alive(pid: int) -> bool:
@@ -359,8 +389,8 @@ def run_checks(settings, audio, video, live_notes: bool, timeout: float = CHECK_
     has_audio = audio is not None
     has_video = video is not None and getattr(video, "kind", "none") != "none"
     jobs: dict[str, Callable[[], list[Problem]]] = {"disk": lambda: check_disk(settings),
-                                                     "ollama": lambda: check_ollama(settings, live_notes and has_audio,
-                                                                                    has_video, warm)}
+                                                     "llm": lambda: check_ai(settings, live_notes and has_audio,
+                                                                             has_video, warm)}
     if has_audio:
         jobs["whisper"] = lambda: check_whisper(settings)
         jobs["audio"] = lambda: check_audio(audio)

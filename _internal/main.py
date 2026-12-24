@@ -107,14 +107,17 @@ def open_main_window(app, settings, fade_in: bool = False):
     if IS_WIN:
         from app.transcriber import setup_cuda_dll_paths
         setup_cuda_dll_paths()    # biblioteki CUDA z pakietów pip – przed importem faster_whisper
+    from app.ai.registry import ai_mode
+    use_ollama = ai_mode(settings) == "ollama"
     try:
         from app.perf import ollama_env
-        ollama_env()              # flash attention i mniejsza pamięć kontekstu dla Ollamy (od jej następnego startu)
+        if use_ollama:
+            ollama_env()              # flash attention i mniejsza pamięć kontekstu dla Ollamy (od jej następnego startu)
     except Exception:  # noqa: BLE001
         pass
     # Mac i wersja ze Store: po ponownym uruchomieniu komputera nikt inny nie uruchomi Ollamy (autostart zapisany
     # przez instalator Ollamy z wnętrza paczki MSIX zostaje w paczce)
-    if sys.platform == "darwin" or IS_STORE:
+    if use_ollama and (sys.platform == "darwin" or IS_STORE):
         import threading
         from app import ollama_local
         threading.Thread(target=ollama_local.start, args=(settings.ollama_url,), name="ollama", daemon=True).start()

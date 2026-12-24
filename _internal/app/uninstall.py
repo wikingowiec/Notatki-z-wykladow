@@ -284,14 +284,16 @@ class Plan:
         names = list(self.marker.get("ollama_models") or [])
         if legacy:
             names += list(DEFAULT_OLLAMA)
-        inst = installed_ollama()
+        from .ai.registry import ai_mode
+        use_ollama = ai_mode(settings) == "ollama"      # inne tryby AI: Ollamy i jej modeli nie ruszamy
+        inst = installed_ollama() if use_ollama else {}
         self.ollama_models = [m for m in dict.fromkeys(names) if canon(m) in inst]
         # modele Whispera: zapisane + (starsze instalacje) ten z instalatora i z ustawień
         wn = list(self.marker.get("whisper_models") or [])
         if legacy:
             wn += [self.marker.get("whisper") or "", getattr(settings, "whisper_model", "")]
         self.whisper = [w for w in dict.fromkeys(wn) if w and whisper_cached(w)]
-        self.ollama_dir = ollama_install_dir()
+        self.ollama_dir = ollama_install_dir() if use_ollama else None
         self.ollama_ours = self.ollama_dir is not None and ollama_is_ours(self.marker)
         self.root = state.BASE.parent
         self.bundle = app_bundle()

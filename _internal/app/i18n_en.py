@@ -1778,6 +1778,26 @@ EN: dict[str, str] = {
         "Reading PDF isn't available yet. Open the PDF, select all text (Ctrl+A), copy it and paste it into the questions box.",
     "Nie udało się odczytać pliku PDF: {e}": "Couldn't read the PDF file: {e}",
     "Ten PDF nie ma warstwy tekstu (to skan). Wklej pytania jako tekst.": "This PDF has no text layer (it's a scan). Paste the questions as text.",
+
+    # ------------------------------------------------------------------ AI: wbudowane / chmura / Ollama (2.4)
+    "AI: Ollama": "AI: Ollama",
+    "AI: na tym komputerze": "AI: on this computer",
+    "AI: chmura ({name})": "AI: cloud ({name})",
+    "własny adres": "custom address",
+    "AI wbudowane w aplikację nie jest jeszcze dostępne w tej wersji.":
+        "Built-in AI is not available in this version yet.",
+    "AI w chmurze nie jest jeszcze dostępne w tej wersji.": "Cloud AI is not available in this version yet.",
+    "AI niedostępne": "AI is unavailable",
+    "AI niedostępne: {why}": "AI is unavailable: {why}",
+    "AI działa.": "AI is working.",
+    "Sprawdź, jak działa AI: Ustawienia → Notatki AI.": "Check how AI is set up: Settings → AI notes.",
+    "Nagrywać możesz i bez AI – notatki zrobią się później.": "You can record without AI – notes will be made later.",
+    "Model {name} nie jest dostępny.": "Model {name} is not available.",
+    "Notatki na żywo wyłączone: {why} Notatki powstaną po zakończeniu.":
+        "Live notes are off: {why} Notes will be made after recording.",
+    "AI niedostępne – odpowiedzi na pytania nie powstaną": "AI is unavailable – questions can’t be answered",
+    "AI niedostępne – notatki i odpowiedzi na pytania nie powstaną":
+        "AI is unavailable – no notes and no answers to questions",
 }
 
 # liczba mnoga: pierwsza polska forma z tn(...) → (1 sztuka, wiele)

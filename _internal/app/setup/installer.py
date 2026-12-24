@@ -70,16 +70,22 @@ class Installer(QObject):
             state.save_marker(tracked=True)
         m = state.load_marker()
         self.marker = m
-        models = self._models()
+        from ..ai.registry import ai_mode
+        ollama = ai_mode(self.s) == "ollama"
+        models = self._models() if ollama else []
         self.steps = [
             Step("pip", tr("Biblioteki aplikacji"), 2.6 if m.get("req_hash") != state.req_hash() else 0.02, self._pip),
             Step("whisper", tr("Model rozpoznawania mowy"),
                  0.02 if m.get("whisper") == self.s.whisper_model else WHISPER_GB.get(self.s.whisper_model, 1.5),
                  self._whisper),
-            Step("ollama", tr("Ollama – lokalne AI"), 0.02 if m.get("ai_done") else (0.2 if IS_MAC else 1.0), self._ollama),
-            Step("models", tr("Modele AI do notatek"),
-                 0.02 if m.get("ai_done") else sum(self._model_gb(x) for x in models), self._models_step),
         ]
+        if ollama:                        # tylko tryb „Ollama” – inne tryby AI nie potrzebują tego programu
+            self.steps += [
+                Step("ollama", tr("Ollama – lokalne AI"), 0.02 if m.get("ai_done") else (0.2 if IS_MAC else 1.0),
+                     self._ollama),
+                Step("models", tr("Modele AI do notatek"),
+                     0.02 if m.get("ai_done") else sum(self._model_gb(x) for x in models), self._models_step),
+            ]
         if not IS_MAC and not IS_STORE:   # Mac: aplikacja jest w Aplikacjach; Store: skrót w menu Start robi paczka
             self.steps.append(Step("shortcut", tr("Skrót na pulpicie"), 0.02, self._shortcut))
 

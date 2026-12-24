@@ -1230,7 +1230,7 @@ class LibraryTab(QWidget):
         self.side_ask.anchor_times = {a: times[n][0] for n, _t, a, _tm in sections_of(md) if n in times} \
             if lec.audio_parts() else {}
         self.side_ask.set_source(lambda: lec.read_text(lec.notes_path), lec.folder / "qa.json",
-                                 self.settings.ollama_ctx, lang=lambda: notes_lang(lec))
+                                 lang=lambda: notes_lang(lec))
         self._side_actions_state()
         self.qa_status.setText("")
         self._update_place()
@@ -1465,9 +1465,9 @@ class LibraryTab(QWidget):
         lec = self.current
         if lec.notes_path.exists():
             self.ask_panel.set_source(lambda: lec.read_text(lec.notes_path), lec.folder / "qa.json",
-                                      self.settings.ollama_ctx, lang=lambda: notes_lang(lec))
+                                      lang=lambda: notes_lang(lec))
         else:
-            self.ask_panel.set_source(None, None, 0)
+            self.ask_panel.set_source(None, None)
 
     def _jump_to_notes(self, anchor: str):
         self._pending_anchor = anchor

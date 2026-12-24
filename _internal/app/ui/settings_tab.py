@@ -9,7 +9,8 @@ from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QLineEdit
                                QPushButton, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
 from ..config import log_path
-from ..llm import Ollama
+from ..ai import LLMError, ai_mode, backend_for, role_models
+from ..ai.registry import ollama_backend
 from .controls import GroupSection, SegmentedControl, StatusDot, ToggleSwitch, hbox, label, show_if
 from .record_tab import _centered
 from . import tokens as TK
@@ -635,16 +636,40 @@ class SettingsTab(QWidget):
     def current_model(self) -> str:
         return self._combo_model(self.model)
 
+    def _backend(self):
+        """Silnik AI wybrany w ustawieniach; w trybie Ollama – pod adresem wpisanym w polu (może być niezapisany)."""
+        if ai_mode(self.s) == "ollama":
+            return ollama_backend(self.url.text().strip() or self.s.ollama_url)
+        return backend_for(self.s)
+
     def check_ollama(self):
-        url = self.url.text().strip() or self.s.ollama_url
+        """Stan AI (nazwa historyczna – działa dla każdego trybu)."""
+        self._ai_why = ""
+        try:
+            b = self._backend()
+        except LLMError as e:
+            self._ai_why = str(e)
+            self._on_ollama_status("down", [])
+            return
 
         def work():
-            llm = Ollama(url)
-            self.ollama_status_signal.emit("up" if llm.is_running() else "down", llm.list_models())
+            ok, why = b.status()
+            if b.kind != "ollama":
+                self._ai_why = why
+            self.ollama_status_signal.emit("up" if ok else "down", b.list_models() if ok or b.kind == "ollama" else [])
         threading.Thread(target=work, daemon=True).start()
 
     def _on_ollama_status(self, state: str, models: list):
         self._ollama_up = state != "down"
+        if ai_mode(self.s) != "ollama":          # pola modeli niżej dotyczą Ollamy – pokaż tylko stan wybranego AI
+            self._installed = models
+            self._update_profiles()
+            self.btn_pull.setEnabled(False)
+            self.btn_pull_live.setEnabled(False)
+            self.ai_dot.set("green" if self._ollama_up else "red")
+            self.ai_text.setText(tr("AI działa.") if self._ollama_up else
+                                 tr("AI niedostępne: {why}", why=self._ai_why))
+            return
         self._fill_models(models)
         self._update_profiles()
         has = lambda m: m in models or f"{m}:latest" in models  # noqa: E731
@@ -665,14 +690,14 @@ class SettingsTab(QWidget):
 
     def _pull(self, combo: QComboBox):
         model = self._combo_model(combo)
-        url = self.url.text().strip()
+        b = self._backend()
         self.btn_pull.setEnabled(False)
         self.btn_pull_live.setEnabled(False)
         self.pull_bar._box.show()
 
         def work():
             try:
-                Ollama(url).pull(model, progress=lambda st, f: self.pull_progress.emit(st, f))
+                b.ensure_model(model, progress=lambda st, f: self.pull_progress.emit(st, f))
                 self.pull_done.emit(True, model)
             except Exception as e:  # noqa: BLE001
                 self.pull_done.emit(False, str(e))
@@ -701,7 +726,8 @@ class SettingsTab(QWidget):
 
     # ------------------------------------------------------------------ profile wydajności
     _pulling_many = False
-    _ollama_up = False
+    _ollama_up = False           # AI odpowiada (każdy tryb)
+    _ai_why = ""
     _whisper_ok = True
 
     def _detect_hw(self, refresh: bool):
@@ -746,9 +772,10 @@ class SettingsTab(QWidget):
 
     def _needed_models(self) -> list[str]:
         s = self.s
-        out = [s.ollama_model] + ([s.live_model] if s.live_notes else []) + \
-              ([s.vision_model] if s.describe_slides else [])
-        return list(dict.fromkeys(m for m in out if m))
+        if ai_mode(s) == "cloud":                # w chmurze nic się nie pobiera
+            return []
+        roles = ["notes"] + (["live"] if s.live_notes else []) + (["vision"] if s.describe_slides else [])
+        return [m for m, _r in role_models(s, roles) if m]
 
     def _update_profiles(self):
         if not hasattr(self, "profile_cards"):
@@ -777,9 +804,9 @@ class SettingsTab(QWidget):
             tot = sum(g for _n, g in todo)
             parts.append(tr("Do pobrania: {items} – ok. {size}.", items=", ".join(n for n, _g in todo),
                             size=perf.fmt_gb(tot)))
-        elif self._ollama_up:
+        elif self._ollama_up and ai_mode(self.s) != "cloud":
             parts.append(tr("Wszystkie modele są pobrane."))
-        if not self._ollama_up:
+        if not self._ollama_up and ai_mode(self.s) == "ollama":
             parts.append(tr("Ollama nie działa – modele AI pobiorą się, gdy ją uruchomisz."))
         self.perf_row.subtitle.setTextFormat(Qt.TextFormat.RichText)
         self.perf_row.subtitle.setText(" ".join(parts))
@@ -833,7 +860,7 @@ class SettingsTab(QWidget):
         whisper = None if self._whisper_ok else self.s.whisper_model
         if not models and not whisper:
             return
-        url = self.url.text().strip() or self.s.ollama_url
+        b = self._backend() if models else None
         self._pulling_many = True
         self.btn_get.setEnabled(False)
         self.btn_pull.setEnabled(False)
@@ -851,7 +878,7 @@ class SettingsTab(QWidget):
                 for k, m in enumerate(models, 1):
                     short = m.split("/")[-1]
                     pre = f"{short} ({k}/{len(models)})" if len(models) > 1 else short
-                    Ollama(url).pull(m, progress=lambda st, f, pre=pre: self.pull_progress.emit(f"{pre} · {st}", f))
+                    b.ensure_model(m, progress=lambda st, f, pre=pre: self.pull_progress.emit(f"{pre} · {st}", f))
                 self.pull_done.emit(True, "")
             except Exception as e:  # noqa: BLE001
                 self.pull_done.emit(False, str(e))
@@ -913,5 +940,5 @@ class SettingsTab(QWidget):
         s.save()
         self.saved.emit()
         self._update_profiles()
-        if self.sender() in (self.model, self.live_model, self.url):
+        if self.sender() in (self.model, self.live_model, self.url) and ai_mode(s) == "ollama":
             self._on_ollama_status("up" if self.ai_dot.kind != "red" else "down", getattr(self, "_installed", []))

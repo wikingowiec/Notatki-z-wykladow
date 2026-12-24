@@ -25,7 +25,7 @@ from typing import Callable, Optional
 from xml.etree import ElementTree as ET
 
 from . import exam as EX
-from .llm import Cancelled
+from .ai.base import Cancelled
 from .qa import _stems
 from .i18n import tr
 

@@ -77,7 +77,7 @@ class AskTab(QWidget):
 
         def get_parts():
             return self._collect(kind, val)
-        self.panel.set_source(get_parts, hist / f"{key}.json", int(self.settings.ollama_ctx))
+        self.panel.set_source(get_parts, hist / f"{key}.json")
         self.panel.empty.text.setText(tr("W tym zakresie nie ma jeszcze notatek."))
 
     def _collect(self, kind: str, val: str) -> list[Chunk]:

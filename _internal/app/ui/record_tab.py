@@ -2257,10 +2257,12 @@ class RecordTab(QWidget):
             settings = self.settings
 
             def work():
-                from .. import ollama_local
-                from ..healthcheck import warm_up
-                if settings.live_model and ollama_local.quick_is_up(settings.ollama_url, timeout=1.5):
-                    warm_up(settings.ollama_url, settings.live_model, int(getattr(settings, "live_ctx", 8192)))
+                from ..healthcheck import ai_up, warm_up
+                try:
+                    if ai_up(settings):
+                        warm_up(settings)
+                except Exception:  # noqa: BLE001
+                    log.exception("rozgrzanie modelu notatek na żywo")
             threading.Thread(target=work, name="PlanWarmUp", daemon=True).start()
 
     def _plan_try_fire(self):
@@ -2588,9 +2590,9 @@ class RecordTab(QWidget):
         slides = bool(p and p.get("video") is not None)
 
         def work():               # Ollama działa – czy ma potrzebne modele?
-            from ..healthcheck import check_ollama
+            from ..healthcheck import check_ai
             try:
-                self.health_fixed.emit(key, check_ollama(settings, live_notes, slides))
+                self.health_fixed.emit(key, check_ai(settings, live_notes, slides))
             except Exception:  # noqa: BLE001
                 log.exception("sprawdzenie modeli")
                 self.health_fixed.emit(key, [])
@@ -2703,7 +2705,7 @@ class RecordTab(QWidget):
             from ..live_notes import LIVE_HEADING
             return f"# {lec.meta.title}\n\n## {LIVE_HEADING}\n\n" + " ".join(x["text"] for x in segs[-400:])
         from ..notes_pipeline import notes_lang
-        self.live_ask.set_source(get_md, lec.folder / "qa.json", int(self.settings.live_ctx),
+        self.live_ask.set_source(get_md, lec.folder / "qa.json",
                                  lang=lambda: notes_lang(lec))
         if self._live_mode == "narrow":
             self._narrow_tab(0 if has_audio else 1)

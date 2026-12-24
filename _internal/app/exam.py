@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from .notes_doc import Chunk, chunks
-from .llm import Cancelled
+from .ai.base import Cancelled
 from .qa import _norm, verify_quote
 from .storage import Lecture, list_lectures
 from .i18n import tr

@@ -26,8 +26,9 @@ class LiveNotes:
                  on_status: Optional[Callable[[str], None]] = None, interval: float = 15.0):
         self.lecture = lecture
         self.s = settings
-        self.model = getattr(settings, "live_model", "") or settings.ollama_model
-        self.ctx = int(getattr(settings, "live_ctx", 8192))
+        self.llm = None              # silnik, model i kontekst ustala _run (w wątku – błąd AI nie rusza nagrywania)
+        self.model = ""
+        self.ctx = 8192
         self.on_update = on_update or (lambda: None)
         self.on_status = on_status or (lambda m: None)
         self.interval = interval
@@ -52,14 +53,22 @@ class LiveNotes:
 
     # ------------------------------------------------------------------
     def _run(self):
-        from .llm import Ollama
-        self.llm = Ollama(self.s.ollama_url)
-        if not self.llm.is_running():
-            self.on_status(tr("Notatki na żywo wyłączone: Ollama nie działa. Notatki powstaną po zakończeniu."))
+        from .ai import get_llm
+        try:
+            c, main = get_llm(self.s, "live"), get_llm(self.s, "notes").model
+            self.llm, self.model, self.ctx = c.backend, c.model, c.num_ctx
+            ok, why = self.llm.status()
+        except Exception as e:  # noqa: BLE001 – AI niedostępne; nagrywanie idzie dalej
+            log.warning("Notatki na żywo: %s", e)
+            ok, why = False, str(e)
+        if not ok:
+            self.on_status(tr("Notatki na żywo wyłączone: Ollama nie działa. Notatki powstaną po zakończeniu.")
+                           if self.llm is not None and self.llm.kind == "ollama" else
+                           tr("Notatki na żywo wyłączone: {why} Notatki powstaną po zakończeniu.", why=why))
             return
-        if not self.llm.has_model(self.model):
-            if self.model != self.s.ollama_model and self.llm.has_model(self.s.ollama_model):
-                self.model = self.s.ollama_model     # brak lżejszego modelu – używamy głównego
+        if self.llm.is_local and not self.llm.has_model(self.model):
+            if self.model != main and self.llm.has_model(main):
+                self.model = main            # brak lżejszego modelu – używamy głównego
             else:
                 self.on_status(tr("Notatki na żywo wyłączone: model AI nie jest pobrany (Ustawienia → Notatki AI)."))
                 return

@@ -95,17 +95,21 @@ def import_file(path: str, lecture: Lecture, settings: Settings, progress: Progr
 
 
 def _notes_llm(settings: Settings, progress: Progress, cancel: threading.Event, button: str):
-    """Ollama z modelem notatek (pobranym, gdy go brak). button – nazwa przycisku do ponowienia w komunikacie."""
-    from .llm import Ollama, LLMError
-    llm = Ollama(settings.ollama_url)
-    if not llm.is_running():
+    """AI z modelem notatek (pobranym, gdy go brak). button – nazwa przycisku do ponowienia w komunikacie.
+    Zwraca LLMChoice."""
+    from .ai import LLMError, get_llm
+    c = get_llm(settings, "notes")
+    llm, model = c.backend, c.model
+    ok, why = llm.status()
+    if not ok and llm.kind != "ollama":
+        raise LLMError(why)
+    if not ok:
         raise LLMError(tr("Ollama nie działa. Zainstaluj ją z https://ollama.com/download i uruchom, "
                        "a potem kliknij „{button}”.", button=button))
-    model = settings.ollama_model
-    if not llm.has_model(model):
+    if llm.is_local and not llm.has_model(model):
         progress(tr("Pobieranie modelu {model} (jednorazowo)…", model=model), 0)
-        llm.pull(model, progress=lambda st, f: progress(tr("Pobieranie modelu: {st}", st=st), f), cancel=cancel)
-    return llm, model
+        llm.ensure_model(model, progress=lambda st, f: progress(tr("Pobieranie modelu: {st}", st=st), f), cancel=cancel)
+    return c
 
 
 def generate_flashcards(lecture: Lecture, settings: Settings, progress: Progress, cancel: threading.Event,
@@ -115,10 +119,11 @@ def generate_flashcards(lecture: Lecture, settings: Settings, progress: Progress
     if not lecture.notes_path.exists():
         raise RuntimeError(tr("Ten wykład nie ma jeszcze notatek – najpierw wygeneruj notatki."))
     before = len(lecture.load_flashcards())
-    llm, model = _notes_llm(settings, progress, cancel, tr("Wygeneruj fiszki"))
+    c = _notes_llm(settings, progress, cancel, tr("Wygeneruj fiszki"))
+    llm, model = c.backend, c.model
     try:
         progress(tr("Fiszki: czytam notatki…"), 0.0)
-        cards = make(lecture, settings, progress, cancel, llm=llm, model=model)
+        cards = make(lecture, settings, progress, cancel, llm=llm, model=model, num_ctx=c.num_ctx)
         if not lecture.meta.make_flashcards:          # użytkownik chce fiszek z tego wykładu – także po ponownym
             lecture.meta.make_flashcards = True       # generowaniu notatek
             lecture.save_meta()
@@ -130,17 +135,19 @@ def generate_flashcards(lecture: Lecture, settings: Settings, progress: Progress
 def generate_notes(lecture: Lecture, settings: Settings, progress: Progress, cancel: threading.Event,
                    on_token: Optional[Callable[[str], None]] = None, use_cache: bool = False) -> None:
     from .notes_pipeline import generate
-    llm, model = _notes_llm(settings, progress, cancel, tr("Generuj notatki"))
+    from .ai import get_llm
+    c = _notes_llm(settings, progress, cancel, tr("Generuj notatki"))
+    llm, model = c.backend, c.model
     vision = None
-    if getattr(settings, "describe_slides", True) and settings.vision_model and lecture.load_slides().get("slides"):
-        vision = settings.vision_model
-        if not llm.has_model(vision):
+    if getattr(settings, "describe_slides", True) and lecture.load_slides().get("slides"):
+        vision = get_llm(settings, "vision").model or None       # "" = bez opisów slajdów
+        if vision and llm.is_local and not llm.has_model(vision):
             try:
                 progress(tr("Pobieranie modelu do opisu slajdów {vision} (jednorazowo, ~6 GB)…", vision=vision), 0)
-                llm.pull(vision, progress=lambda st, f: progress(tr("Pobieranie modelu do slajdów: {st}", st=st), f),
-                         cancel=cancel)
+                llm.ensure_model(vision, cancel=cancel, progress=lambda st, f: progress(
+                    tr("Pobieranie modelu do slajdów: {st}", st=st), f))
             except Exception as e:  # noqa: BLE001
-                from .llm import Cancelled
+                from .ai import Cancelled
                 if isinstance(e, Cancelled):
                     raise
                 log.warning("model do slajdów niedostępny: %s", e)
@@ -148,8 +155,8 @@ def generate_notes(lecture: Lecture, settings: Settings, progress: Progress, can
     lecture.meta.status = "przetwarzanie"
     lecture.save_meta()
     try:
-        reuse = [settings.live_model] if use_cache and getattr(settings, "reuse_live_notes", False) else []
-        generate(lecture, llm, model, num_ctx=settings.ollama_ctx, cards_per_section=settings.flashcards_per_section,
+        reuse = [get_llm(settings, "live").model] if use_cache and getattr(settings, "reuse_live_notes", False) else []
+        generate(lecture, llm, model, num_ctx=c.num_ctx, cards_per_section=settings.flashcards_per_section,
                  progress=progress, on_token=on_token, cancel=cancel, use_cache=use_cache, vision_model=vision,
                  reuse_models=reuse)
         lecture.meta.status = "gotowy"

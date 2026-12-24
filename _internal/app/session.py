@@ -436,12 +436,13 @@ class RecordingSession:
             self.end_mark()
         if self.live_notes:
             self.live_notes.stop(timeout=3)
-            if self.live_notes.model != self.settings.ollama_model:   # zwolnij kartę dla mocniejszego modelu
-                try:
-                    from .llm import Ollama
-                    Ollama(self.settings.ollama_url).unload(self.live_notes.model)
-                except Exception:
-                    pass
+            try:
+                from .ai import get_llm
+                c = get_llm(self.settings, "notes")
+                if self.live_notes.model and self.live_notes.model != c.model:
+                    c.backend.unload(self.live_notes.model)   # zwolnij kartę dla mocniejszego modelu
+            except Exception:  # noqa: BLE001 – AI niedostępne; nagranie i tak trzeba zapisać
+                log.info("Zwalnianie modelu notatek na żywo", exc_info=True)
         if self.slide_rec:
             self.slide_rec.stop()
         if self.recorder:

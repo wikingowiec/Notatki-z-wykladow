@@ -34,7 +34,6 @@ class AskPanel(QStackedWidget):
         self.busy_hint = busy_hint or (lambda: False)
         self.get_md: Optional[Callable[[], str]] = None
         self.history_path: Optional[Path] = None
-        self.num_ctx = 0
         self.lang: Callable[[], str] | str = ""     # język notatek – w nim odpowiada model
         self.anchor_times: dict = {}      # kotwica tematu → sekunda nagrania (link „▶ 44:58”)
         self.compact = False
@@ -61,9 +60,10 @@ class AskPanel(QStackedWidget):
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(10)
-        # mały baner, gdy Ollama nie działa albo brakuje modelu do odpowiedzi (healthcheck, 2.3)
+        # mały baner, gdy AI nie działa albo brakuje modelu do odpowiedzi (healthcheck, 2.3)
+        from ..ai import role_models
         from .health_ui import OllamaBanner
-        self.ollama_banner = OllamaBanner(settings, lambda: [(self.settings.ollama_model, "qa")], compact=True)
+        self.ollama_banner = OllamaBanner(settings, lambda: role_models(self.settings, ["qa"]), compact=True)
         lay.addWidget(self.ollama_banner)
         lay.addWidget(self.view, 1)
         row = QHBoxLayout()
@@ -79,10 +79,10 @@ class AskPanel(QStackedWidget):
         self.addWidget(self.empty)
 
     # ------------------------------------------------------------------
-    def set_source(self, get_md: Optional[Callable[[], str]], history_path: Optional[Path], num_ctx: int,
+    def set_source(self, get_md: Optional[Callable[[], str]], history_path: Optional[Path],
                    lang: Callable[[], str] | str = ""):
         self._token += 1
-        self.get_md, self.history_path, self.num_ctx, self.lang = get_md, history_path, num_ctx, lang
+        self.get_md, self.history_path, self.lang = get_md, history_path, lang
         self._asking = False
         self.btn.setEnabled(True)
         self.input.setEnabled(True)
@@ -161,7 +161,7 @@ class AskPanel(QStackedWidget):
         self._asking = True
         self.btn.setEnabled(False)
         self.input.setEnabled(False)
-        path, token, get_md, ctx = self.history_path, self._token, self.get_md, self.num_ctx
+        path, token, get_md = self.history_path, self._token, self.get_md
         lang = self.lang() if callable(self.lang) else self.lang
         history = qa.load_history(path) if path else []
         self.render(history, pending=q)
@@ -170,12 +170,15 @@ class AskPanel(QStackedWidget):
             self.hint.setText(tr("Model AI jest teraz zajęty innym zadaniem – odpowiedź pojawi się, gdy będzie wolny."))
 
         def work():
-            from ..llm import Ollama
-            llm = Ollama(s.ollama_url)
-            if not llm.is_running():
-                a = qa.Answer(question=q, status="blad", answer=tr("Ollama nie działa – uruchom ją i spróbuj ponownie."))
+            from ..ai import get_llm
+            c = get_llm(s, "qa")
+            # w trakcie nagrywania – kontekst notatek na żywo (mniej pamięci karty)
+            ctx = get_llm(s, "live").num_ctx if self.live else c.num_ctx
+            ok, why = c.backend.status()
+            if not ok:
+                a = qa.Answer(question=q, status="blad", answer=why)
             else:
-                a = qa.ask(get_md(), q, llm, s.ollama_model, num_ctx=ctx,
+                a = qa.ask(get_md(), q, c.backend, c.model, num_ctx=ctx,
                            keep_alive="30m" if self.live else "10m", lang=lang)
             return qa.to_dict(a)
 

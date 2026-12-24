@@ -208,12 +208,13 @@ class SolverView(QWidget):
 
         def fn(prog, cancel, tok):
             from .exam_tab import exam_llm
-            llm, model = exam_llm(s, speed)
+            c = exam_llm(s, speed, "solver")
+            llm, model = c.backend, c.model
             if prepare:
                 prog(tr("Zwalniam pamięć po innych modelach i ładuję model AI…"), -1)
                 llm.unload_others(model)
-                llm.preload(model, EX.EXAM_CTX, EX.KEEP_ALIVE)
-            self._split_result = S.split_with_ai(text, llm, model, EX.EXAM_CTX, prog, cancel)
+                llm.preload(model, c.num_ctx, EX.KEEP_ALIVE)
+            self._split_result = S.split_with_ai(text, llm, model, c.num_ctx, prog, cancel)
         self._split_fallback = fallback
         name = tr("Rozpoznawanie pytań")
         if not self.runner.run(name, fn, None):
@@ -350,8 +351,8 @@ class SolverView(QWidget):
 
         def fn(prog, cancel, tok):
             from .exam_tab import exam_llm
-            llm, model = exam_llm(s, speed)
-            S.solve_test(lib, test, llm, model, EX.EXAM_CTX, prog, cancel, prepare=prepare,
+            c = exam_llm(s, speed, "solver")
+            S.solve_test(lib, test, c.backend, c.model, c.num_ctx, prog, cancel, prepare=prepare,
                          on_results=self.partial.emit, save=lambda x: S.save_test(lib, x))
         name = tr("Rozwiązywanie testu")
         if not self.runner.run(name, fn, None):

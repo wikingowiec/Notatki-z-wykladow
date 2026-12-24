@@ -1,4 +1,4 @@
-"""Opisy slajdów lokalnym modelem, który widzi obrazy (np. Qwen3-VL w Ollamie).
+"""Opisy slajdów modelem, który widzi obrazy (np. Qwen3-VL na tym komputerze).
 
 Dla każdego slajdu model odczytuje tekst (także wzory, w LaTeX) i opisuje elementy graficzne: zdjęcia, schematy,
 wykresy, tabele. Wynik trafia do slides.json (pole "vision") i jest liczony tylko raz na slajd i model."""
@@ -104,7 +104,7 @@ def describe_slides(lecture: Lecture, llm, model: str, lang: str = "pl",
         try:
             res = describe_slide(llm, model, path, lang, lecture.meta.subject, cancel, src=src)
         except Exception as e:  # noqa: BLE001
-            from .llm import Cancelled
+            from .ai import Cancelled
             if isinstance(e, Cancelled):
                 raise
             log.warning("opis slajdu %s: %s", sl.get("index"), e)

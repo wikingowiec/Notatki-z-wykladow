@@ -52,6 +52,21 @@ class Settings:
     # Audio
     audio_backend: str = "auto"              # auto / proctap / native
 
+    # AI: gdzie działa ("builtin" = na tym komputerze, wbudowane; "cloud" = w chmurze; "ollama" = program Ollama).
+    # Istniejący settings.json bez tego pola → "ollama" (patrz load) – obecnym użytkownikom nic się nie zmienia.
+    ai_mode: str = "builtin"
+    # AI w chmurze (klucze i tokeny NIGDY tutaj – są w magazynie haseł systemu)
+    cloud_provider: str = "chatgpt"          # chatgpt / openrouter / openai / anthropic / gemini / custom
+    cloud_model: str = ""                    # model dokładny ("" = zalecany dla dostawcy)
+    cloud_model_fast: str = ""               # model szybki: na żywo, „Szybciej” ("" = zalecany)
+    cloud_base_url: str = ""                 # adres API zgodnego z OpenAI (tylko "custom")
+    cloud_send_images: bool = True           # wysyłaj obrazy slajdów do opisania
+    cloud_consent: str = ""                  # data zgody na wysyłanie tekstu do chmury ("" = brak zgody)
+    # AI wbudowane ("" = domyślne z katalogu modeli)
+    builtin_model: str = ""                  # notatki, pytania, egzaminy
+    builtin_model_fast: str = ""             # lżejszy: notatki na żywo, „Szybciej”
+    builtin_vision_model: str = ""           # opisy slajdów
+
     # AI (Ollama)
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M"
@@ -93,6 +108,9 @@ class Settings:
     @classmethod
     def load(cls) -> "Settings":
         s = cls()
+        if not cls.path().exists():          # świeża instalacja – wartości domyślne
+            return s
+        s.ai_mode = "ollama"                 # plik sprzed 2.4 (bez „ai_mode”) – zostaje Ollama
         try:
             data = json.loads(cls.path().read_text(encoding="utf-8"))
             for k, v in data.items():

@@ -33,19 +33,13 @@ def default_speed(settings) -> str:
     return "accurate"
 
 
-def exam_llm(settings, speed: str):
-    """Ollama i model zadania egzaminu / testu: „Szybciej” – mniejszy model (live_model), gdy jest pobrany."""
-    from ..llm import LLMError, Ollama
-    llm = Ollama(settings.ollama_url)
-    if not llm.is_running():
-        raise LLMError(tr("Ollama nie działa – uruchom ją i spróbuj ponownie."))
-    model = settings.ollama_model
-    if speed == "fast" and settings.live_model and settings.live_model != model:
-        if llm.has_model(settings.live_model):
-            model = settings.live_model
-        else:
-            EX.log.info("Egzamin: brak modelu %s – używam %s", settings.live_model, model)
-    return llm, model
+def exam_llm(settings, speed: str, role: str = "exam"):
+    """AI (LLMChoice) do egzaminu / testu (role: exam / solver): „Szybciej” – mniejszy model, gdy jest pobrany."""
+    from ..ai import LLMError, backend_for, get_llm
+    ok, why = backend_for(settings).status()
+    if not ok:
+        raise LLMError(why)
+    return get_llm(settings, "exam_fast" if speed == "fast" else role)
 
 
 class ExamTab(QWidget):
@@ -258,8 +252,8 @@ class ExamTab(QWidget):
         prepare = not self.is_recording()     # nagrywanie trzyma model notatek na żywo – nie zwalniaj go
 
         def fn(prog, cancel, tok):
-            llm, model = exam_llm(s, spec.speed)
-            exam = EX.generate_exam(lib, spec, llm, model, EX.EXAM_CTX, prog, cancel, prepare=prepare)
+            c = exam_llm(s, spec.speed)
+            exam = EX.generate_exam(lib, spec, c.backend, c.model, c.num_ctx, prog, cancel, prepare=prepare)
             EX.save_exam(lib, exam)
             self._created = exam
         self._created = None
@@ -465,11 +459,15 @@ class ExamTab(QWidget):
         self.open_edit.setEnabled(False)
         self.feedback.setText(tr("Sprawdzam…"))
         s = self.settings
-        model = self.exam.get("model") or s.ollama_model     # ten sam, już załadowany model co przy układaniu
+        made_by = self.exam.get("model") or ""
 
         def work():
-            from ..llm import Ollama
-            return EX.grade_open(q, ans, Ollama(s.ollama_url), model, EX.EXAM_CTX)
+            from ..ai import get_llm
+            c = get_llm(s, "exam")
+            # ten sam, już załadowany model co przy układaniu – o ile obecne AI go ma (egzamin mógł powstać w innym
+            # trybie)
+            model = made_by if made_by and made_by != c.model and c.backend.has_model(made_by) else c.model
+            return EX.grade_open(q, ans, c.backend, model, c.num_ctx)
 
         def done(res):
             pts, comment = res
