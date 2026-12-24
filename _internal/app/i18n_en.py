@@ -1798,6 +1798,161 @@ EN: dict[str, str] = {
     "AI niedostępne – odpowiedzi na pytania nie powstaną": "AI is unavailable – questions can’t be answered",
     "AI niedostępne – notatki i odpowiedzi na pytania nie powstaną":
         "AI is unavailable – no notes and no answers to questions",
+
+    # ------------------------------------------------------------------ AI w chmurze: logowanie, klucze, błędy (2.4)
+    "AI w chmurze: {total} tokenów (wysłane {inp}, odpowiedzi {out})":
+        "Cloud AI: {total} tokens ({inp} sent, {out} in replies)",
+    "poniżej 0,01 $": "under $0.01",
+    "ok. {x}": "about {x}",
+    "w ramach planu ChatGPT": "covered by your ChatGPT plan",
+    "Działa: {name}, model {model}.": "It works: {name}, model {model}.",
+    "Nieznany dostawca AI w ustawieniach. Wybierz go ponownie.": "Unknown AI provider in the settings. Choose it again.",
+    "Logujesz się swoim kontem ChatGPT, a aplikacja korzysta z Twojego planu.":
+        "Sign in with your ChatGPT account and the app uses your plan.",
+    "Wymaga planu ChatGPT Plus albo Pro. Bez dodatkowych opłat, w ramach limitów planu.":
+        "Requires ChatGPT Plus or Pro. No extra charge, within your plan’s limits.",
+    "Kontynuuj z ChatGPT": "Continue with ChatGPT",
+    "Zaloguj przez OpenRouter": "Sign in with OpenRouter",
+    "Jedno konto i wiele modeli: GPT, Claude, Gemini i inne.": "One account, many models: GPT, Claude, Gemini and more.",
+    "Płatne za użycie – doładowujesz konto dowolną kwotą.": "Pay as you go – top up your account with any amount.",
+    "Klucz z Google AI Studio, gotowy w minutę.": "A key from Google AI Studio, ready in a minute.",
+    "Ma darmowy próg. W darmowym progu Google może używać wysłanych treści do ulepszania usług.":
+        "Has a free tier. On the free tier, Google may use what you send to improve its products.",
+    "Klucz API OpenAI (osobny od planu ChatGPT).": "An OpenAI API key (separate from a ChatGPT plan).",
+    "Klucz API Anthropic (osobny od planu Claude).": "An Anthropic API key (separate from a Claude plan).",
+    "Płatne za użycie.": "Pay as you go.",
+    "Własny adres": "Custom address",
+    "Dowolny serwer zgodny z API OpenAI, na przykład w sieci uczelni. Klucz jest opcjonalny.":
+        "Any server compatible with the OpenAI API, for example on your university network. The key is optional.",
+    "Zależy od serwera.": "Depends on the server.",
+    "Zapytania na koszt planu ChatGPT": "Using ChatGPT plan",
+    "Zalogowano, ale bez zgody na użycie planu ChatGPT": "Signed in, but use of your ChatGPT plan isn’t allowed",
+    "Pozostało {x}": "{x} left",
+    "Zużyto {x} (klucz bez limitu)": "{x} used (key has no limit)",
+    "Klucz API zapisany": "API key saved",
+    "To nie wygląda na klucz API. Skopiuj go jeszcze raz ze strony dostawcy.":
+        "That doesn’t look like an API key. Copy it again from the provider’s website.",
+    "ChatGPT nie dokończył logowania ({code}). Spróbuj ponownie.": "ChatGPT didn’t finish signing in ({code}). Try again.",
+    "ChatGPT nie dokończył rejestracji aplikacji. Spróbuj zalogować się ponownie.":
+        "ChatGPT didn’t finish registering the app. Try signing in again.",
+    "Nie udało się potwierdzić konta ChatGPT. Sprawdź, czy data i godzina w komputerze są poprawne, i zaloguj się "
+    "ponownie.": "Couldn’t verify your ChatGPT account. Check your computer’s date and time, then sign in again.",
+    "Nie udało się sprawdzić strony logowania ChatGPT. Spróbuj ponownie później.":
+        "Couldn’t verify the ChatGPT sign-in page. Try again later.",
+    "Serwer logowania ChatGPT jest teraz niedostępny. Spróbuj ponownie za kilka minut.":
+        "The ChatGPT sign-in server is unavailable right now. Try again in a few minutes.",
+    "Sesja ChatGPT wygasła. Zaloguj się ponownie w Ustawieniach.":
+        "Your ChatGPT session has expired. Sign in again in Settings.",
+    "Zalogowano w ChatGPT, ale bez zgody na użycie planu. Zaloguj się jeszcze raz i zaznacz zgodę albo wybierz innego "
+    "dostawcę AI.": "You’re signed in to ChatGPT, but use of your plan isn’t allowed. Sign in again and allow it, or "
+                    "choose another AI provider.",
+    "To inne konto ChatGPT niż poprzednio. Zaloguj się na poprzednie albo wybierz „Użyj innego konta”.":
+        "This is a different ChatGPT account than before. Sign in to the previous one or choose “Use another account”.",
+    "Zaloguj się na konto ChatGPT w Ustawieniach.": "Sign in to your ChatGPT account in Settings.",
+    "Zaloguj się na konto OpenRouter w Ustawieniach.": "Sign in to your OpenRouter account in Settings.",
+    "OpenRouter nie dokończył logowania (kod {code}). Spróbuj ponownie.":
+        "OpenRouter didn’t finish signing in (code {code}). Try again.",
+    "Logowanie przerwane – konto nie zostało połączone.": "Sign-in cancelled – the account wasn’t connected.",
+    "Limit planu ChatGPT dla tej aplikacji został wykorzystany. Sprawdź go w ustawieniach ChatGPT (Usage), odczekaj albo "
+    "wybierz innego dostawcę AI.": "The ChatGPT plan limit for this app has been reached. Check it in ChatGPT settings "
+                                   "(Usage), wait, or choose another AI provider.",
+    "To konto ChatGPT nie może używać planu w innych aplikacjach (potrzebny jest plan Plus albo Pro). Wybierz innego "
+    "dostawcę AI.": "This ChatGPT account can’t use its plan in other apps (Plus or Pro is required). Choose another AI "
+                    "provider.",
+    "ChatGPT nie przyjął logowania. Wyloguj się w Ustawieniach i zaloguj ponownie.":
+        "ChatGPT didn’t accept the sign-in. Sign out in Settings and sign in again.",
+    "Połączenie z AI w chmurze zostało przerwane. Spróbuj ponownie.": "The connection to cloud AI was lost. Try again.",
+    "Nie udało się bezpiecznie połączyć z dostawcą AI. Sprawdź datę w komputerze, program antywirusowy i sieć.":
+        "Couldn’t connect securely to the AI provider. Check your computer’s date, antivirus software and network.",
+    "Brak klucza API {name}. Dodaj go w Ustawieniach.": "The {name} API key is missing. Add it in Settings.",
+    "{name} zwróciło błąd {code}: {detail}": "{name} returned error {code}: {detail}",
+    "bez opisu": "no description",
+    "Adres serwera AI jest nieprawidłowy. Popraw go w Ustawieniach.": "The AI server address is invalid. Fix it in Settings.",
+    "Klucz API albo adres zawiera niedozwolone znaki. Wklej go jeszcze raz.":
+        "The API key or address contains characters that aren’t allowed. Paste it again.",
+    "Najpierw zaakceptuj wysyłanie danych do chmury w Ustawieniach.": "First agree to sending data to the cloud in Settings.",
+    "Wybierz model AI w Ustawieniach.": "Choose an AI model in Settings.",
+    "{name} nie przyjmuje klucza API – jest błędny albo został wycofany. Wklej nowy klucz w Ustawieniach.":
+        "{name} doesn’t accept the API key – it’s wrong or has been revoked. Paste a new key in Settings.",
+    "Na koncie {name} skończyły się środki albo limit wydatków. Doładuj konto lub zmień limit i spróbuj ponownie.":
+        "Your {name} account has run out of credit or reached its spending limit. Top it up or change the limit, then "
+        "try again.",
+    "{name} chwilowo nie przyjmuje więcej zapytań (limit). Odczekaj kilka minut i spróbuj ponownie.":
+        "{name} isn’t accepting more requests right now (rate limit). Wait a few minutes and try again.",
+    "{name} jest teraz przeciążone albo ma awarię. Spróbuj ponownie za kilka minut.":
+        "{name} is overloaded or down right now. Try again in a few minutes.",
+    "Tekst jest za długi dla tego modelu. Wybierz inny model albo podziel materiał.":
+        "The text is too long for this model. Choose another model or split the material.",
+    "Model {model} nie jest dostępny na tym koncie {name}. Wybierz inny w Ustawieniach.":
+        "Model {model} isn’t available on this {name} account. Choose another one in Settings.",
+    "Model odmówił odpowiedzi – zadziałał filtr treści dostawcy. Spróbuj z innym fragmentem albo innym modelem.":
+        "The model refused to answer – the provider’s content filter was triggered. Try another passage or another model.",
+    "Ten model nie przyjmuje obrazów. Wybierz inny model albo wyłącz wysyłanie slajdów.":
+        "This model doesn’t accept images. Choose another model or turn off sending slides.",
+    "{name} nie działa w tym kraju albo regionie.": "{name} isn’t available in this country or region.",
+    "Model zużył cały limit odpowiedzi na „myślenie”. Spróbuj ponownie albo wybierz inny model.":
+        "The model used its whole reply limit on “thinking”. Try again or choose another model.",
+    "własny serwer AI": "custom AI server",
+    "Wpisz adres serwera AI w Ustawieniach.": "Enter the AI server address in Settings.",
+    "Adres serwera AI musi zaczynać się od https:// albo http://.": "The AI server address must start with https:// or http://.",
+    "To nie jest odpowiedź na to logowanie": "This isn’t a response to this sign-in",
+    "Wróć do karty, w której zaczęło się logowanie, albo zacznij od nowa w aplikacji.":
+        "Go back to the tab where the sign-in started, or start again in the app.",
+    "Logowanie przerwane": "Sign-in cancelled",
+    "Możesz wrócić do aplikacji i spróbować ponownie.": "You can return to the app and try again.",
+    "Gotowe – możesz wrócić do aplikacji": "Done – you can return to the app",
+    "Aplikacja kończy logowanie. Tę kartę można zamknąć.": "The app is finishing the sign-in. You can close this tab.",
+    "Logowanie już trwa – dokończ je w przeglądarce albo anuluj.":
+        "A sign-in is already in progress – finish it in the browser or cancel it.",
+    "Nie udało się przygotować logowania – port jest zajęty. Zamknij inne programy i spróbuj ponownie.":
+        "Couldn’t start the sign-in – the port is in use. Close other programs and try again.",
+    "Minął czas na zalogowanie. Spróbuj ponownie.": "Sign-in timed out. Try again.",
+    "Nie udało się użyć magazynu haseł systemu. Odblokuj go i spróbuj ponownie.":
+        "Couldn’t use the system password store. Unlock it and try again.",
+
+    # --- AI wbudowane (ai/builtin.py, engine.py, download.py)
+    "Wbudowane AI": "Built-in AI",
+    "Silnik AI": "AI engine",
+    "Model {name}": "Model {name}",
+    "{what}: {done} z {total}": "{what}: {done} of {total}",
+    "nieznany": "unknown",
+    "Silnik AI zgłosił błąd: {x}": "The AI engine reported an error: {x}",
+    "Silnik AI nie jest pobrany. Pobierz go w Ustawieniach → Notatki AI.":
+        "The AI engine isn’t downloaded. Download it in Settings → AI notes.",
+    "AI na tym komputerze nie jest jeszcze pobrane. Pobierz je w Ustawieniach → Notatki AI.":
+        "On-device AI isn’t downloaded yet. Download it in Settings → AI notes.",
+    "Brakuje modelu AI. Pobierz go w Ustawieniach → Notatki AI.":
+        "The AI model is missing. Download it in Settings → AI notes.",
+    "Nieznany model AI: {name}. Wybierz inny w Ustawieniach.": "Unknown AI model: {name}. Choose another one in Settings.",
+    "Model {name} nie jest pobrany. Pobierz go w Ustawieniach → Notatki AI.":
+        "Model {name} isn’t downloaded. Download it in Settings → AI notes.",
+    "Nie udało się usunąć pliku {name}.": "Couldn’t delete the file {name}.",
+    "Tekst jest za długi dla tego modelu AI.": "The text is too long for this AI model.",
+    "AI zostało zatrzymane.": "AI was stopped.",
+    "Silnik AI przerwał pracę. Spróbuj ponownie.": "The AI engine stopped unexpectedly. Try again.",
+    "Za mało miejsca na dysku: potrzeba {need}, wolne jest {free}.":
+        "Not enough disk space: {need} needed, {free} free.",
+    "Zabrakło miejsca na dysku.": "The disk is full.",
+    "Pobrany plik {name} jest uszkodzony. Spróbuj ponownie później.":
+        "The downloaded file {name} is damaged. Try again later.",
+    "Pobieranie przerwane – sprawdź internet i spróbuj ponownie. Zacznie się od miejsca, w którym stanęło.":
+        "Download interrupted – check your internet connection and try again. It will resume where it stopped.",
+    "Serwer odmówił pobrania pliku {name} (błąd {code}).":
+        "The server refused to provide the file {name} (error {code}).",
+    "AI wbudowane działa tylko na Macach z układem Apple (M1 lub nowszy). Wybierz AI w chmurze.":
+        "Built-in AI only works on Macs with Apple silicon (M1 or later). Choose cloud AI.",
+    "Silnik AI nie uruchomił się. Spróbuj ponownie albo wybierz mniejszy model w Ustawieniach.":
+        "The AI engine didn’t start. Try again or choose a smaller model in Settings.",
+    "Pobrana paczka silnika AI jest nieprawidłowa.": "The downloaded AI engine package is invalid.",
+    "Nie udało się rozpakować silnika AI.": "Couldn’t unpack the AI engine.",
+    "Za mało pamięci, żeby uruchomić ten model AI. Zamknij inne programy albo wybierz mniejszy model w Ustawieniach.":
+        "Not enough memory to run this AI model. Close other programs or choose a smaller model in Settings.",
+    "Plik modelu AI jest uszkodzony. Usuń go w Ustawieniach i pobierz ponownie.":
+        "The AI model file is damaged. Delete it in Settings and download it again.",
+    "Silnik AI nie uruchamia się na tym komputerze. Pobierz go ponownie w Ustawieniach albo wybierz AI w chmurze.":
+        "The AI engine doesn’t run on this computer. Download it again in Settings or choose cloud AI.",
+    "Model AI nie wczytał się na czas. Spróbuj ponownie albo wybierz mniejszy model.":
+        "The AI model didn’t load in time. Try again or choose a smaller model.",
 }
 
 # liczba mnoga: pierwsza polska forma z tn(...) → (1 sztuka, wiele)

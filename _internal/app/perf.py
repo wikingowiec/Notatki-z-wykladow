@@ -397,6 +397,34 @@ def download_gb(key: str, hw: dict, with_libs: bool = True) -> float:
     return round(tot, 1)
 
 
+# ---------------------------------------------------------------------------
+# AI wbudowane (nowe w 2.4): modele z app/ai/catalog.py zamiast modeli Ollamy; reszta profilu bez zmian
+# ---------------------------------------------------------------------------
+def builtin_models(key: str) -> dict:
+    """Modele AI wbudowanego dla profilu: {"main", "fast", "vision"}."""
+    from .ai import catalog as c
+    return {"main": c.BIELIK_45 if key == "lekki" else c.BIELIK_11, "fast": c.BIELIK_45,
+            "vision": c.QWEN_VL8 if key == "pelna" else c.QWEN_VL4}
+
+
+def builtin_download_bytes(key: str, hw: dict) -> int:
+    """Ile pobiera AI wbudowane przy tym profilu: silnik + modele, których profil używa (bez mowy i bibliotek)."""
+    from .ai import catalog, engine
+    vals, models = values(key, hw), builtin_models(key)
+    use = [models["main"]] + ([models["fast"]] if vals["live_notes"] else []) \
+        + ([models["vision"]] if vals["describe_slides"] else [])
+    variant = engine.pick_variant(hw)
+    return (catalog.ENGINES[variant].size if variant else 0) + sum(catalog.MODELS[m].size for m in dict.fromkeys(use))
+
+
+def builtin_download_gb(key: str, hw: dict, with_libs: bool = True) -> float:
+    """Odpowiednik download_gb() dla trybu „builtin”: rozpoznawanie mowy + silnik + modele (+ biblioteki)."""
+    tot = WHISPER_GB.get(values(key, hw)["whisper_model"], 1.5) + builtin_download_bytes(key, hw) / 1e9
+    if with_libs:
+        tot += MAC_LIBS_GB if hw.get("apple") else LIBS_GB - (0 if has_nvidia(hw) else CUDA_LIBS_GB)
+    return round(tot, 1)
+
+
 def cpu_threads(hw: dict | None = None) -> int:
     if (hw or {}).get("apple"):       # tylko rdzenie wydajnościowe – energooszczędne spowalniają Whispera
         return max(2, min(10, int(hw.get("perf_cores") or 4)))
