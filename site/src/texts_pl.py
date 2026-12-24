@@ -30,12 +30,12 @@ T = {
     "store_alt": 'Wolisz bez Sklepu? {zip} – tam aplikacja nazywa się „Wykłady”.', "zip_link": "Pobierz plik .zip z GitHuba",
     "zip_btn": "Pobierz na Windows (.zip)", "zip_meta": "Za darmo, Windows 10 i 11",
     "zip_alt": 'Na GitHubie aplikacja nazywa się „Wykłady”. Jest też w {store}.', "store_link": "Microsoft Store",
-    "mac_btn": "Pobierz na Maca (.dmg)", "mac_meta": "Za darmo, Mac z procesorem Apple (M1–M4)",
+    "mac_btn": "Pobierz na Maca (.dmg)", "mac_meta": "Za darmo, Mac z procesorem Apple (M1 lub nowszy)",
     "mac_alt": "Plik z GitHuba – tam aplikacja nazywa się „Wykłady”.",
     "phone_btn": "Wyślij sobie link na komputer", "phone_meta": "SlideScribe działa na komputerze: Windows 10/11 albo Mac z procesorem Apple.",
     "others": "Inne systemy:", "all_versions": "wszystkie wersje", "linux": "Na Linuksie aplikacja nie działa.",
     "phone_links": "Na komputer:", "noscript": 'Pliki do pobrania znajdziesz też na <a href="{releases}">stronie wydań na GitHubie</a>.',
-    "js": {"ver": "wersja {v}, {mb} MB", "meta": "Wersja {v}, {d}, {mb} MB. ", "mac": "Mac z procesorem Apple (M1–M4)", "win": "Windows 10 i 11",
+    "js": {"ver": "wersja {v}, {mb} MB", "meta": "Wersja {v}, {d}, {mb} MB. ", "mac": "Mac z procesorem Apple (M1 lub nowszy)", "win": "Windows 10 i 11",
            "soon": "Mac – wkrótce", "soonMeta": "Wersja na Maca z procesorem Apple jest w przygotowaniu.",
            "copied": "Skopiowano link. Otwórz go na komputerze.", "copy": "Skopiuj ten adres i otwórz go na komputerze: "},
 
@@ -59,15 +59,15 @@ T = {
          "shots": [("nagrywanie", "Nagrywanie wykładu na żywo: transkrypcja po lewej, notatki pośrodku, a po prawej bieżący slajd i miniatury", "Transkrypcja, notatki na żywo i złapane slajdy – jeszcze w trakcie wykładu.")]},
         {"id": "notatki", "h": "Notatki z wykładu, które da się czytać",
          "p": ["Zamiast ściany tekstu dostajesz podsumowanie, tematy z krótkim „W skrócie”, zakreślone najważniejsze zdania i kolorowe ramki: Definicja, Wzór, Przykład, Ważne. Slajdy są w notatce, a przy każdym fragmencie możesz odsłuchać, co dokładnie powiedział prowadzący."],
-         "li": ["Notatki w języku wykładu albo w innym – np. wykład po angielsku, notatki po polsku.", "Wzory matematyczne wyglądają jak wzory, nie jak kod.", "Eksport do PDF (także w formacie na telefon), HTML i Markdown."],
+         "li": ["Notatki w języku wykładu albo w innym – np. wykład po angielsku, notatki po polsku.", "Wzory matematyczne wyglądają jak wzory, nie jak kod.", "Eksport do PDF (także w formacie na telefon) i HTML; notatkę skopiujesz też jako Markdown."],
          "shots": [("ramki", "Zbliżenie notatki: „W skrócie”, zakreślone zdanie oraz ramki Definicja, Wzór, Przykład i Ważne", "Każda ramka ma swój kolor i podpis, więc wiesz, czego szukać.")]},
         {"id": "sciaga", "h": "Ściąga: wszystkie definicje i wzory z wykładu",
          "p": ["Jedna strona do powtórki przed kolokwium. Aplikacja zbiera z notatki definicje, wzory, przykłady i rzeczy, które prowadzący podkreślał – pogrupowane tematami."],
          "li": ["Filtry: tylko definicje, tylko wzory, tylko „Ważne”.", "„Pokaż w notatce” przenosi do miejsca, z którego pochodzi fragment.", "Osobno zebrane to, co prowadzący mówił o egzaminie."],
          "shots": [("sciaga", "Ściąga z wykładu: definicje, przykłady i ważne zdania zebrane według tematów, z odnośnikami do notatki", "Ściąga: definicje, przykłady i ważne rzeczy z odnośnikami do notatki.")]},
         {"id": "fiszki", "h": "Fiszki z wykładu, z powtórkami",
-         "p": ["Fiszki powstają same, podzielone na kategorie. Gdy klikniesz „Umiem”, karta wróci po 1, 3, 7, 16… dniach; gdy „Jeszcze nie” – jeszcze dziś. Tak jak w Anki, tylko bez przepisywania."],
-         "li": ["Cel dzienny i seria dni nauki.", "Nauka z jednego wykładu, przedmiotu albo wszystkiego naraz.", "Eksport do Anki, jeśli wolisz uczyć się tam."],
+         "p": ["Fiszki robi AI z gotowych notatek, gdy o to poprosisz – przełącznikiem „Zrób fiszki z tego wykładu” albo przyciskiem „Wygeneruj fiszki”. Gdy klikniesz „Umiem”, karta wróci po 1, 3, 7, 16… dniach; gdy „Jeszcze nie” – jeszcze dziś. Tak jak w Anki, tylko bez przepisywania."],
+         "li": ["Fiszki podzielone na kategorie, cel dzienny i seria dni nauki.", "Nauka z jednego wykładu, przedmiotu albo wszystkiego naraz.", "Eksport do Anki, jeśli wolisz uczyć się tam."],
          "shots": [("fiszki", "Nauka z fiszek w SlideScribe: pytanie o łańcuch oddechowy, odpowiedź i przyciski „Jeszcze nie” oraz „Umiem”", "Pod odpowiedzią widać, z którego miejsca w notatce pochodzi.")]},
         {"id": "egzamin", "h": "Egzamin próbny i test z własnych notatek",
          "p": ["Wybierasz zakres – jeden wykład albo cały przedmiot – liczbę pytań i poziom. Dostajesz pytania A–D, prawda/fałsz i otwarte, a po każdym widzisz, skąd w notatkach jest odpowiedź.",
@@ -108,7 +108,7 @@ T = {
 
     # prywatność
     "priv_h": "Prywatność: co zostaje na komputerze, a co może go opuścić",
-    "priv": [("Nagranie zostaje u Ciebie.", "Transkrypcja zawsze powstaje lokalnie – nagranie dźwięku nie jest wysyłane nigdzie, w żadnym trybie."),
+    "priv": [("Nagranie zostaje u Ciebie.", "Transkrypcja wykładu zawsze powstaje lokalnie – nagranie dźwięku nie jest wysyłane nigdzie, w żadnym trybie."),
              ("Chmura tylko za zgodą.", "Zanim cokolwiek trafi do AI w chmurze, aplikacja pokazuje, co i do kogo wyśle, i czeka na „Rozumiem, włącz”. Wysyłanie obrazów slajdów możesz wyłączyć."),
              ("Autor niczego nie zbiera.", "Nie ma serwera, kont, reklam, analityki ani telemetrii. Ta strona też nie używa cookies ani skryptów śledzących."),
              ("Hasła nie leżą w plikach.", "Logowania i klucze API są w Menedżerze poświadczeń Windows albo w Pęku kluczy macOS."),
@@ -119,13 +119,13 @@ T = {
     "req_h": "Wymagania: Windows 10/11 albo Mac z procesorem Apple",
     "req_lead": "Aplikacja sama sprawdza komputer i proponuje jeden z trzech profili. Przy AI w chmurze wystarczy słabszy sprzęt – profil dotyczy wtedy tylko rozpoznawania mowy.",
     "req": [("Windows", ["Windows 10 (wersja 1803 lub nowsza) albo Windows 11.", "AI na tym komputerze: ok. 30 GB wolnego miejsca; najlepiej karta NVIDIA z 8 GB pamięci.", "AI w chmurze: kilka GB miejsca, internet i konto albo klucz u dostawcy AI."]),
-            ("Mac", ["Mac z procesorem Apple (M1–M4). Maki z procesorem Intel nie są obsługiwane.", "macOS 12 lub nowszy; nagrywanie na żywo od macOS 14.4 (na starszym – wykład z pliku).", "Ok. 20 GB wolnego miejsca przy AI na tym komputerze."])],
+            ("Mac", ["Mac z procesorem Apple (M1 lub nowszy). Maki z procesorem Intel nie są obsługiwane.", "macOS 12 lub nowszy; nagrywanie na żywo od macOS 14.4 (na starszym – wykład z pliku).", "Ok. 20 GB wolnego miejsca przy AI na tym komputerze."])],
     "req_none": "Nie ma wersji na telefon, tablet ani Linuksa.",
     "prof_caption": "Profile przy AI na tym komputerze",
     "prof_head": ["Profil", "Dla jakiego komputera", "Co dostajesz", "Pobieranie (Windows / Mac)"],
     "prof": [("Lekki", "Laptop bez mocnej karty, od 8 GB RAM (lepiej 16 GB). Mac z 8 GB.", "Mniejsze modele i notatki po wykładzie. Bez notatek na żywo i bez opisów obrazów ze slajdów.", "ok. 7–10 GB / ok. 7 GB"),
              ("Zrównoważony", "Karta NVIDIA z 8 GB, 16 GB RAM. Mac z 16–24 GB.", "Szybszy model mowy i notatki na żywo.", "ok. 18–20 GB / ok. 12 GB"),
-             ("Pełna moc", "Karta NVIDIA z 12 GB lub więcej. Mac z 32 GB lub więcej.", "Najdokładniejsze rozpoznawanie mowy i opisy slajdów.", "ok. 21–24 GB / ok. 15 GB")],
+             ("Pełna moc", "Karta NVIDIA z 12 GB lub więcej. Mac z 32 GB lub więcej.", "Najdokładniejsze rozpoznawanie mowy i opisy slajdów.", "ok. 20–24 GB / ok. 15 GB")],
 
     # instalacja
     "inst_h": "Pobierz i zainstaluj",
@@ -141,11 +141,11 @@ T = {
     # FAQ (ten sam tekst trafia do JSON-LD)
     "faq_h": "Pytania i odpowiedzi",
     "faq": [
-        ("Czy SlideScribe jest naprawdę darmowy?", "Tak. Aplikacja nie ma płatnej wersji, reklam, limitu minut ani własnych kont, a jej kod jest otwarty (licencja GPL-3.0). Z AI działającym na Twoim komputerze nie płacisz nikomu nic. Koszt może pojawić się tylko wtedy, gdy sam wybierzesz AI w chmurze u płatnego dostawcy – wtedy płacisz jemu, nie autorowi aplikacji."),
+        ("Czy SlideScribe jest naprawdę darmowy?", "Tak. SlideScribe to darmowa aplikacja do wykładów dla studentów: nie ma płatnej wersji, reklam, limitu minut ani własnych kont, a jej kod jest otwarty (licencja GPL-3.0). Z AI działającym na Twoim komputerze nie płacisz nikomu nic. Koszt może pojawić się tylko wtedy, gdy sam wybierzesz AI w chmurze u płatnego dostawcy – wtedy płacisz jemu, nie autorowi aplikacji."),
         ("Czy moje nagrania są gdzieś wysyłane?", "Nagranie dźwięku nie jest wysyłane nigdy – mowę na tekst zamienia Twój komputer. W trybie „Na tym komputerze” notatki, slajdy i nagrania nie opuszczają komputera. W trybie „W chmurze”, po Twojej zgodzie, do wybranej firmy trafia tekst transkrypcji, notatek i pytań oraz, jeśli tego nie wyłączysz, obrazy slajdów."),
         ("Czy aplikacja działa bez internetu?", "Z AI na tym komputerze – tak. Internet jest potrzebny tylko do instalacji i aktualizacji. Z AI w chmurze bez internetu działają nagrywanie i transkrypcja, a notatki czekają i dokończysz je jednym kliknięciem, gdy wróci połączenie."),
-        ("Jaki komputer jest potrzebny? Czy jest wersja na telefon?", "Windows 10 lub 11 albo Mac z procesorem Apple (M1–M4). Żeby AI działało wygodnie na Twoim komputerze, najlepiej mieć kartę NVIDIA z 8 GB pamięci albo Maca z 16 GB i ok. 30 GB wolnego miejsca; na słabszym laptopie lepiej wybrać AI w chmurze. Wersji na telefon, tablet i Linuksa nie ma – na telefonie możesz czytać notatki wyeksportowane do PDF."),
-        ("Jak zrobić notatki z wykładu na Teams albo Zoomie?", "Włącz wykład, a w SlideScribe wybierz „Nowa notatka”, wskaż aplikację, w której leci dźwięk, i zaznacz obszar ze slajdami. Aplikacja nie dołącza do spotkania jako dodatkowy uczestnik – nagrywa to, co słychać i widać na Twoim komputerze. Po kliknięciu „Zakończ” notatki, ściąga i fiszki zrobią się same."),
+        ("Jaki komputer jest potrzebny? Czy jest wersja na telefon?", "Windows 10 lub 11 albo Mac z procesorem Apple (M1 lub nowszy). Żeby AI działało wygodnie na Twoim komputerze, najlepiej mieć kartę NVIDIA z 8 GB pamięci albo Maca z 16 GB i ok. 30 GB wolnego miejsca; na słabszym laptopie lepiej wybrać AI w chmurze. Wersji na telefon, tablet i Linuksa nie ma – na telefonie możesz czytać notatki wyeksportowane do PDF."),
+        ("Jak zrobić notatki z wykładu na Teams albo Zoomie?", "Włącz wykład, a w SlideScribe wybierz „Nowa notatka”, wskaż aplikację, w której leci dźwięk, i zaznacz obszar ze slajdami. Aplikacja nie dołącza do spotkania jako dodatkowy uczestnik – nagrywa to, co słychać i widać na Twoim komputerze. Po kliknięciu „Zakończ” notatki i ściąga zrobią się same, a fiszki – gdy o nie poprosisz."),
         ("Czy mogę wgrać nagranie z dyktafonu albo telefonu?", "Tak. W „Nowa notatka → Z pliku” dodajesz nagranie (m4a, mp3, wav) albo wideo (mp4, mov) i, jeśli chcesz, zdjęcia slajdów z telefonu. Aplikacja sama dopasuje zdjęcia do właściwych momentów nagrania – po godzinie zrobienia albo po treści."),
         ("Jak dokładne są transkrypcja i notatki?", "To zależy od jakości dźwięku, tematu i wybranego modelu, dlatego na tej stronie nie ma procentów. Pomaga słownik terminów przedmiotu i nagrywanie dźwięku prosto z aplikacji zamiast przez mikrofon. Notatki pisze AI, więc mogą zawierać błędy – możesz odsłuchać nagranie przy danym fragmencie i poprawić tekst."),
         ("Co znaczy, że „Rozwiąż test” odpowiada tylko z notatek?", "Wklejasz pytania, np. z testu z poprzednich lat, a aplikacja szuka odpowiedzi wyłącznie w Twoich notatkach z wybranego zakresu. Jeśli jej tam nie ma, przy pytaniu pojawia się „nie wiem”. Zgadywanie z wiedzy ogólnej jest domyślnie wyłączone; po włączeniu takie odpowiedzi są oznaczone znakiem zapytania. To narzędzie do powtórki, nie do użycia na egzaminie."),
@@ -154,9 +154,9 @@ T = {
     ],
 
     # stopka
-    "foot": [("SlideScribe", "SlideScribe pisze Wiktor Wystrychowski – student, po godzinach, bez zarabiania na aplikacji.",
+    "foot": [("SlideScribe", "Aplikację tworzy Wiktor Wystrychowski. Jest darmowa i open source (GPL-3.0).",
               [("{repo}", "Kod na GitHubie"), ("{repo}/blob/main/LICENSE", "Licencja GPL-3.0"), ("{repo}/issues", "Zgłoś błąd"), ("{repo}/releases", "Wszystkie wersje")]),
-             ("Pomoc", "", [("{root}poradnik.html", "Poradnik"), ("{root}prywatnosc.html", "Polityka prywatności"), ("{home}#faq", "Pytania i odpowiedzi")]),
+             ("Pomoc", "", [("{home}#pobierz", "Pobierz i zainstaluj"), ("{root}poradnik.html", "Poradnik"), ("{root}prywatnosc.html", "Polityka prywatności"), ("{home}#faq", "Pytania i odpowiedzi")]),
              ("Autor", "", [("https://www.wystrychowski.pl/", "wystrychowski.pl"), ("https://github.com/wikingowiec", "GitHub"), ("https://www.linkedin.com/in/wystrychowski/", "LinkedIn")])],
     "foot_small": "Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć. SlideScribe to niezależna aplikacja, niepowiązana z OpenAI, OpenRouter, Anthropic, Google ani Microsoft. ChatGPT, Claude, Gemini, Teams, Zoom, Windows i Mac to znaki towarowe ich właścicieli.",
 
@@ -164,4 +164,11 @@ T = {
     "ld_app_desc": "Darmowa aplikacja dla studentów: nagrywa wykład i slajdy, zamienia mowę na tekst na komputerze użytkownika i robi z tego notatki, ściągę, fiszki i egzamin próbny. AI działa na tym komputerze albo w chmurze – do wyboru.",
     "ld_os": "Windows 10, Windows 11, macOS 12 lub nowszy (procesor Apple)", "ld_storage": "ok. 30 GB przy AI na tym komputerze; kilka GB przy AI w chmurze",
     "ld_features": ["Nagrywanie dźwięku z wybranej aplikacji albo mikrofonu", "Slajdy z ekranu", "Transkrypcja na komputerze użytkownika", "Notatki z ramkami: definicja, wzór, przykład, ważne", "Ściąga", "Fiszki z powtórkami", "Egzamin próbny", "Rozwiązywanie testu na podstawie notatek", "AI na tym komputerze albo w chmurze"],
+
+    # dopiski i wezwania do pobrania (po funkcjach i na końcu strony)
+    "prof_note": "Razem: biblioteki, model mowy, silnik i modele AI. Niższa liczba dotyczy komputera bez karty NVIDIA. Dokładną wartość dla Twojego komputera pokazuje instalator, zanim cokolwiek pobierze.",
+    "faq_more": 'Nie ma tu Twojego pytania? Zajrzyj do <a href="{root}poradnik.html">poradnika</a> albo <a href="{repo}/issues">napisz na GitHubie</a>.',
+    "cta_btn": "Pobierz SlideScribe",
+    "cta": ("Wypróbuj na najbliższym wykładzie.", "Za darmo, bez konta i bez limitu minut. Windows 10/11 i Mac z procesorem Apple."),
+    "cta_end": ("Zainstaluj przed następnym wykładem.", "Instalacja to kilka kliknięć – resztę aplikacja pobiera sama."),
 }

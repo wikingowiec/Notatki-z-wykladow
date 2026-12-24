@@ -21,7 +21,8 @@ REPO = "wikingowiec/Notatki-z-wykladow"
 STORE = "https://apps.microsoft.com/detail/9MWK9Z8V2V7W"
 
 HERE = Path(__file__).resolve().parent
-SRC, DOCS = HERE / "src", HERE.parents[2] / "docs"
+ROOT = HERE.parent                                            # katalog główny repozytorium
+SRC, DOCS, APP = HERE / "src", ROOT / "docs", ROOT / "_internal" / "app"
 GH = f"https://github.com/{REPO}"
 PERSON = "https://www.wystrychowski.pl/#wiktor"
 sys.path.insert(0, str(SRC))
@@ -40,7 +41,7 @@ DARK = dict(bg="#141816", side="#0F1211", surface="#1B201E", surface2="#222826",
             wazText="#EDAA92", shadow="0 1px 4px rgba(0,0,0,.35)", blend="normal")
 
 # szerokości 1x (px CSS); wersja 2x jest dwa razy większa, ale nigdy ponad źródło
-WIDTHS = dict(notatka=1100, nagrywanie=1200, ramki=600, sciaga=720, fiszki=720, egzamin=600, test=600, zapytaj=720, ai=600)
+WIDTHS = dict(notatka=1100, nagrywanie=1200, ramki=600, sciaga=720, fiszki=720, egzamin=600, test=600, zapytaj=720, ai=720)
 NARROW = 400
 
 
@@ -56,7 +57,7 @@ def nb(s, lang):
             for _ in range(2):
                 t = re.sub(r"(?<![\w-])([aiouwzAIOUWZ]) (?=\S)", "\\1\u00a0", t)
             t = re.sub(r"\b(ok|np)\. ", "\\1.\u00a0", t)
-        t = t.replace("Qwen3-VL", "Qwen3\u2011VL")
+        t = t.replace("Qwen3-VL", "Qwen3\u2011VL").replace("GPL-3.0", "GPL\u20113.0")
         t = re.sub(r" –", "\u00a0–", t)
         t = re.sub(r"(\d) (GB|MB|px|s|dni|dniach)\b", "\\1\u00a0\\2", t)
         return re.sub(r"\b(Windows|macOS|Microsoft|Pobierz na) (?=\d|Store|Maca|Windows)", "\\1\u00a0", t)
@@ -146,7 +147,7 @@ def og(t, base):
     """Grafika 1200×630 do udostępnień: hasło, zakreślacz, fala dźwięku przechodząca w notatkę."""
     from PIL import Image, ImageDraw, ImageFont
     S, L = 2, LIGHT
-    ttf = HERE.parents[1] / "app" / "ui" / "fonts"
+    ttf = APP / "ui" / "fonts"
     font = lambda f, px: ImageFont.truetype(str(ttf / f"{f}.ttf"), px * S)
     im = Image.new("RGB", (1200 * S, 630 * S), L["bg"])
     d = ImageDraw.Draw(im)
@@ -211,7 +212,7 @@ def picture(t, root, name, alt, lazy=True, tail=""):
     w, h = size_of(lang, name, "wide")
     u = lambda size, theme, x, ext="webp": root + img_name(lang, name, size, theme, x, ext)
     src = lambda size, theme, media, ww, hh: (f'<source{" data-dark" if theme == "dark" else ""}{f" media={chr(34)}{media}{chr(34)}" if media else ""} type="image/webp" '
-                                              f'srcset="{u(size, theme, 1)}, {u(size, theme, 2)} 2x" width="{ww}" height="{hh}">')
+                                              f'srcset="{u(size, theme, 1)}, {u(size, theme, 2)} 2x"' + (f' width="{ww}" height="{hh}">' if size == "narrow" else ">"))
     phone, dark = "(max-width: 699px)", "(prefers-color-scheme: dark)"
     return (f'<a class="win" href="{u("wide", "light", 2)}" title="{esc(t["zoom"])}"><picture>'
             + src("narrow", "dark", f"{phone} and {dark}", nw, nh) + src("narrow", "light", phone, nw, nh)
@@ -224,8 +225,7 @@ def figure(t, root, name, alt, cap):
     return f'<figure>{picture(t, root, name, alt)}<figcaption>{cap}</figcaption></figure>'
 
 
-ARROW = ('<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-         '<path d="M10 3v9m-4-3.6 4 4 4-4M4 16.5h12"/></svg>')
+ARROW = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m-4-3.6 4 4 4-4M4 16.5h12"/></svg>'   # kreska: .btn svg w critical.css
 
 
 def download(t):
@@ -248,7 +248,7 @@ def download(t):
     return main, more
 
 
-def table(cls, caption, head, rows, icons=("", "")):
+def table(cls, caption, head, rows):
     r = lambda role: f' role="{role}"'
     h = "".join(f'<th scope="col"{r("columnheader")}>{x}</th>' for x in head)
     b = "".join(f'<tr{r("row")}><th scope="row"{r("rowheader")}>{row[0]}</th>'
@@ -274,10 +274,12 @@ def home_main(t, root):
         w = f'<div class="waz"><span class="t">{t["important"]}</span>{warn}</div>' if warn else ""
         inst.append(f'<div><h3>{h}</h3><ol>{"".join(f"<li><span>{s}</span></li>" for s in steps)}</ol>{w}</div>')
     li = lambda xs: "".join(f"<li>{x}</li>" for x in xs)
+    cta = lambda c: f'<div class="cta"><p><b>{c[0]}</b> {c[1]}</p><a class="btn" href="#pobierz">{ARROW}{t["cta_btn"]}</a></div>'
     links = lambda s: s.replace("{root}", root)
     return fill((SRC / "templates" / "home.html").read_text("utf-8"),
         **{k: t[k] for k in ("kicker", "h1", "lead", "lead2", "said_who", "said", "facts_label", "how_h", "how_note", "feat_h", "feat_lead", "more_h", "ai_h", "ai_lead",
-                             "ai_lead2", "priv_h", "priv_link", "req_h", "req_lead", "req_none", "inst_h", "inst_lead", "inst_small", "faq_h")},
+                             "ai_lead2", "priv_h", "priv_link", "req_h", "req_lead", "req_none", "inst_h", "inst_lead", "inst_small", "faq_h", "prof_note")},
+        faq_more=links(t["faq_more"]).replace("{repo}", GH), cta=cta(t["cta"]), cta_end=cta(t["cta_end"]),
         dl=download(t)[0], dl2=download(t)[1], wave=wave(), hero=picture(t, root, "notatka", t["hero_alt"], lazy=False, tail='<span class="tail"></span>'),
         css=f'<link rel="stylesheet" href="{root}assets/site.css?v={CSSV}">',
         facts=li(t["facts"]), how="".join(f"<li><h3>{a}</h3><p>{b}</p></li>" for a, b in t["how"]), features="\n".join(feats), more=links(li(t["more"])),
@@ -301,6 +303,8 @@ def website():
 
 
 def ld_home(t, url):
+    # Uwaga: bez ocen (aggregateRating/review) Google nie pokaże wyniku rozszerzonego dla aplikacji, a wyników FAQ nie
+    # pokazuje od maja 2026. Znaczniki opisują stronę maszynom – ocen nie dopisujemy, bo ich nie ma.
     lang, app = t["lang"], BASE + "#app"
     return [person(), website(),
         {"@type": "WebPage", "@id": url + "#webpage", "url": url, "name": t["title"], "description": t["description"], "inLanguage": lang,
@@ -493,7 +497,7 @@ def build(no_images=False):
     if not host.endswith(".github.io"):
         write("CNAME", host + "\n")
 
-    if '[pokaż w notatce]' in (HERE.parents[1] / "app" / "cheatsheet.py").read_text("utf-8"):
+    if '[pokaż w notatce]' in (APP / "cheatsheet.py").read_text("utf-8"):
         print("UWAGA: angielska Ściąga w aplikacji ma jeszcze polskie etykiety (app/cheatsheet.py), a zrzut na /en/ pokazuje angielskie. Popraw aplikację przed publikacją.")
     print(f"docs/ zbudowane dla {BASE} (główny przycisk na Windowsie: {'Microsoft Store' if STORE_PRIMARY else '.zip z GitHuba'})")
 

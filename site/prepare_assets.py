@@ -47,7 +47,7 @@ def shots(root):
 
 def fonts():
     from fontTools import subset
-    ttf = HERE.parents[1] / "app" / "ui" / "fonts"
+    ttf = HERE.parent / "_internal" / "app" / "ui" / "fonts"
     out = SRC / "fonts"
     out.mkdir(parents=True, exist_ok=True)
     chars = ("U+0020-007E,U+00A0-00FF,U+0104-0107,U+0118-0119,U+0141-0144,U+015A-015B,U+0179-017C,"

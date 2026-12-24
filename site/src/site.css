@@ -1,4 +1,12 @@
 /* SlideScribe – reszta stylów (pierwszy ekran jest w critical.css, wstawiany do HTML) */
+/* stany hover/active przycisków i linków z pierwszego ekranu (nie są potrzebne do pierwszego malowania) */
+a:hover{text-decoration-thickness:2px}
+.bar nav a:hover,.lang:hover{color:var(--ink);text-decoration:underline}
+.theme:hover{color:var(--ink)}
+.get:hover{background:var(--accentSoft)}
+.btn:hover{background:var(--accentHover)}
+.btn:active{background:var(--accentPressed)}
+.btn[aria-disabled]{background:var(--surface2);color:var(--ink2);border:1px dashed var(--line2);cursor:default}
 section{padding:72px 0;scroll-margin-top:8px}
 h2{font-size:clamp(28px,3.4vw,42px);max-width:22em}
 h3{font-size:clamp(23px,2.3vw,30px)}
@@ -22,16 +30,23 @@ ul,ol{margin:0;padding:0;list-style:none}
 /* funkcje */
 .paper{background:var(--surface);border-block:1px solid var(--line)}
 .f{display:grid;gap:28px;margin-top:80px}
+.sub+.f{margin-top:56px}
 .f p{margin-top:14px;color:var(--ink2);max-width:38em}
 .rule{margin-top:20px;max-width:38em}
 .rule li{padding:11px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
 .rule li:last-child{border-bottom:1px solid var(--line)}
 figure{margin:0;min-width:0}
-a.win{transition:border-color .15s ease-out}
+a.win{transition:border-color .15s ease-out;cursor:zoom-in}
 a.win:hover{border-color:var(--accent)}
 figcaption{margin-top:12px;font-size:15px;line-height:1.5;color:var(--ink3);max-width:36em}
 .pair{display:grid;gap:32px}
 .more-list{margin-top:88px}
+
+/* wezwanie do pobrania: po funkcjach i na końcu strony */
+.cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px;margin-top:72px;padding:26px 28px;background:var(--accentSoft);border-radius:16px}
+.cta p{color:var(--ink2);max-width:34em}
+.cta .btn{flex:1 1 auto;padding-inline:16px;white-space:nowrap}
+.cta b{display:block;margin-bottom:4px;font:600 24px/1.2 Fraunces,FrauncesF,Georgia,serif;letter-spacing:-.01em;color:var(--ink)}
 .cols{margin-top:20px;max-width:none}
 .rule.cols li:last-child{border-bottom:0}
 
@@ -55,6 +70,8 @@ li,td,dd,figcaption{text-wrap:pretty}
 .side{display:grid;gap:28px}
 .side>*{min-width:0}
 .side .link{display:inline-block;margin-top:20px;padding:6px 0;font-weight:600}
+.side h2{font-size:clamp(28px,3vw,36px)}
+.side .small{margin-top:16px;max-width:22em}
 dl{margin:0}
 dl div{padding:18px 0;border-top:1px solid var(--line2)}
 dt{font-weight:600}
@@ -132,6 +149,9 @@ footer .fine{max-width:58em;margin-top:24px;font-size:14px}
 @media (min-width:700px){
 section{padding:104px 0}
 .cols{columns:2;column-gap:56px}
+.prof tbody th{width:17%}
+.prof td:nth-child(2){width:31%}
+.cta .btn{flex:none;padding-inline:26px}
 .cols li{break-inside:avoid}
 .req{grid-template-columns:1fr 1fr;gap:56px}
 .foot{grid-template-columns:2fr 1fr 1fr;gap:56px}
@@ -144,6 +164,8 @@ section{padding:104px 0}
 .tb th,.tb td{border:0;padding:0 0 14px}
 .tb tbody th{font:600 21px/1.3 Fraunces,FrauncesF,Georgia,serif}
 .tb td::before{content:attr(data-label);display:block;font-weight:600;font-size:15px;color:var(--ink)}
+figure .win{margin-inline:-10px;padding:4px;border-radius:13px}
+figure .win img{border-radius:9px}
 .prose tbody td:first-child{width:auto}
 }
 @media (min-width:960px){
@@ -159,7 +181,9 @@ section{padding:104px 0}
 .f.full h3{grid-row:1/4}
 .f.full .words>p:first-of-type{margin-top:4px}
 .f.full{gap:44px}
-.split{grid-template-columns:1fr 1fr;gap:72px}
+.split{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:64px}
+footer li a{min-height:36px}
+.sub+.f{margin-top:72px}
 .side{grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:80px}
 .inst{grid-template-columns:repeat(3,1fr);gap:48px}
 .withtoc{display:grid;grid-template-columns:minmax(0,46em) 1fr;gap:72px}

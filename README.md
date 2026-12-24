@@ -48,7 +48,7 @@
 | 📂 **Z pliku** | Nagranie z dyktafonu (m4a, mp3, wideo) i zdjęcia slajdów z telefonu – dopasowane do nagrania po godzinie albo po treści. |
 | 🧠 **AI lokalnie albo w chmurze** | Przy instalacji wybierasz: AI na tym komputerze (bez internetu i kont, nic nie opuszcza komputera) albo w chmurze (logowanie kontem ChatGPT lub OpenRouter albo własny klucz API). Zmiana w każdej chwili w Ustawieniach. |
 | ⚙️ **Profile sprzętu** | Aplikacja sama sprawdza komputer i proponuje profil *Lekki / Zrównoważony / Pełna moc*. „Odinstaluj” w Ustawieniach usuwa wszystko, co pobrała. |
-| 🍎 **Mac** | Maki z procesorem Apple (M1–M4), nagrywanie na żywo od macOS 14.4. |
+| 🍎 **Mac** | Maki z procesorem Apple (M1 lub nowszy), nagrywanie na żywo od macOS 14.4. |
 | 🎨 **Motywy** | Zeszyt, Atrament i Akademia – każdy jasny i ciemny. |
 
 ## Jak to wygląda
@@ -82,11 +82,11 @@
 
 **Wymagania:** Windows 10 (1803+) lub 11. Przy AI na tym komputerze: ok. 30 GB miejsca i najlepiej karta NVIDIA z 8 GB pamięci (bez niej działa, ale notatki powstają dużo wolniej). Przy AI w chmurze wystarczy słabszy komputer i kilka GB miejsca, za to potrzebny jest internet i konto albo klucz u dostawcy AI. Szczegóły profili sprzętowych są na [stronie pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/#wymagania).
 
-### Mac (M1–M4) – pierwsza wersja
+### Mac (M1 lub nowszy) – pierwsza wersja
 
 1. Pobierz `Wyklady-…-Mac.dmg` ze [strony pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/), otwórz go i przeciągnij **Wykłady** do **Aplikacji**.
 2. Za pierwszym razem: prawy przycisk na aplikacji → **Otwórz** (na macOS 15+: **Ustawienia systemowe → Prywatność i ochrona → Otwórz mimo to**). Aplikacja nie ma podpisu Apple.
-3. Małe okienko pobierze Pythona. Potem wybierasz, jak ma działać AI (na tym komputerze albo w chmurze), a ekran z notesem pobiera biblioteki, model mowy i – przy AI na tym komputerze – silnik i modele AI (ok. 7–15 GB, zależnie od pamięci Maca; przy AI w chmurze ok. 2–3 GB). Python, biblioteki, silnik i modele trafiają do `~/Library/Application Support/WykladyAI`, notatki do `Dokumenty/Wykłady`.
+3. Małe okienko pobierze Pythona. Potem wybierasz, jak ma działać AI (na tym komputerze albo w chmurze), a ekran z notesem pobiera biblioteki, model mowy i – przy AI na tym komputerze – silnik i modele AI (ok. 7–15 GB, zależnie od pamięci Maca; przy AI w chmurze ok. 1,5–2,5 GB). Python, biblioteki, silnik i modele trafiają do `~/Library/Application Support/WykladyAI`, notatki do `Dokumenty/Wykłady`.
 
 **Nagrywanie na żywo od macOS 14.4** – dźwięk wybranej aplikacji albo całego systemu (Core Audio, zapasowo ScreenCaptureKit), mikrofon i slajdy z ekranu lub okna (ScreenCaptureKit). Przy pierwszym nagrywaniu macOS pyta o zgody (mikrofon, dźwięk systemu, nagrywanie ekranu) – aplikacja wyjaśnia, po co, i otwiera właściwe miejsce w Ustawieniach systemowych. Na starszym macOS wykład dodajesz z pliku (Dyktafon, mp3, wideo, zdjęcia slajdów). Mowę rozpoznaje procesor (faster-whisper), lokalne modele AI liczy GPU przez pamięć wspólną (Metal), tekst ze slajdów czyta Apple Vision.
 
@@ -100,7 +100,7 @@ Wybierasz przy instalacji, zmieniasz w **Ustawienia → AI**. Rozpoznawanie mowy
 | Prywatność | Notatki, slajdy i nagrania nie opuszczają komputera. | Po Twojej zgodzie do wybranej firmy trafia tekst transkrypcji, notatek i pytań oraz – jeśli nie wyłączysz – obrazy slajdów. Obowiązują regulamin i polityka prywatności tej firmy. |
 | Koszt | Za darmo. | Zależy od dostawcy (niżej). |
 | Sprzęt | Najlepiej karta NVIDIA z 8 GB pamięci albo Mac z 16 GB. Na słabszym komputerze działa, ale notatki z wykładu mogą powstawać godzinę lub dłużej. | Wystarczy słabszy komputer. |
-| Pobieranie | Windows: ok. 7–10 GB (Lekki), 18–20 GB (Zrównoważony), 21–24 GB (Pełna moc). Mac: ok. 7 / 12 / 15 GB. | Ok. 2–6 GB (biblioteki i model mowy). |
+| Pobieranie | Windows: ok. 7–10 GB (Lekki), 18–20 GB (Zrównoważony), 20–24 GB (Pełna moc); niższe liczby dotyczą komputera bez karty NVIDIA. Mac: ok. 7 / 12 / 15 GB. | Ok. 2–6 GB (biblioteki i model mowy). |
 | Internet | Tylko do instalacji i aktualizacji. | Potrzebny do notatek. Bez niego nagrywanie i transkrypcja działają, a notatki czekają („Czeka na AI”) – dokończysz je przyciskiem „Spróbuj ponownie”, gdy wróci połączenie. |
 
 **Dostawcy AI w chmurze:**
@@ -124,7 +124,7 @@ Do wersji 2.3 notatki pisał osobny program [Ollama](https://ollama.com). Nadal 
 1. **Nowa notatka** → wybierz rodzaj: *Dźwięk + slajdy*, *Tylko dźwięk*, *Tylko slajdy* albo *Z pliku*.
 2. Wybierz aplikację z wykładem (musi już grać) i monitor ze slajdami, zaznacz obszar slajdu.
 3. Czerwony przycisk – nagrywanie. W trakcie widzisz transkrypcję, tekst ze slajdów i (opcjonalnie) notatki na żywo.
-4. Kwadratowy przycisk – koniec. Notatki, ściąga i fiszki zrobią się same w tle.
+4. Przycisk **Zakończ** – koniec. Notatki i ściąga zrobią się same w tle; fiszki powstają na życzenie (przełącznik „Zrób fiszki z tego wykładu” albo przycisk „Wygeneruj fiszki”).
 5. Ucz się w **Fiszkach**, pytaj w **Zapytaj**, sprawdź się w **Egzaminie próbnym**.
 
 📖 Pełny opis wszystkich funkcji: **[docs/PORADNIK.md](docs/PORADNIK.md)**.
@@ -140,6 +140,7 @@ Do wersji 2.3 notatki pisał osobny program [Ollama](https://ollama.com). Nadal 
 2. Gdy zmieniasz program startowy (`_internal/tools/launcher/launcher.c`): `pip install ziglang` i `python _internal/tools/launcher/build_launcher.py`.
 3. `git push`, potem tag z opisem zmian: `git tag -a vX.Y.Z -m "Co nowego…"` i `git push origin vX.Y.Z`.
 4. GitHub Actions (`.github/workflows/release.yml`) sprawdzi, że tag = `VERSION`, zbuduje `Wyklady-X.Y.Z-Windows.zip` i utworzy **Release** z opisem z tagu. Potem na Macu (Apple Silicon) zbuduje `Wyklady-X.Y.Z-Mac.dmg` (`_internal/tools/macos/build_app.sh`), zrobi test dymny (zrzuty w artefakcie `test-dymny-mac`) i dołączy .dmg do wydania. Aplikacje i strona pobierania biorą najnowsze wydanie.
+5. Strona (GitHub Pages): źródła są w `site/`, wynik w `docs/`. Budowanie: `python3 site/build_site.py`, sprawdzenie: `python3 site/check_site.py` – opis w [site/README.md](site/README.md). Folder `site/` leży poza `_internal`, więc nie trafia do paczek .zip i .dmg.
 </details>
 
 ## Notatki na telefonie

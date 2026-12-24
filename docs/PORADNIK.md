@@ -1,8 +1,8 @@
 # Poradnik
 
 ## Instalacja
-1. **Windows:** pobierz plik `.zip` ze [strony pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/), rozpakuj go w stałym miejscu (np. `C:\Wykłady`) i uruchom **`Wykłady.exe`**. Przy komunikacie „System Windows ochronił ten komputer” kliknij **Więcej informacji → Uruchom mimo to**.
-   **Mac (M1–M4):** otwórz plik `.dmg`, przeciągnij **Wykłady** do **Aplikacji**, a za pierwszym razem otwórz prawym przyciskiem → **Otwórz** (na macOS 15+: Ustawienia systemowe → Prywatność i ochrona → **Otwórz mimo to**).
+1. **Windows:** zainstaluj **SlideScribe** z Microsoft Store (wtedy pomiń resztę tego punktu) albo pobierz plik `.zip` ze [strony pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/), rozpakuj go w stałym miejscu (np. `C:\Wykłady`) i uruchom **`Wykłady.exe`**. Przy komunikacie „System Windows ochronił ten komputer” kliknij **Więcej informacji → Uruchom mimo to**.
+   **Mac (M1 lub nowszy):** otwórz plik `.dmg`, przeciągnij **Wykłady** do **Aplikacji**, a za pierwszym razem otwórz prawym przyciskiem → **Otwórz** (na macOS 15+: Ustawienia systemowe → Prywatność i ochrona → **Otwórz mimo to**).
 2. Na ekranie **„Jak ma działać AI?”** wybierz **Na tym komputerze** albo **W chmurze**. Aplikacja sprawdza sprzęt i oznacza polecaną opcję; przy każdej widać, ile się pobierze. Opis obu opcji jest [niżej](#ai-na-tym-komputerze-albo-w-chmurze).
 3. Przy **chmurze**: wybierz dostawcę i zaloguj się albo wklej klucz. Możesz też kliknąć **„Zaloguję się później”** – aplikacja będzie nagrywać i robić transkrypcję, a notatki zrobisz po zalogowaniu.
 4. Wybierz **profil** (Lekki / Zrównoważony / Pełna moc) – polecany jest zaznaczony – i kliknij **Zainstaluj**.
@@ -70,7 +70,7 @@ Opisy slajdów robi model, który „widzi” obrazy. Przy AI na tym komputerze 
 Starsze notatki dostaną nowy układ po kliknięciu **Generuj ponownie**. Eksport do HTML i PDF ma ten sam wygląd (HTML także w trybie ciemnym). W edycji notatki zakreślenie to `==tekst==`, a ramka to akapit zaczynający się od `> **Definicja:**` (albo Wzór, Przykład, Ważne).
 
 ## Wygląd i układ okna
-- **Jasny motyw** wygląda jak papier z zeszytu, a **ciemny** jak zielona tablica (Ustawienia → Wygląd). Każdy przedmiot ma własny kolor: kropkę w pasku bocznym, pasek na liście wykładów i górny pasek fiszki.
+- W Ustawienia → Wygląd wybierasz **motyw** – Zeszyt (domyślny), Atrament albo Akademia – i **tryb**: Jasny, Ciemny albo „Jak system”. Każdy przedmiot ma własny kolor: kropkę w pasku bocznym, pasek na liście wykładów i górny pasek fiszki.
 - Układ sam dopasowuje się do okna:
   - **szeroki monitor (21:9)**: formularz „Nowa notatka” w dwóch kolumnach; w trakcie nagrywania transkrypcja, notatki i slajdy obok siebie; obok notatki w bibliotece spis treści,
   - **zwykły (16:9)**: układ jak dotąd,
@@ -104,21 +104,23 @@ Zdjęcia możesz też dołożyć do istniejącego wykładu: **więcej (…) → 
    - Chrome nagrywa się w całości, ze wszystkimi kartami. To, co chcesz oglądać w tle, puszczaj w innej przeglądarce lub aplikacji.
 3. **Slajdy**: wybierz monitor albo okno. Pod spodem zobaczysz podgląd. Kliknij **„Zaznacz obszar slajdu”** i obrysuj sam slajd, bez kamerki i czatu.
    - Wybrane okno może być zasłonięte, ale **nie zminimalizowane**.
-4. Kliknij czerwony przycisk na dole. Pasek poziomu dźwięku powinien się ruszać, gdy prowadzący mówi.
+4. Kliknij przycisk nagrywania na dole. Pasek poziomu dźwięku powinien się ruszać, gdy prowadzący mówi.
 5. W trakcie nagrywania:
    - kliknięcie miniatury slajdu po prawej **powiększa** go,
    - **„×”** w rogu miniatury **usuwa** niechciany zrzut (np. kamerkę prowadzącego). Jeśli ten sam obraz wróci, aplikacja go pominie,
    - w karcie **Transkrypcja** obok mowy widać na żywo **tekst ze slajdów**.
    
    Aplikacja rozpoznaje **powroty do wcześniejszego slajdu** (nie robi drugiej kopii) i **slajdy z animacją**, na których punkty pojawiają się po kolei: zostaje jeden slajd w pełnej wersji.
-6. Kliknij kwadratowy przycisk, żeby zakończyć. Aplikacja przejdzie do wykładu w bibliotece i sama zrobi notatki oraz fiszki.
+6. Kliknij **Zakończ**. Aplikacja przejdzie do wykładu w bibliotece i sama zrobi notatki (a także fiszki, jeśli przed nagraniem włączysz w Opcjach **„Zrób fiszki z tego wykładu”**).
+
+**Start o wybranej godzinie:** w polu „Rozpocznij” wybierz **O godzinie** i ustaw czas – nagrywanie zacznie się samo. Aplikacja musi być wtedy uruchomiona, a komputer włączony.
 
 ## Biblioteka
-- U góry wykładu możesz przełączać między: **Notatki | Ściąga | Zapytaj | Slajdy | Transkrypcja | Fiszki**.
+- U góry wykładu możesz przełączać między: **Notatki | Ściąga | Zapytaj | Slajdy | Transkrypcja | Fiszki | Egzamin**.
 - **Ściąga** zbiera z notatki wszystkie **definicje, wzory, przykłady i ważne rzeczy**, pogrupowane po tematach. Przyciski u góry filtrują rodzaj, a **„pokaż w notatce”** przenosi do miejsca, z którego pochodzi dany fragment.
 - **Slajdy**: kliknięcie miniatury powiększa slajd (strzałki ← → przełączają, Delete usuwa). **Tekst** pokazuje cały tekst odczytany ze slajdów w jednym miejscu, z przyciskiem **Kopiuj wszystko**.
 - **Generuj notatki / Generuj ponownie** tworzy notatki od nowa, np. po zmianie modelu AI.
-- Ikony obok przycisku: folder wykładu, **eksport** (HTML, PDF, Anki, Markdown) i **więcej** (zmiana nazwy, ponowna transkrypcja, usunięcie).
+- Ikony obok przycisku: folder wykładu, **eksport** (HTML w przeglądarce, PDF, fiszki do Anki, kopiowanie notatki jako Markdown) i **więcej** (zmiana nazwy, ponowna transkrypcja, usunięcie).
 - **Notatka z pliku…** (na dole listy) otwiera „Nowa notatka → Z pliku”. Z pliku wideo aplikacja też wyciągnie slajdy.
 
 ## Odzyskiwanie po awarii
@@ -129,7 +131,7 @@ Gdy przez 10 minut nic nie słychać (czas zmienisz w Ustawieniach) albo zamknie
 
 ## Notatki i pytania na żywo
 Gdy włączona jest opcja **„Notatki i pytania na żywo”** (w Opcjach przed nagraniem albo w Ustawieniach), AI pisze notatki **w trakcie wykładu**. Każdy zakończony fragment trafia do notatki po zmianie slajdu albo po kilku minutach mowy.
-- W widoku nagrywania przełączasz się między **Transkrypcja | Notatki | Zapytaj**.
+- W widoku nagrywania przełączasz się między **Transkrypcja | Notatki AI | Zapytaj**.
 - **Zapytaj** działa już w trakcie wykładu. Źródłem są gotowe fragmenty notatek i transkrypcja ostatnich minut, a obowiązują te same zabezpieczenia przed zgadywaniem.
 - W trakcie wykładu pracuje **lżejszy, szybszy model** (lokalnie Bielik 4.5B, w chmurze „Model szybki”), a po wykładzie **mocniejszy** (lokalnie Bielik 11B, w chmurze „Model dokładny”). Co dokładnie dzieje się po kliknięciu „Zakończ” – dopisanie reszty czy cała notatka od nowa – zależy od profilu (opis jest przy profilach w Ustawienia → Wydajność). Modele wybierzesz w Ustawienia → AI.
 - Przy AI w chmurze notatki na żywo wymagają internetu. Gdy go zabraknie, wstrzymują się i wracają razem z internetem, a nagranie i transkrypcja idą dalej.
@@ -139,7 +141,7 @@ Gdy włączona jest opcja **„Notatki i pytania na żywo”** (w Opcjach przed 
 W wykładzie w bibliotece kliknij ikonę **⊕ Kontynuuj nagrywanie** (albo „⋯ → Kontynuuj nagrywanie”). Druga część (i każda następna) dopisuje się do **tej samej notatki**, a czas biegnie dalej. Ta funkcja przydaje się też, gdy nagrywanie zostało przez przypadek przerwane.
 
 ## Zaznaczanie ważnych fragmentów
-Podczas nagrywania kliknij **Zaznacz**, gdy zaczyna się coś ważnego, i **Zakończ zaznaczanie**, gdy fragment się skończy. Zaznaczenie obejmuje też ~20 s wstecz. Rodzaje: *Ważne, Na egzamin, Ciekawe, Niejasne*. W notatce pojawi się sekcja **Zaznaczone fragmenty** z osobnym omówieniem każdego z nich. Te fragmenty dostają więcej fiszek i są częściej wybierane do egzaminu próbnego.
+Podczas nagrywania kliknij **Zaznacz ważne** (Ctrl+M), gdy zaczyna się coś ważnego, i **Zakończ zaznaczanie**, gdy fragment się skończy. Zaznaczenie obejmuje też ~20 s wstecz. Rodzaje: *Ważne, Na egzamin, Ciekawe, Niejasne*. W notatce pojawi się sekcja **Zaznaczone fragmenty** z osobnym omówieniem każdego z nich. Te fragmenty dostają więcej fiszek i są częściej wybierane do egzaminu próbnego.
 
 ## Informacje o egzaminie
 Aplikacja sama wyszukuje w wykładzie wzmianki typu „to będzie na egzaminie”, „na kolokwium”, „warto zapamiętać” i zbiera je w sekcji **Informacje o egzaminie i zaliczeniu** (każda z godziną).
@@ -154,7 +156,7 @@ Ikona **ołówka** otwiera edytor notatki. Przy ponownym generowaniu Twoja wersj
 Wzory matematyczne są zapisywane w LaTeX i wyświetlane jako prawdziwe wzory w aplikacji, w eksporcie HTML i w PDF.
 
 ## Język wykładu
-Notatki, fiszki i podsumowanie powstają w języku wykładu: wykład po angielsku da notatki po angielsku. Język jest wykrywany automatycznie. Możesz go też wybrać przed nagraniem.
+Domyślnie notatki, fiszki i podsumowanie powstają w języku wykładu: wykład po angielsku da notatki po angielsku. Język wykładu jest wykrywany automatycznie; możesz go też wybrać przed nagraniem. W polu **Język notatek** (Opcje przed nagraniem albo Ustawienia → Notatki AI) wybierzesz inny język – np. wykład po angielsku, notatki po polsku. Gotową notatkę przepiszesz na inny język przez **więcej (…) → Generuj ponownie w języku**.
 
 ## Słownik terminów przedmiotu
 W bibliotece wybierz przedmiot w pasku bocznym i kliknij **Słownik terminów przedmiotu**. Wpisz nazwiska i terminy, które mają być dobrze rozpoznawane, np. „Lagrange, Jacobian, całka Riemanna”. Terminy ze slajdów dodają się same w trakcie wykładu.
@@ -175,16 +177,21 @@ Pytania do notatek **całego przedmiotu** albo wszystkich wykładów naraz, z ty
 ## Egzamin próbny (Nauka)
 Wybierz zakres (cały przedmiot albo jeden wykład), liczbę i rodzaj pytań (A–D, prawda/fałsz, otwarte) oraz poziom. W polu **Twoje wskazówki** możesz napisać, jak ma wyglądać egzamin, np. „obejmuje wykłady 3–6”. Aplikacja uwzględnia też informacje o egzaminie z wykładów. Każde pytanie jest sprawdzane w notatkach, a pytania bez potwierdzenia są odrzucane. Pytania otwarte ocenia AI. Po teście zobaczysz wynik, listę błędów z odnośnikami do notatek i przycisk „Powtórz błędne”.
 
+## Rozwiąż test (Nauka)
+W zakładce Egzamin przełącz **Sprawdź się → Rozwiąż test**, wklej gotowy test (np. z poprzednich lat) albo wczytaj go z pliku i wybierz zakres notatek. Aplikacja pokaże rozpoznane pytania do poprawienia, a potem odpowie **wyłącznie na podstawie Twoich notatek**, z cytatem. Gdy odpowiedzi w notatkach nie ma, napisze **„nie wiem”**. Zgadywanie z wiedzy ogólnej jest domyślnie wyłączone; po włączeniu zgadnięte odpowiedzi mają znak zapytania (np. „4 = a?”). To narzędzie do powtórki, nie do użycia na egzaminie.
+
 ## Fiszki
-Karta **Fiszki** ma dwa tryby:
-- **Fiszki**: kafelki **kategorii** (z postępem). Po kliknięciu widać tematy kategorii, ich definicje i wzory oraz fiszki. Przycisk **„Ucz się tej kategorii”** zaczyna naukę tylko z niej.
-- **Ucz się**: klasyczna nauka z powtórkami.
+Fiszki powstają **na życzenie**: włącz **„Zrób fiszki z tego wykładu”** przy nowej notatce albo kliknij **„Wygeneruj fiszki”** w widoku wykładu – AI zrobi je z gotowych notatek, bez ponownej transkrypcji.
+
+Ekran fiszek ma dwa tryby:
+- **Ucz się**: nauka z powtórkami,
+- **Przeglądaj**: fiszki pogrupowane w **kategorie**.
 
 Liczba fiszek zależy od długości wykładu (zamiast stu kilkudziesięciu przypadkowych), podobne pytania są usuwane, a każda fiszka należy do tematu i kategorii.
 
 Fiszki działają jak powtórki w Anki. Gdy klikniesz „Umiem”, fiszka wróci za 1, potem 3, 7, 16… dni. Gdy klikniesz „Jeszcze nie”, wróci jeszcze dziś. Liczba przy „Fiszki” w pasku bocznym to fiszki **do powtórki dziś**.
 
-Spacja pokazuje odpowiedź, **1** oznacza „umiem”, **2** oznacza „jeszcze nie”. Fiszki, których jeszcze nie umiesz, wracają w tej samej rundzie.
+Spacja pokazuje odpowiedź, **1** oznacza „Jeszcze nie”, **2** oznacza „Umiem” (tak jak na przyciskach), a **E** otwiera edycję karty. Fiszki, których jeszcze nie umiesz, wracają w tej samej rundzie.
 
 ---
 
@@ -193,7 +200,11 @@ Spacja pokazuje odpowiedź, **1** oznacza „umiem”, **2** oznacza „jeszcze 
 |---|---|
 | Model Whisper | `large-v3` jest najdokładniejszy. `large-v3-turbo` jest szybszy i prawie tak samo dobry. |
 | Próg zmiany slajdu | Ile procent slajdu musi się zmienić, żeby był to nowy slajd. Gdy łapie za dużo, zwiększ wartość. Gdy gubi slajdy, zmniejsz ją. |
-| Wygląd | Systemowy (dopasowuje się do jasnego lub ciemnego motywu Windows), Jasny albo Ciemny. |
+| Wygląd | Motyw (Zeszyt, Atrament, Akademia) i tryb: „Jak system”, Jasny albo Ciemny. |
+| Autostop po ciszy | Po ilu minutach ciszy nagrywanie ma się samo zakończyć (0 = wyłączony). |
+| Notatki na telefonie | Po każdej gotowej notatce zapisuje PDF w formacie telefonu w folderze Dysku Google, OneDrive albo iCloud. |
+| Aktualizacje | Wersja z GitHuba: przycisk „Sprawdź aktualizacje”. Wersję ze Sklepu aktualizuje Microsoft Store. |
+| Odinstaluj | Usuwa to, co aplikacja pobrała (modele, biblioteki, zapisane logowania). Notatki zostają. |
 | AI | **Na tym komputerze** (domyślnie Bielik 11B – polski model; pobierzesz go przyciskiem „Pobierz”), **W chmurze** (dostawca, model dokładny i szybki, wysyłanie obrazów slajdów) albo **Ollama** (własne modele, np. `gemma3:12b`, `qwen3:14b`). Zobacz [AI na tym komputerze albo w chmurze](#ai-na-tym-komputerze-albo-w-chmurze). |
 | Notatki po nagraniu | Wyłącz, jeśli wolisz generować notatki ręcznie, np. wieczorem. |
 
@@ -202,8 +213,8 @@ Gdzie są pliki: `Dokumenty\Wykłady\<data> <tytuł>\`, w folderze każdego wyk�
 ---
 
 ## Gdy coś nie działa
-- **Brak dźwięku z aplikacji (pasek stoi):** w *Ustawieniach* zmień „Przechwytywanie dźwięku aplikacji” na inną opcję albo wybierz „Cały dźwięk systemowy”.
-- **Transkrypcja jest wolna, „nie nadąża”:** w *Ustawieniach* kliknij „Sprawdź GPU”. Jeśli GPU nie działa, uruchom `Wykłady.exe --setup` (ponowne sprawdzenie i doinstalowanie bibliotek). Możesz też wybrać `large-v3-turbo`.
+- **Brak dźwięku z aplikacji (pasek stoi):** w *Ustawienia → Dźwięk* zmień „Przechwytywanie aplikacji” na inną opcję albo jako źródło dźwięku wybierz „Cały dźwięk systemowy”.
+- **Transkrypcja jest wolna, „nie nadąża”:** w *Ustawienia → Transkrypcja* zobacz wiersz „Karta graficzna”. Jeśli karta nie działa, uruchom `Wykłady.exe --setup` (ponowne sprawdzenie i doinstalowanie bibliotek). Możesz też wybrać `large-v3-turbo`.
 - **Okno daje czarne slajdy:** wybierz cały monitor zamiast okna.
 - **Brak notatek:** zobacz baner na ekranie „Nowa notatka” albo stan wykładu w bibliotece – aplikacja pisze, czego brakuje, i daje przycisk naprawy:
   - *„AI na tym komputerze nie jest jeszcze pobrane”* → **Pobierz** (albo „Przełącz na chmurę”),
@@ -212,6 +223,6 @@ Gdzie są pliki: `Dokumenty\Wykłady\<data> <tytuł>\`, w folderze każdego wyk�
   - *„Brak internetu…”* → nagrywaj dalej; po powrocie sieci otwórz wykład i kliknij **Spróbuj ponownie**,
   - *„Limit planu ChatGPT został wykorzystany”* / *„Skończyły się środki…”* → poczekaj na odnowienie limitu, doładuj konto albo kliknij **Zmień AI**,
   - *Ollama:* sprawdź, czy jest uruchomiona (ikonka lamy w zasobniku systemowym) albo kliknij **Uruchom Ollamę**.
-- Uruchom **`Wykłady.exe --debug`** (np. z wiersza poleceń albo skrótu z dopisanym `--debug`), żeby zobaczyć komunikaty w konsoli. Log znajdziesz też w *Ustawienia → Otwórz log*. Treść błędu możesz wkleić do rozmowy z Claude.
+- Uruchom **`Wykłady.exe --debug`** (np. z wiersza poleceń albo skrótu z dopisanym `--debug`), żeby zobaczyć komunikaty w konsoli. Log znajdziesz też w *Ustawienia → Pomoc → Otwórz log*. Błąd zgłoś na GitHubie: [Issues](https://github.com/wikingowiec/Notatki-z-wykladow/issues) – dołącz opis, co robiłeś, i fragment logu (bez danych, których nie chcesz pokazywać).
 
 > Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć. Nagrania i notatki zachowaj do własnej nauki.
