@@ -17,7 +17,7 @@ from .reader import Reader
 from .record_tab import _centered
 from .theme import T
 from .widgets import JobRunner, run_async
-from ..i18n import tn, tr
+from ..i18n import quoted, tn, tr
 
 LEVELS = [("easy", tr("Łatwy")), ("medium", tr("Średni")), ("hard", tr("Trudny"))]
 SPEEDS = ["fast", "accurate"]
@@ -229,12 +229,7 @@ class ExamTab(QWidget):
         self._fill_history()
 
     def _fill_history(self):
-        lay = self.history.inner
-        while lay.count():
-            it = lay.takeAt(0)
-            if it.widget():
-                it.widget().deleteLater()
-        self.history._count = 0
+        self.history.clear()
         exams = EX.list_exams(self.settings.library_path())
         show_if(self.history, exams)
         for ex in exams[:12]:
@@ -514,7 +509,7 @@ class ExamTab(QWidget):
         if q.get("explain"):
             parts.append(text_to_html(q["explain"], mdir, t.text2))
         if q.get("quote"):
-            parts.append(f"<i>„{html.escape(q['quote'])}”</i>")
+            parts.append(f"<i>{html.escape(quoted(q['quote']))}</i>")
         self.explain.setText("<br><br>".join(parts))
         src = q.get("source", {})
         self.btn_source.setText(tr("Zobacz w notatce: {get}", get=src.get('title', '')))
@@ -607,7 +602,7 @@ class ExamTab(QWidget):
                         f"{text_to_html(correct, mdir, t.text2)}</p>"
                         f"<p style='margin:0'><a style='color:{t.accent}; text-decoration:none' href='#q{k}'>"
                         f"→ {html.escape(src.get('title', ''))}</a></p>")
-        self.res_view.setHtml(f"<body style='color:{t.text}; line-height:145%'>{''.join(rows)}</body>")
+        self.res_view.setHtml(f"<body style='color:{t.text}'>{''.join(rows)}</body>")
         self.btn_retry.setEnabled(bool(self.wrong))
         self.stack.setCurrentIndex(2)
 

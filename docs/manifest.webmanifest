@@ -1,0 +1,22 @@
+{
+ "name": "SlideScribe",
+ "short_name": "SlideScribe",
+ "description": "Nagrywa wykład i slajdy, robi transkrypcję na Twoim komputerze, a z niej notatki, ściągę, fiszki i egzamin próbny. Za darmo, Windows i Mac.",
+ "lang": "pl",
+ "start_url": "./",
+ "display": "browser",
+ "background_color": "#F4F1EA",
+ "theme_color": "#F4F1EA",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

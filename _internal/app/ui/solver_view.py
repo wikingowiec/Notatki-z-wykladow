@@ -22,7 +22,7 @@ from .reader import Reader
 from .record_tab import _centered
 from .theme import T
 from .widgets import JobRunner
-from ..i18n import tn, tr
+from ..i18n import quoted, tn, tr
 
 KIND_NAMES = {"abcd": lambda: tr("Jednokrotny wybór"), "multi": lambda: tr("Wielokrotny wybór"),
               "pf": lambda: tr("Prawda / fałsz"), "open": lambda: tr("Pytanie otwarte")}
@@ -35,14 +35,6 @@ def _pad(w, m=(12, 10, 12, 10)):
     l.setContentsMargins(*m)
     l.addWidget(w)
     return box
-
-
-def _clear(lay):
-    while lay.count():
-        it = lay.takeAt(0)
-        if it.widget():
-            it.widget().hide()            # od razu – usunięcie (deleteLater) przyjdzie później
-            it.widget().deleteLater()
 
 
 class SolverView(QWidget):
@@ -154,8 +146,7 @@ class SolverView(QWidget):
         self._fill_history()
 
     def _fill_history(self):
-        _clear(self.history.inner)
-        self.history._count = 0
+        self.history.clear()
         tests = S.list_tests(self.settings.library_path())
         show_if(self.history, tests)
         for t_ in tests[:12]:
@@ -322,7 +313,7 @@ class SolverView(QWidget):
                 + f"<p style='margin:0'>{' &nbsp;·&nbsp; '.join(acts)}</p>")
         sb = self.pv_view.verticalScrollBar()
         pos = sb.value()
-        self.pv_view.setHtml(f"<body style='color:{t.text}; line-height:140%'>{''.join(rows)}</body>")
+        self.pv_view.setHtml(f"<body style='color:{t.text}'>{''.join(rows)}</body>")
         sb.setValue(pos)
 
     def _pv_link(self, anchor: str):
@@ -592,7 +583,7 @@ class SolverView(QWidget):
             if r and r.get("quote"):
                 src = r.get("source") or {}
                 self._res_src[f"s{i}"] = src
-                parts.append(f"<p style='margin:0 0 2px 0; color:{t.text2}'><i>„{html.escape(r['quote'])}”</i>"
+                parts.append(f"<p style='margin:0 0 2px 0; color:{t.text2}'><i>{html.escape(quoted(r['quote']))}</i>"
                              + (f"&nbsp; <a style='{link}' href='#s{i}'>→ {html.escape(src.get('title', ''))}</a>"
                                 if src else "") + "</p>")
             if r and r.get("why") and st != "timeout":
@@ -602,7 +593,7 @@ class SolverView(QWidget):
             rows.append(f"<p style='color:{t.text2}'>{tr('Brak pytań w tym widoku.')}</p>")
         sb = self.res_view.verticalScrollBar()
         pos = sb.value()
-        self.res_view.setHtml(f"<body style='color:{t.text}; line-height:140%'>{''.join(rows)}</body>")
+        self.res_view.setHtml(f"<body style='color:{t.text}'>{''.join(rows)}</body>")
         sb.setValue(pos)
 
     def _res_link(self, anchor: str):

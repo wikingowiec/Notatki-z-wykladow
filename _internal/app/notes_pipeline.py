@@ -439,6 +439,7 @@ def note_batches(todo: list[tuple[int, Section]], ctx: int) -> list[list[tuple[i
     return out
 
 
+# i18n: nie
 _PART_LINE = re.compile(r"^[ \t]*[#*]*[ \t]*={2,}[ \t]*(?:FRAGMENT|PART)[ \t]+(\d+)[ \t]*={2,}[ \t]*\**[ \t]*$",
                         re.MULTILINE | re.IGNORECASE)
 
@@ -872,7 +873,7 @@ def _cloud_notes(llm, model: str, sections: list[Section], cached: Callable, kee
             notes[i - 1] = note
             keep(sections[i - 1], note)
             if on_token:                       # kilka odpowiedzi naraz – podgląd dostaje całe gotowe notatki
-                on_token(f"\n\n— fragment {i}/{n} —\n{note}")
+                on_token("\n\n" + tr("— fragment {i}/{n} —", i=i, n=n) + f"\n{note}")
         ready += len(batches[k])
         show()
     show()
@@ -974,7 +975,7 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
             if note is None:
                 prog(tr("Notatki: fragment {i}/{n}", i=i, n=n), at("notes", (i - 1) / n))
                 if on_token:
-                    on_token(f"\n\n— fragment {i}/{n} —\n")
+                    on_token("\n\n" + tr("— fragment {i}/{n} —", i=i, n=n) + "\n")
                 note = section_note(llm, model, sec, i, n, title, subject, num_ctx, cancel, on_token, lang=lang, src=src)
                 keep(sec, note)
             notes.append(note)
@@ -1054,7 +1055,7 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
             raise
         log.warning("kategorie: %s", e)
     if not cats:
-        cats = heuristic_categories(titles)
+        cats = heuristic_categories(titles, lang)
     try:
         save_categories(lecture, cats)
     except OSError:
@@ -1129,6 +1130,7 @@ def _first_line(md: str, limit: int = 240) -> str:
     return ""
 
 
+# i18n: nie
 _QUOTE_RE = re.compile(r"^\s*>\s*\**\s*([„\"“«][^\n]{8,}?[”\"»])", re.MULTILINE)
 
 
@@ -1157,7 +1159,7 @@ def mark_boxes(marks: list[dict], marked_notes: Optional[list], start: float, en
         # i18n: nie – treść notatki w jej języku
         label = name if name.lower() in LABELS and LABELS[name.lower()] == "important" else (
             "Important" if lang == "en" else "Ważne")
-        who = "marked by you" if lang == "en" else "zaznaczone przez Ciebie"
+        who = "marked by you" if lang == "en" else "zaznaczone przez Ciebie"  # i18n: nie
         extra = f" ({name})" if name and name != label else ""
         note = bodies.get(id(mk)) or by_id.get(mk.get("id")) or ""
         body = _first_line(note)

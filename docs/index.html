@@ -3,486 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wykłady – pobierz</title>
-<meta name="description" content="Wykłady nagrywają wykład, łapią slajdy i same robią z tego notatki, ściągę i fiszki. AI działa na Twoim komputerze albo w chmurze – Ty wybierasz.">
-<link rel="icon" href="logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-  /* kolory motywu „Zeszyt” z _internal/app/ui/tokens.py */
-  :root {
-    --bg: #F4F1EA; --surface: #FFFDF8; --surface2: #F5F1E8; --line: #E1DACB; --line2: #CFC6B3;
-    --ink: #1E2320; --ink2: #4F5650; --ink3: #676C66;
-    --accent: #2F6B55; --accentHover: #255A47; --accentPressed: #1F4C3C; --accentInk: #FFFFFF;
-    --accentSoft: #DCE8E0; --accentText: #24563F;
-    --mark: #F6E1A0; --waz: #B4553A; --wazBg: #F7E7DD; --wazText: #93432C;
-    --shadow: 0 6px 20px rgba(40, 35, 20, .06);
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141816; --surface: #1B201E; --surface2: #222826; --line: #2D3431; --line2: #3D4641;
-      --ink: #E7EBE7; --ink2: #B0B8B2; --ink3: #8E9791;
-      --accent: #6DBE9A; --accentHover: #86CDAD; --accentPressed: #5AA886; --accentInk: #0D1A14;
-      --accentSoft: #203A2F; --accentText: #8DD2B2;
-      --mark: #5A4913; --waz: #E08B6E; --wazBg: #33231C; --wazText: #EDAA92;
-      --shadow: 0 1px 4px rgba(0, 0, 0, .35);
-      color-scheme: dark;
-    }
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 400 16px/1.6 Inter, "Segoe UI", system-ui, sans-serif;
-  }
-  a { color: var(--accentText); }
-  h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 600; line-height: 1.2; margin: 0; }
-  h2 { font-size: 28px; margin-bottom: 8px; }
-  h3 { font-size: 19px; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-  .lead { color: var(--ink2); font-size: 18px; margin: 0; }
-  .muted { color: var(--ink3); font-size: 14px; }
-  section { padding: 56px 0; border-top: 1px solid var(--line); }
-  section > .wrap > p.lead { margin-bottom: 28px; }
-
-  /* nagłówek */
-  header { padding: 56px 0 48px; }
-  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
-  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
-  .brand img { width: 56px; height: 56px; }
-  .brand span { font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600; }
-  h1 { font-size: 44px; letter-spacing: -.01em; margin-bottom: 16px; }
-  h1 mark { background: linear-gradient(transparent 55%, var(--mark) 55%); color: inherit; padding: 0 2px; }
-  .cta { margin-top: 28px; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 28px;
-    border-radius: 14px; background: var(--accent); color: var(--accentInk); text-decoration: none;
-    font: 600 18px/1.2 Inter, sans-serif; border: 0; cursor: pointer; transition: background .18s;
-  }
-  .btn:hover { background: var(--accentHover); }
-  .btn:active { background: var(--accentPressed); }
-  .btn:focus-visible { outline: 3px solid var(--accentSoft); outline-offset: 3px; }
-  .btn svg { width: 22px; height: 22px; flex: none; }
-  .btn.soon { background: var(--surface2); color: var(--ink3); border: 1px dashed var(--line2); cursor: default; }
-  .meta { margin: 12px 0 0; }
-  .others { margin-top: 16px; font-size: 14px; color: var(--ink3); }
-  .others a { margin-left: 6px; }
-  .others .off { margin-left: 6px; }
-  .shot {
-    border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden;
-    background: var(--surface);
-  }
-  .shot img { display: block; width: 100%; height: auto; }
-
-  /* karty */
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .card {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px;
-    box-shadow: var(--shadow);
-  }
-  .card .tag {
-    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
-    color: var(--accentText); background: var(--accentSoft); border-radius: 8px; padding: 3px 8px; margin-bottom: 12px;
-  }
-  .card p { margin: 8px 0 0; color: var(--ink2); font-size: 15px; }
-  .card dl { margin: 16px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
-  .card dt { color: var(--ink3); }
-  .card dd { margin: 0; }
-  .base { margin-top: 20px; }
-
-  /* instrukcje */
-  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  ol { margin: 12px 0 0; padding-left: 22px; }
-  ol li { margin: 8px 0; color: var(--ink2); }
-  ol li b { color: var(--ink); }
-  .note {
-    margin-top: 16px; padding: 12px 14px; border-radius: 11px; background: var(--wazBg);
-    border-left: 4px solid var(--waz); font-size: 14px; color: var(--ink2);
-  }
-  .note b { color: var(--wazText); }
-  kbd {
-    font: 600 13px Inter, sans-serif; background: var(--surface2); border: 1px solid var(--line2);
-    border-radius: 5px; padding: 1px 6px;
-  }
-
-
-  /* plakietki pod nagłówkiem */
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding: 0; list-style: none; }
-  .badges li {
-    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--accentText);
-    background: var(--accentSoft); border-radius: 999px; padding: 5px 12px;
-  }
-  .badges svg { width: 15px; height: 15px; flex: none; }
-
-  /* funkcje ze zrzutami */
-  .features { display: grid; gap: 40px; }
-  .feature { display: grid; grid-template-columns: 1fr 1.35fr; gap: 32px; align-items: center; }
-  .feature:nth-child(even) .text { order: 2; }
-  .feature .text p { color: var(--ink2); margin: 10px 0 0; }
-  .feature ul { margin: 10px 0 0; padding-left: 20px; color: var(--ink2); font-size: 15px; }
-  .feature li { margin: 4px 0; }
-  @media (max-width: 860px) {
-    .feature { grid-template-columns: 1fr; gap: 16px; }
-    .feature:nth-child(even) .text { order: 0; }
-  }
-
-  footer { padding: 32px 0 48px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink3); }
-  footer a { margin-right: 12px; }
-
-  @media (max-width: 860px) {
-    .hero { grid-template-columns: 1fr; gap: 32px; }
-    .grid, .steps { grid-template-columns: 1fr; }
-    h1 { font-size: 34px; }
-  }
-  @media (max-width: 480px) {
-    .wrap { padding: 0 16px; }
-    header { padding: 32px 0; }
-    section { padding: 40px 0; }
-    .btn { width: 100%; justify-content: center; padding: 0 16px; }
-  }
-</style>
+<title>SlideScribe – darmowa aplikacja do notatek z wykładów</title>
+<meta name="description" content="Nagrywa wykład i slajdy, robi transkrypcję na Twoim komputerze, a z niej notatki, ściągę, fiszki i egzamin próbny. Za darmo, Windows i Mac.">
+<link rel="canonical" href="https://wikingowiec.github.io/Notatki-z-wykladow/">
+<link rel="alternate" hreflang="pl" href="https://wikingowiec.github.io/Notatki-z-wykladow/">
+<link rel="alternate" hreflang="en" href="https://wikingowiec.github.io/Notatki-z-wykladow/en/">
+<link rel="alternate" hreflang="x-default" href="https://wikingowiec.github.io/Notatki-z-wykladow/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SlideScribe">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:url" content="https://wikingowiec.github.io/Notatki-z-wykladow/">
+<meta property="og:title" content="SlideScribe – notatki z wykładów robią się same">
+<meta property="og:description" content="Darmowa aplikacja dla studentów: nagrywa wykład i slajdy, a z nagrania robi notatki, ściągę, fiszki i egzamin próbny. Windows i Mac.">
+<meta property="og:image" content="https://wikingowiec.github.io/Notatki-z-wykladow/og/slidescribe-pl.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SlideScribe: notatka z wykładu i napis „Nagrywasz wykład, a notatki robią się same”.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SlideScribe – notatki z wykładów robią się same">
+<meta name="twitter:description" content="Darmowa aplikacja dla studentów: nagrywa wykład i slajdy, a z nagrania robi notatki, ściągę, fiszki i egzamin próbny. Windows i Mac.">
+<meta name="twitter:image" content="https://wikingowiec.github.io/Notatki-z-wykladow/og/slidescribe-pl.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141816" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(d,n){var c=d.documentElement,s,p=((n.userAgentData&&n.userAgentData.platform)||n.platform||"").toLowerCase(),u=n.userAgent.toLowerCase(),o=/iphone|ipad|android/.test(u)||/mac/.test(p)&&n.maxTouchPoints>1?"phone":/mac/.test(p)||/mac os x/.test(u)?"mac":/win/.test(p)||/windows/.test(u)?"win":"linux";c.classList.add("js");c.dataset.os=o;c.dataset.show=o=="linux"?"win":o;try{s=localStorage.getItem("theme")}catch(e){}if(s=="dark"||s=="light")c.dataset.theme=s;if((n.language||"").slice(0,2).toLowerCase()=="pl"?c.lang=="en":c.lang=="pl"&&n.language)c.classList.add("other-lang")})(document,navigator);</script>
+<style>@font-face{font-family:Fraunces;src:url(fonts/fraunces-600.woff2) format("woff2");font-weight:600;font-display:swap}@font-face{font-family:Inter;src:url(fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:Inter;src:url(fonts/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}@font-face{font-family:FrauncesF;src:local("Georgia");size-adjust:97%;ascent-override:101%;descent-override:26%;line-gap-override:0%}@font-face{font-family:InterF;src:local("Arial");size-adjust:107%;ascent-override:90%;descent-override:22.5%;line-gap-override:0%}:root{--bg:#F4F1EA;--side:#EBE6DB;--surface:#FFFDF8;--surface2:#F5F1E8;--line:#E1DACB;--line2:#CFC6B3;--ink:#1E2320;--ink2:#4F5650;--ink3:#5F645E;--accent:#2F6B55;--accentHover:#255A47;--accentPressed:#1F4C3C;--accentInk:#FFFFFF;--accentSoft:#DCE8E0;--accentText:#24563F;--mark:#F6E1A0;--markLine:#D9B44A;--wazBg:#F7E7DD;--wazBar:#B4553A;--wazText:#93432C;--shadow:0 1px 2px rgba(40,35,20,.06),0 18px 40px -12px rgba(40,35,20,.18);--blend:multiply;color-scheme:light}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141816;--side:#0F1211;--surface:#1B201E;--surface2:#222826;--line:#2D3431;--line2:#3D4641;--ink:#E7EBE7;--ink2:#B0B8B2;--ink3:#959E98;--accent:#6DBE9A;--accentHover:#86CDAD;--accentPressed:#5AA886;--accentInk:#0D1A14;--accentSoft:#203A2F;--accentText:#8DD2B2;--mark:#5A4913;--markLine:#8C7425;--wazBg:#33231C;--wazBar:#E08B6E;--wazText:#EDAA92;--shadow:0 1px 4px rgba(0,0,0,.35);--blend:normal;color-scheme:dark}}:root[data-theme=dark]{--bg:#141816;--side:#0F1211;--surface:#1B201E;--surface2:#222826;--line:#2D3431;--line2:#3D4641;--ink:#E7EBE7;--ink2:#B0B8B2;--ink3:#959E98;--accent:#6DBE9A;--accentHover:#86CDAD;--accentPressed:#5AA886;--accentInk:#0D1A14;--accentSoft:#203A2F;--accentText:#8DD2B2;--mark:#5A4913;--markLine:#8C7425;--wazBg:#33231C;--wazBar:#E08B6E;--wazText:#EDAA92;--shadow:0 1px 4px rgba(0,0,0,.35);--blend:normal;color-scheme:dark}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Inter,InterF,"Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}h1,h2,h3{font-family:Fraunces,FrauncesF,Georgia,serif;font-weight:600;line-height:1.16;letter-spacing:-.01em;margin:0;text-wrap:balance}p{margin:0;text-wrap:pretty}a{color:var(--accentText);text-underline-offset:.18em;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}img,svg{display:block}:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}.wrap{max-width:1288px;margin:0 auto;padding:0 24px}.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accentInk);padding:12px 18px;border-radius:0 0 10px 10px;z-index:9}.skip:focus{top:0}.suggest{display:none;font-size:15px;background:var(--side)}.suggest a{display:block;padding:10px 24px;text-align:center}.other-lang .suggest{display:block}.bar{display:flex;align-items:center;gap:4px;min-height:72px}.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-height:44px;color:var(--ink);text-decoration:none;font:600 21px/1 Fraunces,FrauncesF,Georgia,serif}.bar nav{display:none}.bar nav a,.lang{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;color:var(--ink2);text-decoration:none;font-size:15px}.bar nav a:hover,.lang:hover{color:var(--ink);text-decoration:underline}.lang .l{display:none}.theme{display:none;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink2);cursor:pointer}.js .theme{display:grid}.theme:hover{color:var(--ink)}.get{display:inline-flex;align-items:center;min-height:44px;margin-left:6px;padding:0 16px;border:1.5px solid var(--accent);border-radius:11px;color:var(--accentText);font-weight:600;font-size:15px;text-decoration:none}.get:hover{background:var(--accentSoft)}.hero{overflow:hidden;overflow:clip;padding-bottom:44px}.pitch{padding:20px 24px 0}h1 .k{display:block;font:600 14.5px/1.4 Inter,InterF,sans-serif;letter-spacing:0;color:var(--accentText);margin-bottom:12px}h1 .h{display:block;font-size:clamp(33px,9.4vw,52px);line-height:1.1;letter-spacing:-.018em}mark{color:inherit;background:linear-gradient(var(--mark),var(--mark)) 0 88%/100% 42% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .06em;margin:0 -.06em}.lead{margin-top:16px;color:var(--ink2);max-width:36em}.dl{margin-top:22px;font-size:15px;color:var(--ink2)}.dl p{margin-top:10px;max-width:34em}[data-for]{display:none}html:not(.js) [data-for=win],[data-show=win] [data-for=win],[data-show=mac] [data-for=mac],[data-show=phone] [data-for=phone]{display:block}.btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;padding:8px 26px;border:0;border-radius:13px;background:var(--accent);color:var(--accentInk);font:600 18px/1.25 Inter,InterF,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s ease-out}.btn:hover{background:var(--accentHover)}.btn:active{background:var(--accentPressed)}.btn[aria-disabled]{background:var(--surface2);color:var(--ink2);border:1px dashed var(--line2);cursor:default}.dl a:not(.btn){display:inline-block;padding:3px 0}.dl.m{margin-top:0}.pitch+.dl{padding:0 24px}.nw{white-space:nowrap}.others a{margin-right:14px}.linux{display:none}[data-os=linux] .linux{display:block}[data-show=mac] .o-mac,[data-show=win] .o-win,[data-show=phone] .others,html:not(.js) .o-win{display:none!important}.stage{margin-top:36px;position:relative}.said{padding:0 24px;font-size:15px;line-height:1.5;color:var(--ink2)}.said span{display:block;font-size:14px;color:var(--ink3)}.wave{width:100%;height:52px;margin:10px 0 14px}.wave path{fill:none;stroke-width:3;stroke-linecap:round}.win{display:block;padding:7px;border:1px solid var(--line2);border-radius:16px;background:var(--side);box-shadow:var(--shadow)}.win img{width:100%;height:auto;border-radius:9px}.stage .win{position:relative;margin:0 16px}.tail{display:none}@media (min-width:480px){.btn{display:inline-flex;width:auto}}@media (max-width:399px){.wrap,.said,.pitch+.dl{padding-left:20px;padding-right:20px}.pitch{padding:20px 20px 0}.bar{gap:0}.lang{padding:0 9px}.get{padding:0 13px}}@media (max-width:339px){.js .theme{display:none}}@media (min-width:700px){.pitch,.said,.pitch+.dl{padding-left:40px;padding-right:40px}.wrap{padding:0 40px}.stage .win{margin:0 40px}.lang .l{display:inline}.lang .s{display:none}h1 .k{font-size:16px}.lead{font-size:18px}}@media (min-width:1000px){.bar nav{display:flex}}@media (min-width:1180px){.hero{--pad:max(40px,calc((100vw - 1208px)/2));--x:max(47vw,calc(var(--pad) + 600px));--w:clamp(950px,58vw,1500px);--top:84px;--y:calc(var(--top) + 8px + (var(--w) - 16px)*.4623);display:grid;grid-template:var(--y) 1fr/var(--x) 1fr;padding-bottom:56px}.pitch{padding:26px 44px 0 var(--pad)}h1 .h{font-size:clamp(45px,3.6vw,56px)}.lead{margin-top:18px}.pitch+.dl{padding:122px 44px 0 var(--pad)}.stage{grid-area:1/2/3/3;margin-top:var(--top);width:var(--w)}.stage .win{margin:0}.said,.wave{position:absolute;right:100%;margin:0}.said{top:calc(var(--y) - var(--top) + 34px);width:calc(var(--x) - var(--pad));padding:0 44px 0 0}.wave{top:calc(var(--y) - var(--top));width:var(--x);transform:translateY(-50%)}.tail{display:block;position:absolute;left:0;top:calc(var(--y) - var(--top) - 1px);width:18.4%;height:calc(var(--w)*.0147);transform:translateY(-50%);background:var(--mark);mix-blend-mode:var(--blend);transform-origin:0 50%}}@media (prefers-reduced-motion:no-preference){@keyframes ink{from{background-size:0 42%}}@keyframes run{from{clip-path:inset(0 100% 0 0)}}@keyframes pull{from{transform:translateY(-50%) scaleX(0)}}mark{animation:ink .45s .25s ease-out backwards}.wave{animation:run .9s ease-out backwards}.tail{animation:pull .25s .85s ease-out backwards}}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://www.wystrychowski.pl/#wiktor","name":"Wiktor Wystrychowski","url":"https://www.wystrychowski.pl/","sameAs":["https://github.com/wikingowiec","https://www.linkedin.com/in/wystrychowski/"]},{"@type":"WebSite","@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#website","url":"https://wikingowiec.github.io/Notatki-z-wykladow/","name":"SlideScribe","alternateName":["Wykłady","SlideScribe – notatki z wykładów"],"inLanguage":["pl","en"],"publisher":{"@id":"https://www.wystrychowski.pl/#wiktor"}},{"@type":"WebPage","@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#webpage","url":"https://wikingowiec.github.io/Notatki-z-wykladow/","name":"SlideScribe – darmowa aplikacja do notatek z wykładów","description":"Nagrywa wykład i slajdy, robi transkrypcję na Twoim komputerze, a z niej notatki, ściągę, fiszki i egzamin próbny. Za darmo, Windows i Mac.","inLanguage":"pl","isPartOf":{"@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#website"},"about":{"@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#app"},"dateModified":"2026-12-24"},{"@type":"SoftwareApplication","@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#app","name":"SlideScribe","alternateName":"Wykłady","description":"Darmowa aplikacja dla studentów: nagrywa wykład i slajdy, zamienia mowę na tekst na komputerze użytkownika i robi z tego notatki, ściągę, fiszki i egzamin próbny. AI działa na tym komputerze albo w chmurze – do wyboru.","url":"https://wikingowiec.github.io/Notatki-z-wykladow/","applicationCategory":"EducationalApplication","operatingSystem":"Windows 10, Windows 11, macOS 12 lub nowszy (procesor Apple)","inLanguage":["pl","en"],"isAccessibleForFree":true,"license":"https://github.com/wikingowiec/Notatki-z-wykladow/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"PLN","availability":"https://schema.org/InStock"},"installUrl":"https://apps.microsoft.com/detail/9MWK9Z8V2V7W","downloadUrl":"https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest","softwareHelp":{"@type":"CreativeWork","url":"https://wikingowiec.github.io/Notatki-z-wykladow/poradnik.html"},"storageRequirements":"ok. 30 GB przy AI na tym komputerze; kilka GB przy AI w chmurze","featureList":["Nagrywanie dźwięku z wybranej aplikacji albo mikrofonu","Slajdy z ekranu","Transkrypcja na komputerze użytkownika","Notatki z ramkami: definicja, wzór, przykład, ważne","Ściąga","Fiszki z powtórkami","Egzamin próbny","Rozwiązywanie testu na podstawie notatek","AI na tym komputerze albo w chmurze"],"screenshot":["https://wikingowiec.github.io/Notatki-z-wykladow/img/pl/notatka.jpg","https://wikingowiec.github.io/Notatki-z-wykladow/img/pl/nagrywanie.jpg","https://wikingowiec.github.io/Notatki-z-wykladow/img/pl/fiszki.jpg"],"image":"https://wikingowiec.github.io/Notatki-z-wykladow/og/slidescribe-pl.png","author":{"@id":"https://www.wystrychowski.pl/#wiktor"},"publisher":{"@id":"https://www.wystrychowski.pl/#wiktor"},"sameAs":["https://github.com/wikingowiec/Notatki-z-wykladow","https://apps.microsoft.com/detail/9MWK9Z8V2V7W"]},{"@type":"FAQPage","@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#faq","inLanguage":"pl","mainEntity":[{"@type":"Question","name":"Czy SlideScribe jest naprawdę darmowy?","acceptedAnswer":{"@type":"Answer","text":"Tak. Aplikacja nie ma płatnej wersji, reklam, limitu minut ani własnych kont, a jej kod jest otwarty (licencja GPL-3.0). Z AI działającym na Twoim komputerze nie płacisz nikomu nic. Koszt może pojawić się tylko wtedy, gdy sam wybierzesz AI w chmurze u płatnego dostawcy – wtedy płacisz jemu, nie autorowi aplikacji."}},{"@type":"Question","name":"Czy moje nagrania są gdzieś wysyłane?","acceptedAnswer":{"@type":"Answer","text":"Nagranie dźwięku nie jest wysyłane nigdy – mowę na tekst zamienia Twój komputer. W trybie „Na tym komputerze” notatki, slajdy i nagrania nie opuszczają komputera. W trybie „W chmurze”, po Twojej zgodzie, do wybranej firmy trafia tekst transkrypcji, notatek i pytań oraz, jeśli tego nie wyłączysz, obrazy slajdów."}},{"@type":"Question","name":"Czy aplikacja działa bez internetu?","acceptedAnswer":{"@type":"Answer","text":"Z AI na tym komputerze – tak. Internet jest potrzebny tylko do instalacji i aktualizacji. Z AI w chmurze bez internetu działają nagrywanie i transkrypcja, a notatki czekają i dokończysz je jednym kliknięciem, gdy wróci połączenie."}},{"@type":"Question","name":"Jaki komputer jest potrzebny? Czy jest wersja na telefon?","acceptedAnswer":{"@type":"Answer","text":"Windows 10 lub 11 albo Mac z procesorem Apple (M1–M4). Żeby AI działało wygodnie na Twoim komputerze, najlepiej mieć kartę NVIDIA z 8 GB pamięci albo Maca z 16 GB i ok. 30 GB wolnego miejsca; na słabszym laptopie lepiej wybrać AI w chmurze. Wersji na telefon, tablet i Linuksa nie ma – na telefonie możesz czytać notatki wyeksportowane do PDF."}},{"@type":"Question","name":"Jak zrobić notatki z wykładu na Teams albo Zoomie?","acceptedAnswer":{"@type":"Answer","text":"Włącz wykład, a w SlideScribe wybierz „Nowa notatka”, wskaż aplikację, w której leci dźwięk, i zaznacz obszar ze slajdami. Aplikacja nie dołącza do spotkania jako dodatkowy uczestnik – nagrywa to, co słychać i widać na Twoim komputerze. Po kliknięciu „Zakończ” notatki, ściąga i fiszki zrobią się same."}},{"@type":"Question","name":"Czy mogę wgrać nagranie z dyktafonu albo telefonu?","acceptedAnswer":{"@type":"Answer","text":"Tak. W „Nowa notatka → Z pliku” dodajesz nagranie (m4a, mp3, wav) albo wideo (mp4, mov) i, jeśli chcesz, zdjęcia slajdów z telefonu. Aplikacja sama dopasuje zdjęcia do właściwych momentów nagrania – po godzinie zrobienia albo po treści."}},{"@type":"Question","name":"Jak dokładne są transkrypcja i notatki?","acceptedAnswer":{"@type":"Answer","text":"To zależy od jakości dźwięku, tematu i wybranego modelu, dlatego na tej stronie nie ma procentów. Pomaga słownik terminów przedmiotu i nagrywanie dźwięku prosto z aplikacji zamiast przez mikrofon. Notatki pisze AI, więc mogą zawierać błędy – możesz odsłuchać nagranie przy danym fragmencie i poprawić tekst."}},{"@type":"Question","name":"Co znaczy, że „Rozwiąż test” odpowiada tylko z notatek?","acceptedAnswer":{"@type":"Answer","text":"Wklejasz pytania, np. z testu z poprzednich lat, a aplikacja szuka odpowiedzi wyłącznie w Twoich notatkach z wybranego zakresu. Jeśli jej tam nie ma, przy pytaniu pojawia się „nie wiem”. Zgadywanie z wiedzy ogólnej jest domyślnie wyłączone; po włączeniu takie odpowiedzi są oznaczone znakiem zapytania. To narzędzie do powtórki, nie do użycia na egzaminie."}},{"@type":"Question","name":"Czy potrzebuję ChatGPT Plus albo płatnego konta?","acceptedAnswer":{"@type":"Answer","text":"Nie. Z AI na tym komputerze nie potrzebujesz żadnego konta. Jeśli wolisz chmurę, możesz zalogować się kontem ChatGPT (wymaga planu Plus albo Pro), kontem OpenRouter albo wkleić własny klucz API – Google Gemini ma darmową wersję. SlideScribe nie jest powiązany z żadną z tych firm."}},{"@type":"Question","name":"Czy wolno nagrywać wykłady?","acceptedAnswer":{"@type":"Answer","text":"Zanim nagrasz zajęcia, zapytaj prowadzącego o zgodę i sprawdź regulamin swojej uczelni. Nagrania i notatki zostaw do własnej nauki i nie udostępniaj ich dalej bez zgody."}}]}]}</script>
 </head>
 <body>
-
-<header>
-  <div class="wrap hero">
-    <div>
-      <div class="brand"><img src="logo.png" alt=""><span>Wykłady</span></div>
-      <h1>Nagrywasz wykład, a <mark>notatki robią się same</mark></h1>
-      <p class="lead">Aplikacja nagrywa dźwięk i slajdy, rozpoznaje mowę i robi z tego notatki, ściągę, fiszki
-        i egzamin próbny. AI działa na Twoim komputerze albo w chmurze – Ty wybierasz. Nagranie dźwięku zawsze
-        zostaje u Ciebie.</p>
-
-      <ul class="badges" aria-label="Najważniejsze cechy">
-        <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.4 4.5v7H3zM11.4 4.4 21 3v8.5h-9.6zM3 12.5h7.4v7L3 18.5zM11.4 12.5H21V21l-9.6-1.4z"/></svg>Windows 10 i 11</li>
-        <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>Mac z M1–M4</li>
-        <li>Po polsku i po angielsku</li>
-        <li>AI lokalnie albo w chmurze</li>
-        <li>Za darmo</li>
-      </ul>
-
-      <div class="cta">
-        <a id="dl" class="btn" href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest">
-          <span id="dl-icon"></span><span id="dl-text">Pobierz</span>
-        </a>
-        <p id="dl-meta" class="meta muted">Sprawdzam najnowszą wersję…</p>
-        <div class="others">Inne systemy:<span id="others"></span></div>
-      </div>
-    </div>
-    <div class="shot">
-      <picture>
-        <source srcset="screenshots/library_dark.png" media="(prefers-color-scheme: dark)">
-        <img src="screenshots/library.png" alt="Notatka w aplikacji Wykłady: spis treści z kategoriami w kolorach" width="1920" height="1080">
-      </picture>
-    </div>
-  </div>
+<a class="skip" href="#tresc">Przejdź do treści</a>
+<p class="suggest" lang="en"><a href="en/" hreflang="en">This page is also available in English</a></p>
+<header class="wrap bar">
+  <a class="brand" href="./"><img src="logo-64.png" alt="" width="32" height="32">SlideScribe</a>
+  <nav aria-label="Główna"><a href="#funkcje">Funkcje</a><a href="#ai">AI</a><a href="#prywatnosc">Prywatność</a><a href="#wymagania">Wymagania</a><a href="#faq">FAQ</a></nav>
+  <a class="lang" href="en/" lang="en" hreflang="en"><span class="l">English</span><span class="s">EN</span></a>
+  <button class="theme" type="button" data-theme-btn data-dark="Włącz tryb ciemny" data-light="Włącz tryb jasny" aria-label="Włącz tryb ciemny"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button>
+  <a class="get" href="#pobierz">Pobierz</a>
 </header>
-
-<section id="funkcje">
-  <div class="wrap">
-    <h2>Co potrafi</h2>
-    <p class="lead">Nagrywasz zajęcia – stacjonarne albo online – a aplikacja robi resztę.</p>
-    <div class="features">
-      <div class="feature">
-        <div class="text">
-          <h3>Nagrywanie z transkrypcją na żywo</h3>
-          <p>Dźwięk tylko z wybranej aplikacji (Teams, Zoom, przeglądarka) albo z mikrofonu, slajdy prosto z ekranu.</p>
-          <ul>
-            <li>transkrypcja, notatki i miniatury slajdów w trakcie wykładu,</li>
-            <li>„Zaznacz ważne” jednym kliknięciem i pauza,</li>
-            <li>pytania do tego, co już padło na wykładzie.</li>
-          </ul>
-        </div>
-        <div class="shot"><img src="screenshots/live2.png" alt="Nagrywanie: transkrypcja, notatki na żywo i slajdy" loading="lazy" width="1920" height="1080"></div>
-      </div>
-      <div class="feature">
-        <div class="text">
-          <h3>Notatki, które dobrze się czyta</h3>
-          <p>Podsumowanie, tematy z „W skrócie”, zakreślone najważniejsze rzeczy i kolorowe ramki
-            Definicja, Wzór, Przykład, Ważne – razem ze slajdami i odnośnikiem do miejsca w nagraniu.</p>
-          <ul>
-            <li>notatki w języku wykładu albo w innym – np. wykład po angielsku, notatki po polsku,</li>
-            <li>ściąga z samymi definicjami i wzorami,</li>
-            <li>eksport do PDF, także w formacie na telefon.</li>
-          </ul>
-        </div>
-        <div class="shot"><img src="screenshots/notes2.png" alt="Notatka z ramkami, slajdem i spisem treści" loading="lazy" width="1920" height="1080"></div>
-      </div>
-      <div class="feature">
-        <div class="text">
-          <h3>Fiszki i egzamin próbny</h3>
-          <p>Fiszki powstają same, pogrupowane w kategorie. Nauka z powtórkami jak w Anki, cel dzienny
-            i seria dni nauki. Do tego egzamin próbny z pytaniami A–D, prawda/fałsz i otwartymi.</p>
-        </div>
-        <div class="shot"><img src="screenshots/decks.png" alt="Nauka z fiszek" loading="lazy" width="1920" height="1080"></div>
-      </div>
-      <div class="feature">
-        <div class="text">
-          <h3>Dopasowana do Twojego komputera</h3>
-          <p>Aplikacja sama sprawdza procesor, pamięć i kartę graficzną i proponuje profil: Lekki,
-            Zrównoważony albo Pełna moc. Działa też na laptopie bez karty NVIDIA i na Macu z procesorem Apple.</p>
-          <ul>
-            <li>trzy motywy (Zeszyt, Atrament, Akademia), jasny i ciemny,</li>
-            <li>interfejs po polsku i po angielsku,</li>
-            <li>„Odinstaluj” w Ustawieniach usuwa wszystko, co aplikacja pobrała.</li>
-          </ul>
-        </div>
-        <div class="shot"><img src="screenshots/profiles.png" alt="Ustawienia: profile wydajności" loading="lazy" width="750" height="500"></div>
-      </div>
-    </div>
+<main id="tresc" tabindex="-1">
+<div class="hero" id="top">
+  <div class="pitch">
+    <h1><span class="k">SlideScribe – darmowa aplikacja do notatek z wykładów </span><span class="h">Nagrywasz wykład,<br>a <mark>notatki robią się&nbsp;same</mark></span></h1>
+    <p class="lead">SlideScribe nagrywa dźwięk wykładu i slajdy z ekranu, zamienia mowę na tekst na Twoim komputerze i układa z tego notatki, ściągę, fiszki i egzamin próbny. Za darmo, po polsku, na Windows i Maca.</p>
+    <div class="dl" data-dl><div data-for="win"><a class="btn" href="https://apps.microsoft.com/detail/9MWK9Z8V2V7W"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9m-4-3.6 4 4 4-4M4 16.5h12"/></svg>Pobierz z Microsoft Store</a><p>Za darmo, Windows 10 i 11</p></div><div data-for="mac"><a class="btn" href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-dmg><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9m-4-3.6 4 4 4-4M4 16.5h12"/></svg><span data-dmgtext>Pobierz na Maca (.dmg)</span></a><p data-dmgmeta aria-live="polite">Za darmo, Mac z procesorem Apple (M1–M4)</p></div><div data-for="phone"><button class="btn" type="button" data-share>Wyślij sobie link na komputer</button><p data-sharemeta aria-live="polite">SlideScribe działa na komputerze: Windows 10/11 albo Mac z procesorem Apple.</p></div></div>
   </div>
-</section>
-
-<section id="ai">
-  <div class="wrap">
-    <h2>AI na tym komputerze albo w chmurze</h2>
-    <p class="lead">Przy pierwszym uruchomieniu wybierasz, kto pisze notatki, fiszki i odpowiedzi na pytania.
-      Wybór zmienisz potem w Ustawieniach → AI. Mowę na tekst zawsze zamienia Twój komputer.</p>
-    <div class="steps">
-      <div class="card">
-        <span class="tag">Bez internetu i kont</span>
-        <h3>Na tym komputerze</h3>
-        <p>AI jest wbudowane w aplikację: sama pobiera silnik (llama.cpp) i modele – polskiego Bielika do notatek
-          i Qwen3-VL do opisów slajdów. Nie instalujesz żadnego dodatkowego programu.</p>
-        <dl>
-          <dt>Prywatność</dt><dd>notatki, slajdy i nagrania nie opuszczają komputera</dd>
-          <dt>Koszt</dt><dd>za darmo</dd>
-          <dt>Sprzęt</dt><dd>najlepiej karta NVIDIA z 8 GB pamięci albo Mac z 16 GB; na słabszym komputerze
-            notatki z wykładu mogą powstawać godzinę lub dłużej</dd>
-          <dt>Pobieranie</dt><dd>ok. 7–24 GB, zależnie od profilu (<a href="#wymagania">szczegóły</a>)</dd>
-          <dt>Internet</dt><dd>tylko do instalacji i aktualizacji</dd>
-        </dl>
-      </div>
-      <div class="card">
-        <span class="tag">Wymaga internetu i konta</span>
-        <h3>W chmurze</h3>
-        <p>Notatki pisze AI firmy, którą wybierzesz. Dobre na słabszy komputer – modele AI się nie pobierają.</p>
-        <dl>
-          <dt>Logowanie</dt><dd>kontem ChatGPT (plan Plus albo Pro, w ramach limitów planu) albo kontem OpenRouter
-            (płatne za użycie, wiele modeli)</dd>
-          <dt>Klucz API</dt><dd>OpenAI, Claude (Anthropic), Google Gemini (ma darmową wersję) albo własny adres
-            zgodny z API OpenAI</dd>
-          <dt>Prywatność</dt><dd>po Twojej zgodzie do wybranej firmy trafia tekst transkrypcji, notatek i pytań
-            oraz – jeśli nie wyłączysz – obrazy slajdów; nagranie dźwięku nigdy</dd>
-          <dt>Pobieranie</dt><dd>ok. 2–6 GB (biblioteki i model mowy)</dd>
-          <dt>Bez internetu</dt><dd>nagrywanie i transkrypcja działają, notatki czekają – dokończysz je jednym kliknięciem, gdy wróci
-            połączenie</dd>
-        </dl>
-      </div>
-    </div>
-    <p class="base muted">Opłaty i limity nalicza dostawca AI, nie aplikacja; obowiązują jego regulamin i polityka
-      prywatności. W darmowej wersji Gemini Google może używać wysłanych treści do ulepszania usług. Wykłady to
-      niezależna aplikacja – nie jest powiązana z OpenAI, OpenRouter, Anthropic ani Google. Co dokładnie jest
-      wysyłane i jak to wyłączyć: <a href="prywatnosc.html">polityka prywatności</a>.
-      &nbsp; <b>Dla zaawansowanych:</b> jeśli masz już program Ollama, możesz zostać przy nim (opcja „Mam już
-      Ollamę” – w instalatorze, gdy aplikacja ją wykryje, i w Ustawieniach); po aktualizacji z wersji 2.3 nic się nie zmienia, dopóki sam nie
-      wybierzesz inaczej.</p>
+  <div class="dl m"><p data-for="win">Wolisz bez Sklepu? <a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-zip>Pobierz plik .zip z GitHuba</a><span data-zipinfo></span> – tam aplikacja nazywa się „Wykłady”.</p><p data-for="mac">Plik z GitHuba – tam aplikacja nazywa się „Wykłady”.</p><p data-for="phone">Na komputer: <span class="nw"><a href="https://apps.microsoft.com/detail/9MWK9Z8V2V7W">Microsoft Store</a>,</span> <span class="nw"><a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-zip>.zip</a>,</span> <a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-dmg>.dmg</a></p><p class="linux">Na Linuksie aplikacja nie działa.</p><p class="others">Inne systemy: <a class="o-mac" href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-set="mac">Mac</a><a class="o-win" href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-set="win">Windows</a><a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases">wszystkie wersje</a></p><noscript><p>Pliki do pobrania znajdziesz też na <a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases">stronie wydań na GitHubie</a>.</p></noscript></div>
+  <div class="stage">
+    <p class="said"><span>Prowadzący, 1:02:20</span>„To będzie na kolokwium: ostatecznym akceptorem elektronów jest tlen”.</p>
+    <svg class="wave" viewBox="0 0 1400 56" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="w" gradientUnits="userSpaceOnUse" x1="1100" x2="1340" y1="0" y2="0"><stop offset="0" style="stop-color:var(--ink3)"/><stop offset="1" style="stop-color:var(--markLine)"/></linearGradient></defs><path stroke="url(#w)" d="M1395 22v12M1388 22v12M1381 22v12M1374 22v12M1367 22v12M1360 22v12M1353 22v12M1346 22v12M1339 22v12M1332 22v12M1325 22v12M1318 22v12M1311 20v16M1304 21v14M1297 20v16M1290 20v16M1283 21v14M1276 23v10M1269 20v16M1262 15v26M1255 16v24M1248 14v28M1241 13v30M1234 13v30M1227 16v24M1220 21v14M1213 22v12M1206 18v20M1199 15v26M1192 13v30M1185 13v30M1178 15v26M1171 18v20M1164 22v12M1157 24v8M1150 23v10M1143 24v8M1136 23v10M1129 20v16M1122 21v14M1115 20v16M1108 20v16M1101 22v12M1094 22v12M1087 16v24M1080 11v34M1073 14v28M1066 12v32M1059 11v34M1052 13v30M1045 18v20M1038 24v8M1031 20v16M1024 16v24M1017 12v32M1010 11v34M1003 11v34M996 14v28M989 18v20M982 23v10M975 23v10M968 21v14M961 21v14M954 22v12M947 24v8M940 23v10M933 22v12M926 22v12M919 24v8M912 21v14M905 16v24M898 11v34M891 15v26M884 13v30M877 14v28M870 16v24M863 21v14M856 20v16M849 18v20M842 14v28M835 11v34M828 9v38M821 10v36M814 14v28M807 19v18M800 24v8M793 21v14M786 18v20M779 18v20M772 18v20M765 20v16M758 23v10M751 24v8M744 24v8M737 23v10M730 21v14M723 17v22M716 14v28M709 17v22M702 16v24M695 16v24M688 20v16M681 23v10M674 17v22M667 16v24M660 13v30M653 10v36M646 9v38M639 11v34M632 16v24M625 22v12M618 22v12M611 18v20M604 16v24M597 14v28M590 15v26M583 17v22M576 22v12M569 23v10M562 24v8M555 24v8M548 22v12M541 20v16M534 17v22M527 19v18M520 18v20M513 19v18M506 22v12M499 21v14M492 14v28M485 16v24M478 12v32M471 10v36M464 11v34M457 13v30M450 18v20M443 23v10M436 20v16M429 16v24M422 13v30M415 12v32M408 13v30M401 15v26M394 21v14M387 23v10M380 23v10M373 22v12M366 23v10M359 23v10M352 21v14M345 21v14M338 21v14M331 22v12M324 23v10M317 19v18M310 14v28M303 16v24M296 13v30M289 12v32M282 13v30M275 16v24M268 22v12M261 19v18M254 17v22M247 13v30M240 11v34M233 10v36M226 12v32M219 15v26M212 22v12M205 24v8M198 21v14M191 20v16M184 20v16M177 21v14M170 23v10M163 23v10M156 23v10M149 24v8M142 22v12M135 19v18M128 14v28M121 17v22M114 15v26M107 14v28M100 16v24M93 19v18M86 23v10M79 16v24M72 16v24M65 12v32M58 10v36M51 10v36M44 12v32M37 16v24M30 23v10M23 22v12M16 19v18M9 17v22"/></svg>
+    <a class="win" href="img/pl/notatka@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/notatka-telefon-ciemny.webp, img/pl/notatka-telefon-ciemny@2x.webp 2x" width="400" height="605"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/notatka-telefon.webp, img/pl/notatka-telefon@2x.webp 2x" width="400" height="605"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/notatka-ciemny.webp, img/pl/notatka-ciemny@2x.webp 2x" width="1100" height="717"><source type="image/webp" srcset="img/pl/notatka.webp, img/pl/notatka@2x.webp 2x" width="1100" height="717"><img src="img/pl/notatka.jpg" alt="Notatka z wykładu w SlideScribe: slajd z opisem, zakreślone zdanie, ramki Definicja i Wzór, a obok spis treści z tematami w kolorach" width="1100" height="717" fetchpriority="high"></picture><span class="tail"></span></a>
   </div>
-</section>
+</div>
+<link rel="stylesheet" href="assets/site.css?v=2b42a492">
+<div class="wrap"><div class="facts"><ul aria-label="Najważniejsze cechy"><li>Bez limitu minut</li><li>Bez konta w aplikacji</li><li>Mowa na tekst zawsze na Twoim komputerze</li><li>Po polsku i po angielsku</li><li>Open source (GPL-3.0)</li></ul></div></div>
 
-<section id="wymagania">
-  <div class="wrap">
-    <h2>Wymagania sprzętowe</h2>
-    <p class="lead">Przy pierwszym uruchomieniu aplikacja sama sprawdza komputer i proponuje jeden z trzech profili.
-      Możesz go potem zmienić w Ustawieniach. Poniżej wymagania dla AI na tym komputerze – przy AI w chmurze profil
-      dotyczy tylko rozpoznawania mowy i wystarczy słabszy komputer.</p>
-    <div class="grid">
-      <div class="card">
-        <span class="tag">Lekki</span>
-        <h3>Laptop bez mocnej karty</h3>
-        <p>Mniejsze modele, bez notatek na żywo. Notatki powstają po wykładzie – spokojnie, bez zacinania komputera.</p>
-        <dl>
-          <dt>Karta</dt><dd>niepotrzebna (z NVIDIA szybciej)</dd>
-          <dt>Pamięć</dt><dd>od 8 GB RAM, lepiej 16 GB</dd>
-          <dt>Pobieranie</dt><dd>ok. 7–10 GB</dd>
-          <dt>Mac</dt><dd>8 GB pamięci · ok. 7 GB</dd>
-        </dl>
-      </div>
-      <div class="card">
-        <span class="tag">Zrównoważony</span>
-        <h3>NVIDIA z 8 GB pamięci</h3>
-        <p>Szybszy model mowy i notatki na żywo – po wykładzie dopisuje się tylko reszta.</p>
-        <dl>
-          <dt>Karta</dt><dd>NVIDIA, 8 GB pamięci</dd>
-          <dt>Pamięć</dt><dd>16 GB RAM</dd>
-          <dt>Pobieranie</dt><dd>ok. 18–20 GB</dd>
-          <dt>Mac</dt><dd>16–24 GB pamięci · ok. 12 GB</dd>
-        </dl>
-      </div>
-      <div class="card">
-        <span class="tag">Pełna moc</span>
-        <h3>NVIDIA z 12 GB lub więcej</h3>
-        <p>Najdokładniejsze rozpoznawanie mowy, większy kontekst i dokładniejsze opisy slajdów.</p>
-        <dl>
-          <dt>Karta</dt><dd>NVIDIA, 12 GB pamięci lub więcej</dd>
-          <dt>Pamięć</dt><dd>16 GB RAM lub więcej</dd>
-          <dt>Pobieranie</dt><dd>ok. 21–24 GB</dd>
-          <dt>Mac</dt><dd>32 GB pamięci lub więcej · ok. 15 GB</dd>
-        </dl>
-      </div>
-    </div>
-    <p class="base muted"><b>Windows:</b> Windows 10 (1803+) lub 11, ok. 30 GB wolnego miejsca (przy AI w chmurze
-      wystarczy kilka GB). &nbsp;
-      <b>Mac:</b> komputer z procesorem Apple M1, M2, M3 lub M4 (Maki z Intelem nie są obsługiwane), macOS 12
-      lub nowszy (nagrywanie na żywo: macOS 14.4 lub nowszy), ok. 20 GB wolnego miejsca – profil dobiera się według pamięci (procesor i grafika dzielą ją).
-      Przy AI na tym komputerze połączenie z internetem jest potrzebne tylko do pierwszej instalacji i aktualizacji;
-      AI w chmurze potrzebuje go do pisania notatek (nagrywać można bez internetu).</p>
+<section id="jak"><div class="wrap">
+  <h2>Od nagrania wykładu do notatek w trzech krokach</h2>
+  <ol class="steps"><li><h3>Nagraj</h3><p>Wybierz aplikację, w której leci wykład – Teams, Zoom albo przeglądarkę – albo mikrofon na sali. Zaznacz, gdzie są slajdy. Masz już nagranie z dyktafonu? Wrzuć plik.</p></li><li><h3>Poczekaj</h3><p>Twój komputer zamienia mowę na tekst. AI układa z niego notatkę: podsumowanie, tematy, ramki Definicja, Wzór, Przykład i Ważne, a slajdy trafiają tam, gdzie o nich mówiono.</p></li><li><h3>Ucz się</h3><p>Ściąga, fiszki z powtórkami, egzamin próbny i pytania do notatek – wszystko z Twojego wykładu, z odnośnikiem do miejsca, z którego pochodzi.</p></li></ol>
+  <p class="small">Ile to trwa? Zależy od komputera i od tego, czy AI działa u Ciebie, czy w chmurze – <a href="#ai">szczegóły niżej</a>.</p>
+</div></section>
+
+<section id="funkcje" class="paper"><div class="wrap">
+  <h2>Co dostajesz po wykładzie</h2>
+  <p class="sub">Zrzuty pokazują prawdziwą aplikację. Treść to jeden przygotowany przykład: wykład z biologii komórki.</p>
+  <article class="f full" id="nagrywanie"><div class="words"><h3>Nagrywanie wykładu: dźwięk z Teams albo mikrofonu i slajdy z ekranu</h3><p>Aplikacja nagrywa dźwięk tylko z programu, który wskażesz, więc muzyka czy film w innym oknie nie trafią do nagrania. Sama zauważa zmianę slajdu, zapisuje zrzut i czyta z niego tekst.</p><ul class="rule"><li>Transkrypcja i notatki mogą pojawiać się już w trakcie wykładu.</li><li>„Zaznacz ważne” jednym kliknięciem, pauza i start o wybranej godzinie.</li><li>Gdy komputer się zawiesi, nagranie da się odzyskać.</li></ul></div><figure><a class="win" href="img/pl/nagrywanie@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/nagrywanie-telefon-ciemny.webp, img/pl/nagrywanie-telefon-ciemny@2x.webp 2x" width="400" height="657"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/nagrywanie-telefon.webp, img/pl/nagrywanie-telefon@2x.webp 2x" width="400" height="657"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/nagrywanie-ciemny.webp, img/pl/nagrywanie-ciemny@2x.webp 2x" width="1200" height="769"><source type="image/webp" srcset="img/pl/nagrywanie.webp, img/pl/nagrywanie@2x.webp 2x" width="1200" height="769"><img src="img/pl/nagrywanie.jpg" alt="Nagrywanie wykładu na żywo: transkrypcja po lewej, notatki pośrodku, a po prawej bieżący slajd i miniatury" width="1200" height="769" loading="lazy" decoding="async"></picture></a><figcaption>Transkrypcja, notatki na żywo i złapane slajdy – jeszcze w trakcie wykładu.</figcaption></figure></article>
+<article class="f txt tall" id="notatki"><div class="words"><h3>Notatki z wykładu, które da się czytać</h3><p>Zamiast ściany tekstu dostajesz podsumowanie, tematy z krótkim „W skrócie”, zakreślone najważniejsze zdania i kolorowe ramki: Definicja, Wzór, Przykład, Ważne. Slajdy są w notatce, a przy każdym fragmencie możesz odsłuchać, co dokładnie powiedział prowadzący.</p><ul class="rule"><li>Notatki w języku wykładu albo w innym – np. wykład po angielsku, notatki po polsku.</li><li>Wzory matematyczne wyglądają jak wzory, nie jak kod.</li><li>Eksport do PDF (także w formacie na telefon), HTML i Markdown.</li></ul></div><figure><a class="win" href="img/pl/ramki@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/ramki-telefon-ciemny.webp, img/pl/ramki-telefon-ciemny@2x.webp 2x" width="400" height="519"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/ramki-telefon.webp, img/pl/ramki-telefon@2x.webp 2x" width="400" height="519"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/ramki-ciemny.webp, img/pl/ramki-ciemny@2x.webp 2x" width="600" height="653"><source type="image/webp" srcset="img/pl/ramki.webp, img/pl/ramki@2x.webp 2x" width="600" height="653"><img src="img/pl/ramki.jpg" alt="Zbliżenie notatki: „W skrócie”, zakreślone zdanie oraz ramki Definicja, Wzór, Przykład i Ważne" width="600" height="653" loading="lazy" decoding="async"></picture></a><figcaption>Każda ramka ma swój kolor i podpis, więc wiesz, czego szukać.</figcaption></figure></article>
+<article class="f txt flip" id="sciaga"><div class="words"><h3>Ściąga: wszystkie definicje i wzory z wykładu</h3><p>Jedna strona do powtórki przed kolokwium. Aplikacja zbiera z notatki definicje, wzory, przykłady i rzeczy, które prowadzący podkreślał – pogrupowane tematami.</p><ul class="rule"><li>Filtry: tylko definicje, tylko wzory, tylko „Ważne”.</li><li>„Pokaż w notatce” przenosi do miejsca, z którego pochodzi fragment.</li><li>Osobno zebrane to, co prowadzący mówił o egzaminie.</li></ul></div><figure><a class="win" href="img/pl/sciaga@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/sciaga-telefon-ciemny.webp, img/pl/sciaga-telefon-ciemny@2x.webp 2x" width="400" height="482"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/sciaga-telefon.webp, img/pl/sciaga-telefon@2x.webp 2x" width="400" height="482"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/sciaga-ciemny.webp, img/pl/sciaga-ciemny@2x.webp 2x" width="720" height="611"><source type="image/webp" srcset="img/pl/sciaga.webp, img/pl/sciaga@2x.webp 2x" width="720" height="611"><img src="img/pl/sciaga.jpg" alt="Ściąga z wykładu: definicje, przykłady i ważne zdania zebrane według tematów, z odnośnikami do notatki" width="720" height="611" loading="lazy" decoding="async"></picture></a><figcaption>Ściąga: definicje, przykłady i ważne rzeczy z odnośnikami do notatki.</figcaption></figure></article>
+<article class="f txt" id="fiszki"><div class="words"><h3>Fiszki z wykładu, z powtórkami</h3><p>Fiszki powstają same, podzielone na kategorie. Gdy klikniesz „Umiem”, karta wróci po 1, 3, 7, 16… dniach; gdy „Jeszcze nie” – jeszcze dziś. Tak jak w Anki, tylko bez przepisywania.</p><ul class="rule"><li>Cel dzienny i seria dni nauki.</li><li>Nauka z jednego wykładu, przedmiotu albo wszystkiego naraz.</li><li>Eksport do Anki, jeśli wolisz uczyć się tam.</li></ul></div><figure><a class="win" href="img/pl/fiszki@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/fiszki-telefon-ciemny.webp, img/pl/fiszki-telefon-ciemny@2x.webp 2x" width="400" height="357"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/fiszki-telefon.webp, img/pl/fiszki-telefon@2x.webp 2x" width="400" height="357"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/fiszki-ciemny.webp, img/pl/fiszki-ciemny@2x.webp 2x" width="720" height="422"><source type="image/webp" srcset="img/pl/fiszki.webp, img/pl/fiszki@2x.webp 2x" width="720" height="422"><img src="img/pl/fiszki.jpg" alt="Nauka z fiszek w SlideScribe: pytanie o łańcuch oddechowy, odpowiedź i przyciski „Jeszcze nie” oraz „Umiem”" width="720" height="422" loading="lazy" decoding="async"></picture></a><figcaption>Pod odpowiedzią widać, z którego miejsca w notatce pochodzi.</figcaption></figure></article>
+<article class="f full" id="egzamin"><div class="words"><h3>Egzamin próbny i test z własnych notatek</h3><p>Wybierasz zakres – jeden wykład albo cały przedmiot – liczbę pytań i poziom. Dostajesz pytania A–D, prawda/fałsz i otwarte, a po każdym widzisz, skąd w notatkach jest odpowiedź.</p><p>Masz zestaw pytań z poprzednich lat? Wklej go do „Rozwiąż test”: aplikacja odpowiada wyłącznie na podstawie Twoich notatek, a gdy odpowiedzi w nich nie ma, pisze „nie wiem”, zamiast zgadywać.</p><ul class="rule"><li>Pytania bez potwierdzenia w notatkach są odrzucane, zanim je zobaczysz.</li><li>Po egzaminie: wynik, lista błędów i „Powtórz błędne”.</li><li>Zgadywanie z wiedzy ogólnej możesz włączyć – takie odpowiedzi mają znak zapytania.</li></ul></div><div class="pair"><figure><a class="win" href="img/pl/egzamin@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/egzamin-telefon-ciemny.webp, img/pl/egzamin-telefon-ciemny@2x.webp 2x" width="400" height="513"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/egzamin-telefon.webp, img/pl/egzamin-telefon@2x.webp 2x" width="400" height="513"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/egzamin-ciemny.webp, img/pl/egzamin-ciemny@2x.webp 2x" width="600" height="433"><source type="image/webp" srcset="img/pl/egzamin.webp, img/pl/egzamin@2x.webp 2x" width="600" height="433"><img src="img/pl/egzamin.jpg" alt="Pytanie egzaminu próbnego z zaznaczoną dobrą odpowiedzią, cytatem i odnośnikiem do notatki" width="600" height="433" loading="lazy" decoding="async"></picture></a><figcaption>Egzamin próbny: pytanie A–D z odnośnikiem do notatki.</figcaption></figure><figure><a class="win" href="img/pl/test@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/test-telefon-ciemny.webp, img/pl/test-telefon-ciemny@2x.webp 2x" width="400" height="506"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/test-telefon.webp, img/pl/test-telefon@2x.webp 2x" width="400" height="506"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/test-ciemny.webp, img/pl/test-ciemny@2x.webp 2x" width="600" height="433"><source type="image/webp" srcset="img/pl/test.webp, img/pl/test@2x.webp 2x" width="600" height="433"><img src="img/pl/test.jpg" alt="Rozwiązany test powtórkowy: lista odpowiedzi z cytatami z notatek, a przy pytaniu spoza wykładu „nie wiem”" width="600" height="433" loading="lazy" decoding="async"></picture></a><figcaption>„Rozwiąż test”: przy pytaniu spoza wykładu – „nie wiem”.</figcaption></figure></div></article>
+<article class="f txt flip" id="zapytaj"><div class="words"><h3>Zapytaj notatkę – odpowiedź zawsze z cytatem</h3><p>Wpisz pytanie z zadania domowego albo coś, co było niejasne na wykładzie. Odpowiedź powstaje tylko z Twoich notatek i ma dosłowny cytat z odnośnikiem, a aplikacja sprawdza, czy ten cytat naprawdę jest w notatce. Gdy czegoś w niej nie ma, zobaczysz „Brak w notatce”.</p><ul class="rule"><li>Pytania do jednego wykładu, całego przedmiotu albo wszystkich notatek.</li><li>Działa też w trakcie nagrywania: „co prowadzący mówił przed chwilą?”.</li></ul></div><figure><a class="win" href="img/pl/zapytaj@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/zapytaj-telefon-ciemny.webp, img/pl/zapytaj-telefon-ciemny@2x.webp 2x" width="400" height="620"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/zapytaj-telefon.webp, img/pl/zapytaj-telefon@2x.webp 2x" width="400" height="620"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/zapytaj-ciemny.webp, img/pl/zapytaj-ciemny@2x.webp 2x" width="720" height="574"><source type="image/webp" srcset="img/pl/zapytaj.webp, img/pl/zapytaj@2x.webp 2x" width="720" height="574"><img src="img/pl/zapytaj.jpg" alt="Pytania do notatki: odpowiedzi z cytatem i odnośnikiem do tematu, a przy jednym pytaniu „Brak w notatce”" width="720" height="574" loading="lazy" decoding="async"></picture></a><figcaption>Wzoru, którego nie było na wykładzie, aplikacja nie zmyśla.</figcaption></figure></article>
+  <div class="more-list"><h3>I jeszcze</h3><ul class="rule cols"><li>Notatka z pliku: nagranie z dyktafonu (m4a, mp3, wav), wideo (mp4, mov) i zdjęcia slajdów z telefonu.</li><li>Słownik terminów przedmiotu – żeby nazwiska i pojęcia były dobrze rozpoznawane.</li><li>Przerwa w wykładzie? Druga część dopisuje się do tej samej notatki.</li><li>Notatki na telefonie: PDF-y same trafiają do folderu Dysku Google, OneDrive albo iCloud.</li><li>Trzy motywy – Zeszyt, Atrament, Akademia – każdy jasny i ciemny.</li><li>Pełny opis funkcji: <a href="poradnik.html">poradnik</a>.</li></ul></div>
+</div></section>
+
+<section id="ai"><div class="wrap">
+  <div class="split">
+    <div><h2>AI na Twoim komputerze albo w chmurze – Ty wybierasz</h2><p class="sub">AI pisze notatki, fiszki i egzaminy i odpowiada na pytania. Przy pierwszym uruchomieniu aplikacja sprawdza Twój komputer i podpowiada, co do niego pasuje. Wybór zmienisz w każdej chwili w Ustawieniach.</p><p class="sub">Jedno się nie zmienia: mowę na tekst zawsze zamienia Twój komputer, a nagranie dźwięku nigdy go nie opuszcza.</p></div>
+    <figure><a class="win" href="img/pl/ai@2x.webp" title="Otwórz zrzut w pełnym rozmiarze"><picture><source data-dark media="(max-width: 699px) and (prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/ai-telefon-ciemny.webp, img/pl/ai-telefon-ciemny@2x.webp 2x" width="400" height="285"><source media="(max-width: 699px)" type="image/webp" srcset="img/pl/ai-telefon.webp, img/pl/ai-telefon@2x.webp 2x" width="400" height="285"><source data-dark media="(prefers-color-scheme: dark)" type="image/webp" srcset="img/pl/ai-ciemny.webp, img/pl/ai-ciemny@2x.webp 2x" width="600" height="176"><source type="image/webp" srcset="img/pl/ai.webp, img/pl/ai@2x.webp 2x" width="600" height="176"><img src="img/pl/ai.jpg" alt="Ustawienia AI: wybór między AI na tym komputerze a AI w chmurze" width="600" height="176" loading="lazy" decoding="async"></picture></a><figcaption>Ten sam wybór w Ustawieniach aplikacji.</figcaption></figure>
   </div>
-</section>
+  <table class="tb cmp" role="table"><caption>Porównanie: AI na tym komputerze i AI w chmurze</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="vh">Pytanie</span></th><th scope="col" role="columnheader"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h15v10h-15zM7 17h6M10 13.5V17"/></svg>Na tym komputerze</th><th scope="col" role="columnheader"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M6 15.5a3.7 3.7 0 0 1-.4-7.4 4.7 4.7 0 0 1 9-.4 3.9 3.9 0 0 1-.6 7.8z"/></svg>W chmurze</th></tr></thead><tbody role="rowgroup"><tr role="row"><th scope="row" role="rowheader">Kto pisze notatki</th><td role="cell" data-label="Na tym komputerze">AI wbudowane w aplikację: polski model Bielik (notatki) i Qwen3‑VL (opisy slajdów). Niczego nie instalujesz osobno.</td><td role="cell" data-label="W chmurze">AI firmy, którą wybierzesz: logowanie kontem ChatGPT albo OpenRouter, albo własny klucz API (Google Gemini, OpenAI, Claude).</td></tr><tr role="row"><th scope="row" role="rowheader">Co opuszcza komputer</th><td role="cell" data-label="Na tym komputerze">Nic. Notatki, slajdy i nagrania zostają u Ciebie.</td><td role="cell" data-label="W chmurze">Po Twojej zgodzie: tekst transkrypcji, notatek i pytań oraz – jeśli nie wyłączysz – obrazy slajdów. Nagranie dźwięku nigdy.</td></tr><tr role="row"><th scope="row" role="rowheader">Koszt</th><td role="cell" data-label="Na tym komputerze">Za darmo.</td><td role="cell" data-label="W chmurze">Zależy od dostawcy: ChatGPT wymaga planu Plus albo Pro (w ramach jego limitów), OpenRouter i klucze API są płatne za użycie, Gemini ma darmową wersję.</td></tr><tr role="row"><th scope="row" role="rowheader">Komputer</th><td role="cell" data-label="Na tym komputerze">Najlepiej karta NVIDIA z 8 GB pamięci albo Mac z 16 GB. Na słabszym działa, ale notatki z wykładu mogą powstawać godzinę lub dłużej.</td><td role="cell" data-label="W chmurze">Wystarczy słabszy laptop.</td></tr><tr role="row"><th scope="row" role="rowheader">Do pobrania</th><td role="cell" data-label="Na tym komputerze">Ok. 7–24 GB, zależnie od profilu (Mac: ok. 7–15 GB).</td><td role="cell" data-label="W chmurze">Ok. 2–6 GB (biblioteki i model mowy).</td></tr><tr role="row"><th scope="row" role="rowheader">Internet</th><td role="cell" data-label="Na tym komputerze">Tylko do instalacji i aktualizacji.</td><td role="cell" data-label="W chmurze">Potrzebny do notatek. Bez niego nagrywanie i transkrypcja działają, a notatki dokończysz później jednym kliknięciem.</td></tr><tr role="row"><th scope="row" role="rowheader">Dla kogo</th><td role="cell" data-label="Na tym komputerze">Masz mocniejszy komputer, nagrywasz rzeczy, których nie chcesz nikomu wysyłać, albo nie chcesz za nic płacić.</td><td role="cell" data-label="W chmurze">Masz słabszy laptop albo mało miejsca na dysku i zgadzasz się, że tekst wykładu trafi do wybranej firmy.</td></tr></tbody></table>
+  <p class="small">Opłaty i limity nalicza dostawca AI, nie aplikacja; obowiązują jego regulamin i polityka prywatności. W darmowej wersji Gemini Google może używać wysłanych treści do ulepszania swoich usług. SlideScribe to niezależna aplikacja – nie jest powiązana z OpenAI, OpenRouter, Anthropic ani Google i nie jest przez te firmy wspierana. Co dokładnie jest wysyłane i jak to wyłączyć: <a href="prywatnosc.html">polityka prywatności</a>.</p><p class="small"><b>Dla zaawansowanych:</b> masz już program Ollama albo własny serwer zgodny z API OpenAI (np. w sieci uczelni)? Aplikacja potrafi z nich korzystać.</p>
+</div></section>
 
-<section id="instalacja">
-  <div class="wrap">
-    <h2>Jak zainstalować</h2>
-    <p class="lead">Kilka minut klikania, potem aplikacja sama pobiera, co trzeba (to trwa dłużej – zależy od
-      internetu i od tego, czy AI ma działać na komputerze, czy w chmurze).</p>
-    <div class="steps">
-      <div class="card" id="win-steps">
-        <h3>Windows</h3>
-        <ol>
-          <li>Pobierz plik <b>.zip</b> i rozpakuj go w stałym miejscu, np. <b>C:\Wykłady</b> (nie w Pobranych).</li>
-          <li>Uruchom <b>Wykłady.exe</b>.</li>
-          <li>Po chwili (aplikacja pobiera Pythona) wybierz, jak ma działać AI: <b>Na tym komputerze</b> albo
-            <b>W chmurze</b> – aplikacja podpowie, co pasuje do Twojego sprzętu – a potem profil.</li>
-          <li>Ekran z notesem sam pobierze biblioteki, model mowy i – przy AI na tym komputerze – silnik
-            i modele AI. Potem otworzy się aplikacja, a na pulpicie pojawi się skrót.</li>
-        </ol>
-        <div class="note"><b>„System Windows ochronił ten komputer”</b> – aplikacja nie ma płatnego podpisu.
-          Kliknij <b>Więcej informacji → Uruchom mimo to</b> (tylko za pierwszym razem).</div>
-      </div>
-      <div class="card" id="mac-steps">
-        <h3>Mac (M1–M4)</h3>
-        <ol>
-          <li>Pobierz plik <b>.dmg</b>, otwórz go i przeciągnij <b>Wykłady</b> do folderu <b>Aplikacje</b>.</li>
-          <li>Za pierwszym razem kliknij aplikację <b>prawym przyciskiem</b> (albo z <kbd>Control</kbd>)
-            → <b>Otwórz</b> → <b>Otwórz</b>.</li>
-          <li>Jeśli Mac nadal nie pozwala: <b>Ustawienia systemowe → Prywatność i ochrona</b>, przewiń w dół
-            i kliknij <b>„Otwórz mimo to”</b> przy Wykładach.</li>
-          <li>Małe okienko pobierze Pythona. Potem wybierasz, jak ma działać AI (na tym komputerze albo
-            w chmurze), a ekran z notesem pobiera biblioteki, model mowy i – przy AI na tym komputerze – silnik
-            i modele AI.</li>
-        </ol>
-        <div class="note"><b>Nagrywanie na żywo od macOS 14.4</b> – dźwięk z wybranej aplikacji, z całego
-          systemu albo z mikrofonu i slajdy z ekranu. Przy pierwszym nagrywaniu macOS zapyta o zgodę na mikrofon,
-          dźwięk systemu i nagrywanie ekranu – aplikacja pokaże, gdzie to włączyć. Na starszym macOS wykład
-          dodajesz z pliku (Dyktafon, mp3, wideo, zdjęcia slajdów).</div>
-        <div class="note"><b>Dlaczego?</b> Aplikacja nie ma podpisu Apple, więc macOS pyta o zgodę.
-          W nowszych wersjach macOS (15 Sequoia i nowsze) działa tylko sposób z Ustawień.
-          Wystarczy zrobić to raz.</div>
-      </div>
-    </div>
-    <p class="base muted">Aktualizacje: <b>Ustawienia → Aktualizacje → Sprawdź aktualizacje</b>. Notatki, nagrania
-      i ustawienia zostają bez zmian. Pełny opis funkcji:
-      <a href="https://github.com/wikingowiec/Notatki-z-wykladow/blob/main/docs/PORADNIK.md">poradnik</a>.</p>
-  </div>
-</section>
+<section id="prywatnosc" class="paper"><div class="wrap side">
+  <div><h2>Prywatność: co zostaje na komputerze, a co może go opuścić</h2><a class="link" href="prywatnosc.html">Przeczytaj politykę prywatności</a></div>
+  <dl><div><dt>Nagranie zostaje u Ciebie.</dt><dd>Transkrypcja zawsze powstaje lokalnie – nagranie dźwięku nie jest wysyłane nigdzie, w żadnym trybie.</dd></div><div><dt>Chmura tylko za zgodą.</dt><dd>Zanim cokolwiek trafi do AI w chmurze, aplikacja pokazuje, co i do kogo wyśle, i czeka na „Rozumiem, włącz”. Wysyłanie obrazów slajdów możesz wyłączyć.</dd></div><div><dt>Autor niczego nie zbiera.</dt><dd>Nie ma serwera, kont, reklam, analityki ani telemetrii. Ta strona też nie używa cookies ani skryptów śledzących.</dd></div><div><dt>Hasła nie leżą w plikach.</dt><dd>Logowania i klucze API są w Menedżerze poświadczeń Windows albo w Pęku kluczy macOS.</dd></div><div><dt>Wszystko da się usunąć.</dt><dd>„Odinstaluj” w Ustawieniach kasuje modele, biblioteki i zapisane logowania; notatki zostają, dopóki sam ich nie usuniesz.</dd></div></dl>
+</div></section>
 
+<section id="wymagania"><div class="wrap">
+  <h2>Wymagania: Windows 10/11 albo Mac z procesorem Apple</h2>
+  <p class="sub">Aplikacja sama sprawdza komputer i proponuje jeden z trzech profili. Przy AI w chmurze wystarczy słabszy sprzęt – profil dotyczy wtedy tylko rozpoznawania mowy.</p>
+  <div class="req"><div><h3>Windows</h3><ul class="rule"><li>Windows 10 (wersja 1803 lub nowsza) albo Windows 11.</li><li>AI na tym komputerze: ok. 30 GB wolnego miejsca; najlepiej karta NVIDIA z 8 GB pamięci.</li><li>AI w chmurze: kilka GB miejsca, internet i konto albo klucz u dostawcy AI.</li></ul></div><div><h3>Mac</h3><ul class="rule"><li>Mac z procesorem Apple (M1–M4). Maki z procesorem Intel nie są obsługiwane.</li><li>macOS 12 lub nowszy; nagrywanie na żywo od macOS 14.4 (na starszym – wykład z pliku).</li><li>Ok. 20 GB wolnego miejsca przy AI na tym komputerze.</li></ul></div></div>
+  <p class="none">Nie ma wersji na telefon, tablet ani Linuksa.</p>
+  <table class="tb prof" role="table"><caption>Profile przy AI na tym komputerze</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Profil</th><th scope="col" role="columnheader">Dla jakiego komputera</th><th scope="col" role="columnheader">Co dostajesz</th><th scope="col" role="columnheader">Pobieranie (Windows / Mac)</th></tr></thead><tbody role="rowgroup"><tr role="row"><th scope="row" role="rowheader">Lekki</th><td role="cell" data-label="Dla jakiego komputera">Laptop bez mocnej karty, od 8 GB RAM (lepiej 16 GB). Mac z 8 GB.</td><td role="cell" data-label="Co dostajesz">Mniejsze modele i notatki po wykładzie. Bez notatek na żywo i bez opisów obrazów ze slajdów.</td><td role="cell" data-label="Pobieranie (Windows / Mac)">ok. 7–10 GB /<br>ok. 7 GB</td></tr><tr role="row"><th scope="row" role="rowheader">Zrównoważony</th><td role="cell" data-label="Dla jakiego komputera">Karta NVIDIA z 8 GB, 16 GB RAM. Mac z 16–24 GB.</td><td role="cell" data-label="Co dostajesz">Szybszy model mowy i notatki na żywo.</td><td role="cell" data-label="Pobieranie (Windows / Mac)">ok. 18–20 GB /<br>ok. 12 GB</td></tr><tr role="row"><th scope="row" role="rowheader">Pełna moc</th><td role="cell" data-label="Dla jakiego komputera">Karta NVIDIA z 12 GB lub więcej. Mac z 32 GB lub więcej.</td><td role="cell" data-label="Co dostajesz">Najdokładniejsze rozpoznawanie mowy i opisy slajdów.</td><td role="cell" data-label="Pobieranie (Windows / Mac)">ok. 21–24 GB /<br>ok. 15 GB</td></tr></tbody></table>
+</div></section>
+
+<section id="pobierz" class="paper"><div class="wrap">
+  <h2>Pobierz i zainstaluj</h2>
+  <p class="sub">Kilka kliknięć, a potem aplikacja sama pobiera to, czego potrzebuje. To może potrwać od kilkunastu minut do godziny – w tym czasie możesz normalnie korzystać z komputera.</p>
+  <div class="dl" data-dl><div data-for="win"><a class="btn" href="https://apps.microsoft.com/detail/9MWK9Z8V2V7W"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9m-4-3.6 4 4 4-4M4 16.5h12"/></svg>Pobierz z Microsoft Store</a><p>Za darmo, Windows 10 i 11</p></div><div data-for="mac"><a class="btn" href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-dmg><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v9m-4-3.6 4 4 4-4M4 16.5h12"/></svg><span data-dmgtext>Pobierz na Maca (.dmg)</span></a><p data-dmgmeta aria-live="polite">Za darmo, Mac z procesorem Apple (M1–M4)</p></div><div data-for="phone"><button class="btn" type="button" data-share>Wyślij sobie link na komputer</button><p data-sharemeta aria-live="polite">SlideScribe działa na komputerze: Windows 10/11 albo Mac z procesorem Apple.</p></div></div><div class="dl m"><p data-for="win">Wolisz bez Sklepu? <a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-zip>Pobierz plik .zip z GitHuba</a><span data-zipinfo></span> – tam aplikacja nazywa się „Wykłady”.</p><p data-for="mac">Plik z GitHuba – tam aplikacja nazywa się „Wykłady”.</p><p data-for="phone">Na komputer: <span class="nw"><a href="https://apps.microsoft.com/detail/9MWK9Z8V2V7W">Microsoft Store</a>,</span> <span class="nw"><a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-zip>.zip</a>,</span> <a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-dmg>.dmg</a></p><p class="linux">Na Linuksie aplikacja nie działa.</p><p class="others">Inne systemy: <a class="o-mac" href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-set="mac">Mac</a><a class="o-win" href="https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest" data-set="win">Windows</a><a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases">wszystkie wersje</a></p><noscript><p>Pliki do pobrania znajdziesz też na <a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases">stronie wydań na GitHubie</a>.</p></noscript></div>
+  <div class="inst"><div><h3>Windows – z Microsoft Store</h3><ol><li><span>Otwórz SlideScribe w Microsoft Store i zainstaluj aplikację.</span></li><li><span>Przy pierwszym uruchomieniu wybierz, jak ma działać AI: na tym komputerze albo w chmurze.</span></li><li><span>Wybierz profil – polecany jest już zaznaczony – i poczekaj, aż aplikacja pobierze resztę.</span></li></ol></div><div><h3>Windows – plik .zip z GitHuba</h3><ol><li><span>Rozpakuj plik w stałym miejscu, np. C:\Wykłady (nie w „Pobranych”).</span></li><li><span>Uruchom Wykłady.exe i wybierz, jak ma działać AI.</span></li><li><span>Wybierz profil i poczekaj na pobranie reszty.</span></li></ol><div class="waz"><span class="t">Ważne</span><b>„System Windows ochronił ten komputer”</b> – plik z GitHuba nie ma płatnego podpisu. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”. Tylko za pierwszym razem.</div></div><div><h3>Mac</h3><ol><li><span>Otwórz plik .dmg i przeciągnij aplikację do folderu Aplikacje.</span></li><li><span>Za pierwszym razem: Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to” (na starszym macOS: prawy przycisk na aplikacji → Otwórz).</span></li><li><span>Wybierz, jak ma działać AI, i poczekaj na pobranie.</span></li></ol><div class="waz"><span class="t">Ważne</span><b>Aplikacja nie ma podpisu Apple</b>, dlatego macOS pyta o zgodę. Przy pierwszym nagrywaniu zapyta też o mikrofon, dźwięk systemu i nagrywanie ekranu – aplikacja pokaże, gdzie to włączyć.</div></div></div>
+  <p class="small">Aktualizacje: wersję ze Sklepu aktualizuje Microsoft Store; wersja z GitHuba ma przycisk „Sprawdź aktualizacje” w Ustawieniach. Notatki i nagrania zostają bez zmian.</p>
+</div></section>
+
+<section id="faq"><div class="wrap side">
+  <h2>Pytania i odpowiedzi</h2>
+  <div><details open><summary><h3>Czy SlideScribe jest naprawdę darmowy?</h3></summary><p>Tak. Aplikacja nie ma płatnej wersji, reklam, limitu minut ani własnych kont, a jej kod jest otwarty (licencja GPL-3.0). Z AI działającym na Twoim komputerze nie płacisz nikomu nic. Koszt może pojawić się tylko wtedy, gdy sam wybierzesz AI w chmurze u płatnego dostawcy – wtedy płacisz jemu, nie autorowi aplikacji.</p></details><details open><summary><h3>Czy moje nagrania są gdzieś wysyłane?</h3></summary><p>Nagranie dźwięku nie jest wysyłane nigdy – mowę na tekst zamienia Twój komputer. W trybie „Na tym komputerze” notatki, slajdy i nagrania nie opuszczają komputera. W trybie „W chmurze”, po Twojej zgodzie, do wybranej firmy trafia tekst transkrypcji, notatek i pytań oraz, jeśli tego nie wyłączysz, obrazy slajdów.</p></details><details><summary><h3>Czy aplikacja działa bez internetu?</h3></summary><p>Z AI na tym komputerze – tak. Internet jest potrzebny tylko do instalacji i aktualizacji. Z AI w chmurze bez internetu działają nagrywanie i transkrypcja, a notatki czekają i dokończysz je jednym kliknięciem, gdy wróci połączenie.</p></details><details><summary><h3>Jaki komputer jest potrzebny? Czy jest wersja na telefon?</h3></summary><p>Windows 10 lub 11 albo Mac z procesorem Apple (M1–M4). Żeby AI działało wygodnie na Twoim komputerze, najlepiej mieć kartę NVIDIA z 8 GB pamięci albo Maca z 16 GB i ok. 30 GB wolnego miejsca; na słabszym laptopie lepiej wybrać AI w chmurze. Wersji na telefon, tablet i Linuksa nie ma – na telefonie możesz czytać notatki wyeksportowane do PDF.</p></details><details><summary><h3>Jak zrobić notatki z wykładu na Teams albo Zoomie?</h3></summary><p>Włącz wykład, a w SlideScribe wybierz „Nowa notatka”, wskaż aplikację, w której leci dźwięk, i zaznacz obszar ze slajdami. Aplikacja nie dołącza do spotkania jako dodatkowy uczestnik – nagrywa to, co słychać i widać na Twoim komputerze. Po kliknięciu „Zakończ” notatki, ściąga i fiszki zrobią się same.</p></details><details><summary><h3>Czy mogę wgrać nagranie z dyktafonu albo telefonu?</h3></summary><p>Tak. W „Nowa notatka → Z pliku” dodajesz nagranie (m4a, mp3, wav) albo wideo (mp4, mov) i, jeśli chcesz, zdjęcia slajdów z telefonu. Aplikacja sama dopasuje zdjęcia do właściwych momentów nagrania – po godzinie zrobienia albo po treści.</p></details><details><summary><h3>Jak dokładne są transkrypcja i notatki?</h3></summary><p>To zależy od jakości dźwięku, tematu i wybranego modelu, dlatego na tej stronie nie ma procentów. Pomaga słownik terminów przedmiotu i nagrywanie dźwięku prosto z aplikacji zamiast przez mikrofon. Notatki pisze AI, więc mogą zawierać błędy – możesz odsłuchać nagranie przy danym fragmencie i poprawić tekst.</p></details><details><summary><h3>Co znaczy, że „Rozwiąż test” odpowiada tylko z notatek?</h3></summary><p>Wklejasz pytania, np. z testu z poprzednich lat, a aplikacja szuka odpowiedzi wyłącznie w Twoich notatkach z wybranego zakresu. Jeśli jej tam nie ma, przy pytaniu pojawia się „nie wiem”. Zgadywanie z wiedzy ogólnej jest domyślnie wyłączone; po włączeniu takie odpowiedzi są oznaczone znakiem zapytania. To narzędzie do powtórki, nie do użycia na egzaminie.</p></details><details><summary><h3>Czy potrzebuję ChatGPT Plus albo płatnego konta?</h3></summary><p>Nie. Z AI na tym komputerze nie potrzebujesz żadnego konta. Jeśli wolisz chmurę, możesz zalogować się kontem ChatGPT (wymaga planu Plus albo Pro), kontem OpenRouter albo wkleić własny klucz API – Google Gemini ma darmową wersję. SlideScribe nie jest powiązany z żadną z tych firm.</p></details><details><summary><h3>Czy wolno nagrywać wykłady?</h3></summary><p>Zanim nagrasz zajęcia, zapytaj prowadzącego o zgodę i sprawdź regulamin swojej uczelni. Nagrania i notatki zostaw do własnej nauki i nie udostępniaj ich dalej bez zgody.</p></details></div>
+</div></section>
+
+</main>
 <footer>
   <div class="wrap">
-    <p>Aplikacja stworzona przez <b>Wiktora Wystrychowskiego</b> do własnej nauki. Pamiętaj o zasadach uczelni
-      dotyczących nagrywania zajęć.</p>
-    <a href="https://github.com/wikingowiec/Notatki-z-wykladow">Kod na GitHubie</a>
-    <a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases">Wszystkie wersje</a>
-    <a href="https://www.wystrychowski.pl/">Portfolio</a>
-    <a href="prywatnosc.html">Polityka prywatności</a>
+    <div class="foot"><div><h2>SlideScribe</h2><p>SlideScribe pisze Wiktor Wystrychowski – student, po godzinach, bez zarabiania na aplikacji.</p><ul><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow">Kod na GitHubie</a></li><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow/blob/main/LICENSE">Licencja GPL-3.0</a></li><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow/issues">Zgłoś błąd</a></li><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases">Wszystkie wersje</a></li></ul></div><div><h2>Pomoc</h2><ul><li><a href="poradnik.html">Poradnik</a></li><li><a href="prywatnosc.html">Polityka prywatności</a></li><li><a href="#faq">Pytania i odpowiedzi</a></li></ul></div><div><h2>Autor</h2><ul><li><a href="https://www.wystrychowski.pl/">wystrychowski.pl</a></li><li><a href="https://github.com/wikingowiec">GitHub</a></li><li><a href="https://www.linkedin.com/in/wystrychowski/">LinkedIn</a></li></ul></div></div>
+    <p class="fine">Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć. SlideScribe to niezależna aplikacja, niepowiązana z OpenAI, OpenRouter, Anthropic, Google ani Microsoft. ChatGPT, Claude, Gemini, Teams, Zoom, Windows i Mac to znaki towarowe ich właścicieli.</p>
+    <p>© 2026 Wiktor Wystrychowski</p>
   </div>
 </footer>
-
-<script>
-(function () {
-  var REPO = "wikingowiec/Notatki-z-wykladow";
-  var RELEASES = "https://github.com/" + REPO + "/releases/latest";
-  var MAIN_ZIP = "https://github.com/" + REPO + "/archive/refs/heads/main.zip";
-  var ICONS = {
-    win: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>',
-    mac: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>'
-  };
-  var NAMES = { win: "Windows", mac: "Maca" };
-  var SHORT = { win: "Windows", mac: "Mac" };
-
-  function detect() {
-    var p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "").toLowerCase();
-    var ua = navigator.userAgent.toLowerCase();
-    if (/iphone|ipad|android/.test(ua) || /mac/.test(p) && navigator.maxTouchPoints > 1) return "other";
-    if (/mac/.test(p) || /mac os x/.test(ua)) return "mac";
-    if (/win/.test(p) || /windows/.test(ua)) return "win";
-    return "other";
-  }
-
-  var os = detect();
-  var current = os === "mac" ? "mac" : "win";   // inne systemy: pokazujemy Windows
-  var files = { win: null, mac: null };
-  var release = null;
-
-  function gb(bytes) { return (bytes / 1e6).toFixed(0) + " MB"; }
-
-  function render() {
-    var btn = document.getElementById("dl");
-    var f = files[current];
-    document.getElementById("dl-icon").innerHTML = ICONS[current];
-    if (f) {
-      btn.href = f.url;
-      btn.classList.remove("soon");
-      btn.removeAttribute("aria-disabled");
-      document.getElementById("dl-text").textContent = "Pobierz na " + NAMES[current];
-    } else if (current === "mac") {
-      btn.removeAttribute("href");
-      btn.classList.add("soon");
-      btn.setAttribute("aria-disabled", "true");
-      document.getElementById("dl-text").textContent = "Mac – wkrótce";
-    } else {
-      btn.href = release === false ? MAIN_ZIP : RELEASES;
-      document.getElementById("dl-text").textContent = "Pobierz na Windows";
-    }
-
-    var meta = document.getElementById("dl-meta");
-    if (current === "mac" && !f) {
-      meta.textContent = "Wersja na Maca z M1–M4 jest w przygotowaniu.";
-    } else if (release && f) {
-      var d = new Date(release.published_at).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
-      meta.textContent = "Wersja " + release.tag_name.replace(/^v/i, "") + " · " + d + " · " + gb(f.size);
-    } else {
-      meta.textContent = current === "win" ? "Windows 10 lub 11" : "";
-    }
-    if (os === "other") meta.textContent += " · Na Linuksie i telefonach aplikacja nie działa.";
-
-    var other = current === "mac" ? "win" : "mac";
-    var el = document.getElementById("others");
-    el.innerHTML = "";
-    var a = document.createElement("a");
-    a.href = "#";
-    a.textContent = SHORT[other] + (other === "mac" && !files.mac ? " (wkrótce)" : "");
-    a.onclick = function (e) { e.preventDefault(); current = other; render(); };
-    el.appendChild(a);
-    var all = document.createElement("a");
-    all.href = "https://github.com/" + REPO + "/releases";
-    all.textContent = "wszystkie wersje";
-    el.appendChild(document.createTextNode(" ·"));
-    el.appendChild(all);
-  }
-
-  render();
-  fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
-    .then(function (r) {
-      if (r.status === 404) { release = false; return null; }   // jeszcze nie ma wydań
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    })
-    .then(function (rel) {
-      if (rel) {
-        release = rel;
-        (rel.assets || []).forEach(function (a) {
-          var n = a.name.toLowerCase();
-          var file = { url: a.browser_download_url, size: a.size };
-          if (/-windows\.zip$/.test(n)) files.win = file;
-          else if (/-mac\.dmg$/.test(n)) files.mac = file;
-        });
-      }
-      render();
-    })
-    .catch(function () { render(); });   // bez API: przycisk prowadzi na stronę wydań
-})();
-</script>
+<script type="application/json" id="cfg">{"repo":"wikingowiec/Notatki-z-wykladow","t":{"ver":"wersja {v}, {mb} MB","meta":"Wersja {v}, {d}, {mb} MB. ","mac":"Mac z procesorem Apple (M1–M4)","win":"Windows 10 i 11","soon":"Mac – wkrótce","soonMeta":"Wersja na Maca z procesorem Apple jest w przygotowaniu.","copied":"Skopiowano link. Otwórz go na komputerze.","copy":"Skopiuj ten adres i otwórz go na komputerze: "}}</script>
+<script src="assets/site.js?v=cd306071" defer></script>
 </body>
 </html>

@@ -15,11 +15,11 @@ from ..i18n import tr
 DATA = Qt.ItemDataRole.UserRole + 1
 PAGES = [
     (tr("Nowa notatka"), "record", "plus", tr("nagranie albo pliki")),
-    (tr("Wszystkie wykłady"), "library", "books", "biblioteka"),
+    (tr("Wszystkie wykłady"), "library", "books", tr("biblioteka")),
     (tr("Fiszki"), "study", "cards", tr("nauka z powtórkami")),
     (tr("Zapytaj"), "ask", "question", tr("pytania do notatek")),
     (tr("Egzamin próbny"), "exam", "exam", tr("sprawdź się")),
-    (tr("Ustawienia"), "settings", "settings", "motyw, modele, aktualizacje"),
+    (tr("Ustawienia"), "settings", "settings", tr("motyw, modele, aktualizacje")),
 ]
 
 

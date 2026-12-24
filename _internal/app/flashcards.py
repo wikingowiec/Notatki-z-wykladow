@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .i18n import tr
 from .storage import Lecture
 
 
@@ -46,7 +47,7 @@ def decks_for(lectures: list[Lecture]) -> list[Deck]:
         decks: dict[str, Deck] = {}
         for i, c in enumerate(cards):
             sec = int(c.get("section") or 0)
-            name = c.get("category") or by_sec.get(sec) or "Ogólne"  # i18n: nie
+            name = c.get("category") or by_sec.get(sec) or tr("Ogólne")
             if name not in decks:
                 ci = next((k for k, cat in enumerate(cats) if cat["name"] == name), colors.get(sec, len(decks)))
                 decks[name] = Deck(lec, name, ci)
@@ -73,12 +74,12 @@ def deck_markdown(deck: Deck) -> str:
     out = []
     for sec in sorted(by_sec, key=lambda s: (s == 0, s)):
         title, tm = titles.get(sec, (by_sec[sec][0].get("topic") or "", ""))
-        head = f"{sec}. {title}" if sec else (title or "Pozostałe")  # i18n: nie
+        head = f"{sec}. {title}" if sec else (title or tr("Pozostałe"))
         out += ["", f"## {head}", ""]
         for it in (d for d in defs if d.section == sec):
-            out += [f"> **{CS.KIND_LABEL[it.kind]}:** " + it.text.replace("\n", "\n> "), ""]
+            out += [f"> **{CS.kind_label(it.kind)}:** " + it.text.replace("\n", "\n> "), ""]
         for c in by_sec[sec]:
-            known = "  ✓ umiem" if c.get("known") else ""
-            out += [f"> **Fiszka:** **{c['q'].strip()}**{known}", ">",
+            known = ("  ✓ " + tr("umiem")) if c.get("known") else ""
+            out += [f"> **{tr('Fiszka')}:** **{c['q'].strip()}**{known}", ">",
                     "> " + c["a"].strip().replace("\n", "\n> "), ""]
     return "\n".join(out).strip() + "\n"

@@ -496,6 +496,17 @@ class GroupSection(QWidget):
         self._sync_lines()
         return w
 
+    def clear(self):
+        """Usuwa wszystkie wiersze (np. przed ponownym wypełnieniem historii). Nie opróżniaj samego `inner` – lista
+        wierszy wskazywałaby wtedy na skasowane widżety i następne add() kończyłoby się RuntimeError."""
+        self._rows = []                          # najpierw lista: hide() niżej wywołuje _sync_lines
+        while self.inner.count():
+            w = self.inner.takeAt(0).widget()
+            if w is not None:
+                w.removeEventFilter(self)
+                w.hide()                         # od razu – usunięcie (deleteLater) przyjdzie później
+                w.deleteLater()
+
     def eventFilter(self, obj, ev):
         if ev.type() in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent):
             self._sync_lines()
@@ -1254,6 +1265,11 @@ class ChoiceCombo(QComboBox):
         i = self.count() - 1
         self.setItemData(i, color, C_COLOR)
         self.setItemData(i, tag, C_TAG)
+
+    def findData(self, value, role=Qt.ItemDataRole.UserRole, flags=None) -> int:
+        """Pozycja z daną wartością albo -1. Własne wyszukiwanie: QComboBox.findData porównuje QVariant-y, a krotek
+        – ("lecture", folder) – nie potrafi porównać i zawsze zwraca -1 (PySide6 6.12)."""
+        return next((i for i in range(self.count()) if self.itemData(i, role) == value), -1)
 
     def fill_scope(self, lectures, all_label: str = tr("Wszystkie wykłady"), subjects: bool = True,
                    subject_prefix: str = "", keep=None):

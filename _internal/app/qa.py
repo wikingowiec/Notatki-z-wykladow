@@ -97,6 +97,7 @@ def select_context(question: str, parts: list[Chunk], budget_tokens: int) -> lis
 # ---------------------------------------------------------------------------
 def _norm(s: str) -> str:
     s = re.sub(r"[*_`#>\[\]()]", " ", s.lower())
+    # i18n: nie
     s = s.replace("„", " ").replace("”", " ").replace('"', " ").replace("–", "-").replace("—", "-")
     s = re.sub(r"[^\w\s-]", " ", s)
     return re.sub(r"\s+", " ", s).strip()
@@ -189,6 +190,7 @@ def ask(md, question: str, llm, model: str, num_ctx: int = 16384,
         # i18n: nie – prompt / treść notatki
         system = system.replace("7. Pisz po polsku, zwięźle i konkretnie.",
                                 f"7. Pisz w języku notatek ({name}), zwięźle i konkretnie.")
+        # i18n: nie
         system += (f"\n\nThe notes are in {name}. Write \"odpowiedz\" and \"brakuje\" in {name}; "
                    "quotes must be copied verbatim from the notes.")
     raw = llm.chat(model, [{"role": "system", "content": system}, {"role": "user", "content": user}],

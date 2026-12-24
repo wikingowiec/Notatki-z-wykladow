@@ -1,0 +1,334 @@
+<h1>Polityka prywatności&nbsp;· <mark>Privacy policy</mark></h1>
+    <p class="lead">SlideScribe (w wersji z GitHuba: „Wykłady”) nagrywa i rozpoznaje mowę zawsze na Twoim komputerze.
+      Notatki pisze AI na Twoim komputerze albo – tylko po Twojej wyraźnej zgodzie – AI w chmurze firmy, którą wybierzesz.</p>
+    <p class="muted">Obowiązuje od 24 grudnia 2026 (wersja 2.4) · Effective December 24, 2026 (version 2.4)</p>
+    <nav class="langs" aria-label="Język / Language">
+      <a href="#pl" lang="pl">Polski</a>
+      <a href="#en" lang="en">English</a>
+    </nav>
+
+<section id="pl" lang="pl">
+    <span class="tag">Polski</span>
+    <h2>Polityka prywatności SlideScribe</h2>
+
+    <div class="card">
+      <p><b>W skrócie:</b> autor aplikacji nie ma żadnego serwera i nie zbiera, nie otrzymuje ani nie przechowuje
+        Twoich danych. Aplikacja nie ma własnych kont, analityki, reklam ani telemetrii.</p>
+      <p><b>AI na tym komputerze</b> (ustawienie domyślne, także Ollama): wszystko, co nagrasz i co z tego powstanie,
+        zostaje na Twoim komputerze.</p>
+      <p><b>AI w chmurze</b> (tylko gdy sam je włączysz i potwierdzisz zgodę): tekst transkrypcji, notatek i pytań
+        oraz – jeśli na to pozwolisz – obrazy slajdów trafiają do wybranej przez Ciebie firmy. Nagranie dźwięku nie
+        jest wysyłane nigdy.</p>
+    </div>
+
+    <h3>Kto odpowiada za aplikację</h3>
+    <p>SlideScribe tworzy Wiktor Wystrychowski (wydawca w Microsoft Store: Wikingowiec). Kontakt:
+      <a href="mailto:wiktor.wystrychowski@gmail.com">wiktor.wystrychowski@gmail.com</a>.</p>
+
+    <h3>Dwa sposoby działania AI – wybierasz Ty</h3>
+    <p>Przy pierwszym uruchomieniu (i później w Ustawieniach → AI) wybierasz, kto pisze notatki, fiszki, egzaminy
+      i odpowiedzi na pytania:</p>
+    <ul>
+      <li><b>Na tym komputerze.</b> Aplikacja pobiera silnik AI (llama.cpp) i modele językowe do własnego folderu
+        i uruchamia je u Ciebie. Silnik działa jako proces aplikacji i przyjmuje połączenia tylko z tego samego
+        komputera (adres 127.0.0.1). Tak samo lokalnie działa opcja „Ollama” dla osób, które używały jej
+        w poprzednich wersjach. W tym trybie treść wykładów nie opuszcza komputera.</li>
+      <li><b>W chmurze.</b> Notatki pisze AI firmy zewnętrznej, do której logujesz się swoim kontem albo podajesz
+        własny klucz API. Zanim cokolwiek zostanie wysłane, aplikacja pokazuje okno „Włączyć AI w chmurze?”
+        z informacją, co i do kogo trafi. Bez kliknięcia „Rozumiem, włącz” nic nie jest wysyłane.</li>
+    </ul>
+    <p><b>Niezależnie od wyboru:</b> nagrywanie, rozpoznawanie mowy (faster-whisper) i odczytywanie tekstu ze slajdów
+      odbywają się zawsze na Twoim komputerze.</p>
+
+    <h3>Jakie dane przetwarza aplikacja na Twoim komputerze</h3>
+    <ul>
+      <li><b>Dźwięk</b> z aplikacji, którą wybierzesz (np. przeglądarki z wykładem), i – jeśli go włączysz –
+        z mikrofonu. Nagrywanie zaczyna się tylko wtedy, gdy klikniesz „Nagrywaj”.</li>
+      <li><b>Zrzuty ekranu</b> wybranego monitora, okna lub jego fragmentu, żeby zapisać slajdy.</li>
+      <li><b>Pliki</b>, które sam dodasz (nagrania, filmy, zdjęcia tablicy, slajdy).</li>
+      <li><b>To, co z nich powstaje:</b> transkrypcja, notatki, ściąga, fiszki, egzamin próbny, statystyki nauki.</li>
+      <li><b>Ustawienia i dzienniki zdarzeń (logi)</b> – służą tylko do działania aplikacji i diagnozy na Twoim
+        komputerze. Do logów nie trafiają klucze, dane logowania ani treść zapytań do AI w chmurze.</li>
+    </ul>
+    <p>Wykłady zapisują się w folderze biblioteki (domyślnie Dokumenty\Wykłady), ustawienia i logi w folderze
+      danych aplikacji.</p>
+
+    <h3>AI w chmurze: co jest wysyłane</h3>
+    <p>Tylko wtedy, gdy wybierzesz „W chmurze” i potwierdzisz zgodę, aplikacja wysyła do wybranej firmy:</p>
+    <ul>
+      <li><b>tekst:</b> fragmenty transkrypcji, tekst odczytany ze slajdów, notatki, Twoje pytania oraz treść
+        testów, które wkleisz do rozwiązania – razem z poleceniem dla AI (np. „zrób z tego notatki”),</li>
+      <li><b>obrazy slajdów</b> (zrzuty ekranu i zdjęcia slajdów) – tylko gdy włączona jest opcja „Wysyłaj obrazy
+        slajdów”. Możesz ją wyłączyć w Ustawieniach → AI; wtedy wysyłany jest sam tekst.</li>
+    </ul>
+    <p><b>Nigdy nie jest wysyłane:</b> nagranie dźwięku, pliki audio i wideo, które dodasz, oraz Twoja biblioteka
+      jako całość. Mowę zamienia na tekst Twój komputer.</p>
+    <p><b>Praca w tle.</b> W trybie chmury aplikacja wysyła dane także wtedy, gdy nic nie klikasz: przy notatkach
+      na żywo podczas nagrywania i przy automatycznych notatkach po nagraniu. Automatyczne notatki i notatki na żywo
+      możesz wyłączyć w Ustawieniach.</p>
+    <p><b>Gdy nie ma internetu,</b> nagrywanie i transkrypcja działają dalej, a notatki czekają („Czeka na AI”) –
+      dokończysz je przyciskiem „Spróbuj ponownie”, gdy połączenie wróci. Aplikacja niczego nie wysyła wtedy inną drogą.</p>
+
+    <h3>AI w chmurze: do kogo trafiają dane</h3>
+    <p>Dane trafiają bezpośrednio z Twojego komputera do firmy, którą wybierzesz – bez żadnego pośrednika po stronie
+      autora aplikacji:</p>
+    <ul>
+      <li><b>ChatGPT</b> (logowanie kontem ChatGPT) i <b>OpenAI</b> (klucz API) – OpenAI,</li>
+      <li><b>OpenRouter</b> (logowanie kontem OpenRouter) – OpenRouter oraz firma, której model tam wybierzesz
+        (np. OpenAI, Anthropic, Google),</li>
+      <li><b>Claude</b> (klucz API) – Anthropic,</li>
+      <li><b>Google Gemini</b> (klucz API z Google AI Studio) – Google. <b>W darmowej wersji Gemini Google może
+        używać wysłanych treści do ulepszania swoich usług</b> – aplikacja przypomina o tym przy wyborze tego
+        dostawcy,</li>
+      <li><b>Własny adres</b> – serwer, którego adres sam wpiszesz (np. w sieci uczelni).</li>
+    </ul>
+    <p>To, jak długo i w jakim celu te firmy przechowują i przetwarzają otrzymane treści, określają ich własne
+      regulaminy i polityki prywatności oraz ustawienia Twojego konta u nich. Autor aplikacji nie ma na to wpływu
+      i nie ma dostępu do tych danych. Przeczytaj zasady wybranej firmy, zanim włączysz AI w chmurze – szczególnie
+      jeśli nagrywasz zajęcia, na których padają dane innych osób.</p>
+    <p>SlideScribe jest niezależną aplikacją. Nie jest powiązana z OpenAI, OpenRouter, Anthropic ani Google i nie
+      jest przez te firmy wspierana ani polecana.</p>
+
+    <h3>Logowanie, klucze i gdzie są przechowywane</h3>
+    <ul>
+      <li><b>Logowanie</b> kontem ChatGPT albo OpenRouter odbywa się w Twojej przeglądarce, na stronie tej firmy.
+        Aplikacja nie widzi Twojego hasła. Po zalogowaniu przeglądarka wraca do aplikacji przez adres lokalny
+        (127.0.0.1) na Twoim komputerze i przekazuje jej jednorazowy kod, który aplikacja wymienia na dane dostępu.</li>
+      <li><b>Dane dostępu i klucze API</b> są zapisywane wyłącznie w systemowym magazynie haseł: w Menedżerze
+        poświadczeń Windows albo w Pęku kluczy macOS. Nie trafiają do pliku ustawień, do logów ani do autora
+        aplikacji.</li>
+      <li>Przy logowaniu kontem ChatGPT aplikacja otrzymuje od OpenAI nazwę i adres e-mail konta, żeby pokazać
+        w Ustawieniach, kto jest zalogowany. Zostają one na Twoim komputerze.</li>
+      <li>Dostawca widzi nazwę aplikacji („SlideScribe”) oraz – jak przy każdym połączeniu – dane techniczne, np. adres IP.</li>
+    </ul>
+
+    <h3>Co aplikacja pobiera z internetu</h3>
+    <p>Przy pierwszym uruchomieniu (i gdy wybierzesz nowy model) aplikacja <b>pobiera</b>:</p>
+    <ul>
+      <li>Pythona i biblioteki programu (python.org, pypi.org, github.com),</li>
+      <li>model rozpoznawania mowy (huggingface.co),</li>
+      <li>w trybie „Na tym komputerze”: silnik AI llama.cpp (github.com) i modele językowe Bielik i Qwen
+        (huggingface.co),</li>
+      <li>w trybie „Ollama”: modele z rejestru Ollamy – za pośrednictwem programu Ollama.</li>
+    </ul>
+    <p>Przy pobieraniu te serwery widzą zwykłe dane techniczne połączenia (np. adres IP), jak przy każdym
+      pobieraniu pliku – obowiązują wtedy ich własne zasady prywatności. Aplikacja nie wysyła do nich Twoich
+      nagrań, notatek ani innych danych. Wersja z GitHuba sprawdza też dostępność nowych wersji na GitHubie;
+      wersję z Microsoft Store aktualizuje Microsoft Store. Po instalacji tryb „Na tym komputerze” działa bez
+      internetu.</p>
+
+    <h3>Funkcje, które sam włączasz</h3>
+    <ul>
+      <li><b>AI w chmurze</b> – opisane wyżej.</li>
+      <li><b>Notatki na telefon:</b> jeśli wskażesz folder synchronizowany z chmurą (np. Dysk Google, OneDrive,
+        iCloud), aplikacja zapisze w nim pliki PDF z notatkami, a wysyła je dalej program tej usługi – na jej zasadach.
+        Funkcja jest domyślnie wyłączona.</li>
+      <li><b>Eksport i udostępnianie</b> (PDF, HTML, Anki) – pliki zapisują się tam, gdzie wskażesz.</li>
+    </ul>
+
+    <h3>Uprawnienia</h3>
+    <p>Mikrofon jest używany tylko podczas nagrywania z włączonym mikrofonem. Przechwytywanie dźwięku aplikacji
+      i zrzuty ekranu działają tylko w trakcie nagrywania, które sam uruchamiasz. Dostęp do mikrofonu możesz w
+      każdej chwili odebrać w ustawieniach prywatności systemu (Windows: Prywatność → Mikrofon; macOS: Prywatność
+      i ochrona).</p>
+
+    <h3>Udostępnianie danych, konta, reklamy</h3>
+    <p>Aplikacja nie ma własnych kont użytkowników, nie wyświetla reklam, nie używa narzędzi analitycznych ani
+      plików cookie. Autor nikomu nie przekazuje danych – bo żadne dane do autora nie trafiają. Jedyny przypadek,
+      w którym treść Twoich wykładów opuszcza komputer z udziałem aplikacji, to włączone przez Ciebie AI w chmurze.</p>
+
+    <h3>Jak cofnąć zgodę, wylogować się i usunąć dane</h3>
+    <ul>
+      <li><b>Cofnięcie zgody na chmurę:</b> Ustawienia → AI → „Na tym komputerze”. Od tej chwili aplikacja niczego
+        nie wysyła do dostawcy AI. Zmiana dostawcy wymaga nowej zgody.</li>
+      <li><b>Wylogowanie:</b> Ustawienia → AI → „Wyloguj” (przy kluczu API: „Usuń”). Aplikacja usuwa dane dostępu
+        z magazynu haseł; przy koncie ChatGPT prosi też OpenAI o unieważnienie sesji. Nazwa i adres e-mail konta też są
+        wtedy usuwane. W magazynie haseł zostają tylko identyfikatory techniczne: aplikacji (nadany przez OpenAI, razem
+        z identyfikatorem konta, którego dotyczy) i tej instalacji – dzięki nim następne logowanie nie rejestruje
+        aplikacji od nowa. Usuwa je „Odinstaluj” w Ustawieniach. Dostęp aplikacji możesz
+        dodatkowo odwołać w ustawieniach swojego konta u dostawcy (dla OpenRouter – usuwając klucz na stronie
+        OpenRouter).</li>
+      <li><b>Dane już wysłane do dostawcy</b> są u niego – ich usunięcia możesz żądać tylko od tej firmy, na jej zasadach.</li>
+      <li><b>Dane na komputerze:</b> wykład usuniesz w aplikacji albo kasując jego folder. „Odinstaluj”
+        w Ustawieniach usuwa to, co aplikacja pobrała (biblioteki, modele mowy, silnik i modele AI), oraz zapisane
+        logowania i klucze. Notatki i nagrania zostają, chyba że sam zaznaczysz ich usunięcie.</li>
+    </ul>
+
+    <h3>Przechowywanie</h3>
+    <p>Dane leżą na Twoim komputerze tak długo, jak chcesz. Po odinstalowaniu SlideScribe z Microsoft Store (bez
+      użycia „Odinstaluj” w aplikacji) znikają biblioteki programu, ustawienia oraz silnik i modele AI; zostają
+      wykłady w folderze biblioteki, pobrane modele mowy (%USERPROFILE%\.cache\huggingface), modele Ollamy
+      (%USERPROFILE%\.ollama), jeśli jej używasz, oraz wpisy „Wyklady” w Menedżerze poświadczeń Windows, jeśli
+      nie wylogowałeś się wcześniej – możesz je usunąć ręcznie.</p>
+
+    <h3>Dzieci</h3>
+    <p>Autor aplikacji nie zbiera danych, więc nie zbiera ich także od dzieci. Z AI w chmurze można korzystać tylko
+      na zasadach dostawcy, w tym dotyczących wieku.</p>
+
+    <h3>Zmiany</h3>
+    <p>Jeśli ta polityka się zmieni, nowa wersja pojawi się na tej stronie z nową datą obowiązywania.</p>
+    <p class="muted">24 grudnia 2026 (wersja 2.4): dodano opis AI wbudowanego w aplikację i opcjonalnego AI
+      w chmurze. Poprzednia wersja obowiązywała od 11 października 2026.</p>
+  </section>
+
+<section id="en" lang="en">
+    <span class="tag">English</span>
+    <h2>SlideScribe privacy policy</h2>
+
+    <div class="card">
+      <p><b>In short:</b> the author of the app runs no server and does not collect, receive or store any of your
+        data. The app has no accounts of its own, no analytics, ads or telemetry.</p>
+      <p><b>AI on this computer</b> (the default, including Ollama): everything you record, and everything created
+        from it, stays on your computer.</p>
+      <p><b>Cloud AI</b> (only if you turn it on and confirm): the text of transcripts, notes and questions and –
+        if you allow it – slide images are sent to the company you choose. The audio recording is never sent.</p>
+    </div>
+
+    <h3>Who is responsible</h3>
+    <p>SlideScribe is made by Wiktor Wystrychowski (Microsoft Store publisher: Wikingowiec). Contact:
+      <a href="mailto:wiktor.wystrychowski@gmail.com">wiktor.wystrychowski@gmail.com</a>.</p>
+
+    <h3>Two ways AI can work – you choose</h3>
+    <p>On first launch (and later in Settings → AI) you choose who writes the notes, flashcards, exams and answers:</p>
+    <ul>
+      <li><b>On this computer.</b> The app downloads an AI engine (llama.cpp) and language models into its own
+        folder and runs them on your machine. The engine runs as a process of the app and accepts connections only
+        from the same computer (address 127.0.0.1). The “Ollama” option, kept for people who used it in earlier
+        versions, is local in the same way. In this mode the content of your lectures does not leave the computer.</li>
+      <li><b>In the cloud.</b> Notes are written by an outside company's AI; you sign in with your own account or
+        enter your own API key. Before anything is sent, the app shows a “Turn on cloud AI?” window explaining what
+        is sent and to whom. Nothing is sent unless you click “I understand, turn on”.</li>
+    </ul>
+    <p><b>Whatever you choose:</b> recording, speech recognition (faster-whisper) and reading text from slides
+      always happen on your computer.</p>
+
+    <h3>What the app processes on your computer</h3>
+    <ul>
+      <li><b>Audio</b> from the app you choose (e.g. the browser playing a lecture) and – if you turn it on – from
+        your microphone. Recording starts only when you click “Record”.</li>
+      <li><b>Screenshots</b> of the selected monitor, window or area, to capture slides.</li>
+      <li><b>Files</b> you add yourself (recordings, videos, whiteboard photos, slides).</li>
+      <li><b>What is created from them:</b> transcript, notes, cheat sheet, flashcards, practice exam, study statistics.</li>
+      <li><b>Settings and log files</b> – used only to run the app and troubleshoot it on your computer. Keys,
+        sign-in data and the content of cloud AI requests are not written to the logs.</li>
+    </ul>
+    <p>Lectures are saved in the library folder (by default Documents\Wykłady); settings and logs are kept in the
+      app's data folder.</p>
+
+    <h3>Cloud AI: what is sent</h3>
+    <p>Only if you choose “In the cloud” and confirm, the app sends to the company you chose:</p>
+    <ul>
+      <li><b>text:</b> parts of the transcript, text read from slides, notes, your questions and the content of
+        tests you paste in to be solved – together with the instruction for the AI (e.g. “make notes from this”),</li>
+      <li><b>slide images</b> (screenshots and photos of slides) – only while “Send slide images” is on. You can
+        turn it off in Settings → AI; then only text is sent.</li>
+    </ul>
+    <p><b>Never sent:</b> the audio recording, audio and video files you add, and your library as a whole. Speech is
+      turned into text by your computer.</p>
+    <p><b>Background work.</b> In cloud mode the app also sends data when you are not clicking anything: live notes
+      during a recording and automatic notes after a recording. You can turn automatic notes and live notes off in
+      Settings.</p>
+    <p><b>With no internet connection,</b> recording and transcription keep working and the notes wait (“Waiting for
+      AI”) – you finish them with “Try again” once the connection is back. The app does not send anything by any other route.</p>
+
+    <h3>Cloud AI: who receives the data</h3>
+    <p>Data goes straight from your computer to the company you choose – there is no intermediary on the author's
+      side:</p>
+    <ul>
+      <li><b>ChatGPT</b> (sign-in with your ChatGPT account) and <b>OpenAI</b> (API key) – OpenAI,</li>
+      <li><b>OpenRouter</b> (sign-in with your OpenRouter account) – OpenRouter and the company whose model you
+        pick there (e.g. OpenAI, Anthropic, Google),</li>
+      <li><b>Claude</b> (API key) – Anthropic,</li>
+      <li><b>Google Gemini</b> (API key from Google AI Studio) – Google. <b>In the free version of Gemini, Google may use
+        the content you send to improve its services</b> – the app reminds you of this when you pick this provider,</li>
+      <li><b>Custom address</b> – the server whose address you enter yourself (e.g. on your university network).</li>
+    </ul>
+    <p>How long and for what purposes these companies keep and process the content they receive is governed by
+      their own terms and privacy policies and by your account settings with them. The author of the app has no
+      influence over this and no access to that data. Read the chosen company's rules before turning cloud AI on –
+      especially if you record classes where other people's personal data comes up.</p>
+    <p>SlideScribe is an independent app. It is not affiliated with, endorsed by or sponsored by OpenAI, OpenRouter,
+      Anthropic or Google.</p>
+
+    <h3>Sign-in, keys and where they are stored</h3>
+    <ul>
+      <li><b>Sign-in</b> with a ChatGPT or OpenRouter account happens in your browser, on that company's website.
+        The app never sees your password. After you sign in, the browser returns to the app through a local address
+        (127.0.0.1) on your computer and hands over a one-time code, which the app exchanges for access credentials.</li>
+      <li><b>Access credentials and API keys</b> are stored only in the operating system's password store: Windows
+        Credential Manager or the macOS Keychain. They are not written to the settings file or the logs and are
+        never sent to the author.</li>
+      <li>When you sign in with a ChatGPT account, the app receives the account's name and e-mail address from
+        OpenAI to show who is signed in. They stay on your computer.</li>
+      <li>The provider sees the app's name (“SlideScribe”) and – as with any connection – technical data such as your IP
+        address.</li>
+    </ul>
+
+    <h3>What the app downloads from the internet</h3>
+    <p>On first launch (and when you pick a new model) the app <b>downloads</b>:</p>
+    <ul>
+      <li>Python and the app's libraries (python.org, pypi.org, github.com),</li>
+      <li>the speech recognition model (huggingface.co),</li>
+      <li>in “On this computer” mode: the llama.cpp AI engine (github.com) and the Bielik and Qwen language models
+        (huggingface.co),</li>
+      <li>in “Ollama” mode: models from Ollama's registry – through the Ollama program.</li>
+    </ul>
+    <p>Like any download, these servers see ordinary technical connection data (such as your IP address), under
+      their own privacy policies. The app does not send them your recordings, notes or any other data. The GitHub
+      version also checks GitHub for new versions; the Microsoft Store version is updated by the Microsoft Store.
+      Once installed, “On this computer” mode works without an internet connection.</p>
+
+    <h3>Features you turn on yourself</h3>
+    <ul>
+      <li><b>Cloud AI</b> – described above.</li>
+      <li><b>Notes on your phone:</b> if you choose a cloud-synced folder (e.g. Google Drive, OneDrive, iCloud), the
+        app saves PDF notes there and that service's own app uploads them, under its terms. This feature is off by
+        default.</li>
+      <li><b>Export and sharing</b> (PDF, HTML, Anki) – files are saved where you choose.</li>
+    </ul>
+
+    <h3>Permissions</h3>
+    <p>The microphone is used only while recording with the microphone turned on. App audio capture and
+      screenshots are active only during a recording you start yourself. You can revoke microphone access at any
+      time in your system's privacy settings (Windows: Privacy → Microphone; macOS: Privacy &amp; Security).</p>
+
+    <h3>Sharing, accounts, advertising</h3>
+    <p>The app has no user accounts of its own, shows no ads and uses no analytics tools or cookies. The author
+      shares no data with anyone – because no data ever reaches the author. The only case in which the content of
+      your lectures leaves your computer through the app is cloud AI that you turned on yourself.</p>
+
+    <h3>Withdrawing consent, signing out and deleting data</h3>
+    <ul>
+      <li><b>Withdraw consent to cloud AI:</b> Settings → AI → “On this computer”. From then on the app sends
+        nothing to the AI provider. Changing the provider requires a new confirmation.</li>
+      <li><b>Sign out:</b> Settings → AI → “Sign out” (for an API key: “Remove”). The app deletes the credentials
+        from the password store; for a ChatGPT account it also asks OpenAI to revoke the session. The account's
+        name and e-mail address are deleted as well. Only technical identifiers stay in the password store: the app
+        identifier issued by OpenAI (with the identifier of the account it belongs to) and the identifier of this
+        installation, so that signing in again does not register the app a second time. “Uninstall” in Settings
+        removes them. You can
+        additionally revoke the app's access in your account settings with the provider (for OpenRouter – by
+        deleting the key on the OpenRouter website).</li>
+      <li><b>Data already sent to a provider</b> is held by that provider – you can request its deletion only from
+        that company, under its rules.</li>
+      <li><b>Data on your computer:</b> delete a lecture in the app or by removing its folder. “Uninstall” in
+        Settings removes what the app downloaded (libraries, speech models, the AI engine and models) and the saved
+        sign-ins and keys. Your notes and recordings stay unless you tick their removal yourself.</li>
+    </ul>
+
+    <h3>Retention</h3>
+    <p>Your data stays on your computer for as long as you want. Uninstalling SlideScribe from the Microsoft Store
+      (without using “Uninstall” inside the app) removes the app's libraries, settings and the AI engine and models;
+      lectures in the library folder, downloaded speech models (%USERPROFILE%\.cache\huggingface), Ollama models
+      (%USERPROFILE%\.ollama) if you use it, and “Wyklady” entries in Windows Credential Manager (if you did not
+      sign out first) remain – you can delete them manually.</p>
+
+    <h3>Children</h3>
+    <p>The author of the app collects no data, so collects no data from children either. Cloud AI can be used only
+      under the provider's rules, including its age requirements.</p>
+
+    <h3>Changes</h3>
+    <p>If this policy changes, the new version will be published on this page with a new effective date.</p>
+    <p class="muted">December 24, 2026 (version 2.4): added the description of AI built into the app and of optional
+      cloud AI. The previous version was effective from October 11, 2026.</p>
+  </section>

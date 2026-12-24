@@ -377,7 +377,7 @@ class BuiltinBackend(LLMBackend):
                         st["stopped_json"] = True
                         return
             if not finished:
-                raise _Dropped("koniec danych")
+                raise _Dropped("koniec danych")  # i18n: nie
         except (OSError, http.client.HTTPException, AttributeError) as e:
             # AttributeError: http.client, gdy gniazdo zamknie się w trakcie czytania nagłówków
             if cancel is not None and cancel.is_set():

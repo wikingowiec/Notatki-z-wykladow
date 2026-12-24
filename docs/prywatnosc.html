@@ -3,267 +3,222 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SlideScribe – polityka prywatności</title>
-<meta name="description" content="Polityka prywatności aplikacji SlideScribe (Wykłady): AI działa na Twoim komputerze albo – po Twojej zgodzie – w chmurze wybranej firmy. Nagranie dźwięku nigdy nie opuszcza komputera. Privacy policy in English below.">
-<link rel="icon" href="logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-  /* kolory motywu „Zeszyt” z _internal/app/ui/tokens.py (jak index.html) */
-  :root {
-    --bg: #F4F1EA; --surface: #FFFDF8; --surface2: #F5F1E8; --line: #E1DACB; --line2: #CFC6B3;
-    --ink: #1E2320; --ink2: #4F5650; --ink3: #676C66;
-    --accent: #2F6B55; --accentSoft: #DCE8E0; --accentText: #24563F;
-    --mark: #F6E1A0;
-    --shadow: 0 6px 20px rgba(40, 35, 20, .06);
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141816; --surface: #1B201E; --surface2: #222826; --line: #2D3431; --line2: #3D4641;
-      --ink: #E7EBE7; --ink2: #B0B8B2; --ink3: #8E9791;
-      --accent: #6DBE9A; --accentSoft: #203A2F; --accentText: #8DD2B2;
-      --mark: #5A4913;
-      --shadow: 0 1px 4px rgba(0, 0, 0, .35);
-      color-scheme: dark;
-    }
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 400 16px/1.65 Inter, "Segoe UI", system-ui, sans-serif;
-  }
-  a { color: var(--accentText); }
-  h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 600; line-height: 1.2; margin: 0; }
-  h1 { font-size: 40px; letter-spacing: -.01em; margin-bottom: 12px; }
-  h1 mark { background: linear-gradient(transparent 55%, var(--mark) 55%); color: inherit; padding: 0 2px; }
-  h2 { font-size: 28px; margin-bottom: 8px; }
-  h3 { font-size: 19px; margin: 28px 0 6px; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
-  .lead { color: var(--ink2); font-size: 18px; margin: 0; }
-  .muted { color: var(--ink3); font-size: 14px; }
-  p { margin: 8px 0; }
-  ul { margin: 8px 0; padding-left: 22px; }
-  li { margin: 6px 0; color: var(--ink2); }
-  li b { color: var(--ink); }
-
-  header { padding: 56px 0 40px; }
-  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; text-decoration: none; color: var(--ink); }
-  .brand img { width: 48px; height: 48px; }
-  .brand span { font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600; }
-  .langs { margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; }
-  .langs a {
-    display: inline-block; padding: 6px 14px; border-radius: 999px; text-decoration: none; font-size: 14px;
-    font-weight: 600; background: var(--accentSoft); color: var(--accentText);
-  }
-  section { padding: 48px 0; border-top: 1px solid var(--line); }
-  .card {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px;
-    box-shadow: var(--shadow); margin: 20px 0 8px;
-  }
-  .card p:first-child { margin-top: 0; }
-  .card p:last-child { margin-bottom: 0; }
-  .tag {
-    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
-    color: var(--accentText); background: var(--accentSoft); border-radius: 8px; padding: 3px 8px; margin-bottom: 12px;
-  }
-  footer { padding: 32px 0 48px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink3); }
-  footer a { margin-right: 12px; }
-
-  @media (max-width: 480px) {
-    .wrap { padding: 0 16px; }
-    header { padding: 32px 0 28px; }
-    section { padding: 36px 0; }
-    h1 { font-size: 32px; }
-  }
-</style>
+<title>SlideScribe – polityka prywatności / Privacy policy</title>
+<meta name="description" content="Polityka prywatności SlideScribe: nagranie dźwięku nigdy nie opuszcza komputera, a AI w chmurze działa tylko po Twojej zgodzie. Privacy policy in English below.">
+<link rel="canonical" href="https://wikingowiec.github.io/Notatki-z-wykladow/prywatnosc.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SlideScribe">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:url" content="https://wikingowiec.github.io/Notatki-z-wykladow/prywatnosc.html">
+<meta property="og:title" content="SlideScribe – polityka prywatności / Privacy policy">
+<meta property="og:description" content="Polityka prywatności SlideScribe: nagranie dźwięku nigdy nie opuszcza komputera, a AI w chmurze działa tylko po Twojej zgodzie. Privacy policy in English below.">
+<meta property="og:image" content="https://wikingowiec.github.io/Notatki-z-wykladow/og/slidescribe-pl.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SlideScribe: notatka z wykładu i napis „Nagrywasz wykład, a notatki robią się same”.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SlideScribe – polityka prywatności / Privacy policy">
+<meta name="twitter:description" content="Polityka prywatności SlideScribe: nagranie dźwięku nigdy nie opuszcza komputera, a AI w chmurze działa tylko po Twojej zgodzie. Privacy policy in English below.">
+<meta name="twitter:image" content="https://wikingowiec.github.io/Notatki-z-wykladow/og/slidescribe-pl.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141816" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(d,n){var c=d.documentElement,s,p=((n.userAgentData&&n.userAgentData.platform)||n.platform||"").toLowerCase(),u=n.userAgent.toLowerCase(),o=/iphone|ipad|android/.test(u)||/mac/.test(p)&&n.maxTouchPoints>1?"phone":/mac/.test(p)||/mac os x/.test(u)?"mac":/win/.test(p)||/windows/.test(u)?"win":"linux";c.classList.add("js");c.dataset.os=o;c.dataset.show=o=="linux"?"win":o;try{s=localStorage.getItem("theme")}catch(e){}if(s=="dark"||s=="light")c.dataset.theme=s;if((n.language||"").slice(0,2).toLowerCase()=="pl"?c.lang=="en":c.lang=="pl"&&n.language)c.classList.add("other-lang")})(document,navigator);</script>
+<style>@font-face{font-family:Fraunces;src:url(fonts/fraunces-600.woff2) format("woff2");font-weight:600;font-display:swap}@font-face{font-family:Inter;src:url(fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:Inter;src:url(fonts/inter-600.woff2) format("woff2");font-weight:600;font-display:swap}@font-face{font-family:FrauncesF;src:local("Georgia");size-adjust:97%;ascent-override:101%;descent-override:26%;line-gap-override:0%}@font-face{font-family:InterF;src:local("Arial");size-adjust:107%;ascent-override:90%;descent-override:22.5%;line-gap-override:0%}:root{--bg:#F4F1EA;--side:#EBE6DB;--surface:#FFFDF8;--surface2:#F5F1E8;--line:#E1DACB;--line2:#CFC6B3;--ink:#1E2320;--ink2:#4F5650;--ink3:#5F645E;--accent:#2F6B55;--accentHover:#255A47;--accentPressed:#1F4C3C;--accentInk:#FFFFFF;--accentSoft:#DCE8E0;--accentText:#24563F;--mark:#F6E1A0;--markLine:#D9B44A;--wazBg:#F7E7DD;--wazBar:#B4553A;--wazText:#93432C;--shadow:0 1px 2px rgba(40,35,20,.06),0 18px 40px -12px rgba(40,35,20,.18);--blend:multiply;color-scheme:light}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141816;--side:#0F1211;--surface:#1B201E;--surface2:#222826;--line:#2D3431;--line2:#3D4641;--ink:#E7EBE7;--ink2:#B0B8B2;--ink3:#959E98;--accent:#6DBE9A;--accentHover:#86CDAD;--accentPressed:#5AA886;--accentInk:#0D1A14;--accentSoft:#203A2F;--accentText:#8DD2B2;--mark:#5A4913;--markLine:#8C7425;--wazBg:#33231C;--wazBar:#E08B6E;--wazText:#EDAA92;--shadow:0 1px 4px rgba(0,0,0,.35);--blend:normal;color-scheme:dark}}:root[data-theme=dark]{--bg:#141816;--side:#0F1211;--surface:#1B201E;--surface2:#222826;--line:#2D3431;--line2:#3D4641;--ink:#E7EBE7;--ink2:#B0B8B2;--ink3:#959E98;--accent:#6DBE9A;--accentHover:#86CDAD;--accentPressed:#5AA886;--accentInk:#0D1A14;--accentSoft:#203A2F;--accentText:#8DD2B2;--mark:#5A4913;--markLine:#8C7425;--wazBg:#33231C;--wazBar:#E08B6E;--wazText:#EDAA92;--shadow:0 1px 4px rgba(0,0,0,.35);--blend:normal;color-scheme:dark}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Inter,InterF,"Segoe UI",system-ui,sans-serif;overflow-wrap:break-word}h1,h2,h3{font-family:Fraunces,FrauncesF,Georgia,serif;font-weight:600;line-height:1.16;letter-spacing:-.01em;margin:0;text-wrap:balance}p{margin:0;text-wrap:pretty}a{color:var(--accentText);text-underline-offset:.18em;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}img,svg{display:block}:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}.wrap{max-width:1288px;margin:0 auto;padding:0 24px}.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accentInk);padding:12px 18px;border-radius:0 0 10px 10px;z-index:9}.skip:focus{top:0}.suggest{display:none;font-size:15px;background:var(--side)}.suggest a{display:block;padding:10px 24px;text-align:center}.other-lang .suggest{display:block}.bar{display:flex;align-items:center;gap:4px;min-height:72px}.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-height:44px;color:var(--ink);text-decoration:none;font:600 21px/1 Fraunces,FrauncesF,Georgia,serif}.bar nav{display:none}.bar nav a,.lang{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;color:var(--ink2);text-decoration:none;font-size:15px}.bar nav a:hover,.lang:hover{color:var(--ink);text-decoration:underline}.lang .l{display:none}.theme{display:none;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink2);cursor:pointer}.js .theme{display:grid}.theme:hover{color:var(--ink)}.get{display:inline-flex;align-items:center;min-height:44px;margin-left:6px;padding:0 16px;border:1.5px solid var(--accent);border-radius:11px;color:var(--accentText);font-weight:600;font-size:15px;text-decoration:none}.get:hover{background:var(--accentSoft)}.hero{overflow:hidden;overflow:clip;padding-bottom:44px}.pitch{padding:20px 24px 0}h1 .k{display:block;font:600 14.5px/1.4 Inter,InterF,sans-serif;letter-spacing:0;color:var(--accentText);margin-bottom:12px}h1 .h{display:block;font-size:clamp(33px,9.4vw,52px);line-height:1.1;letter-spacing:-.018em}mark{color:inherit;background:linear-gradient(var(--mark),var(--mark)) 0 88%/100% 42% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .06em;margin:0 -.06em}.lead{margin-top:16px;color:var(--ink2);max-width:36em}.dl{margin-top:22px;font-size:15px;color:var(--ink2)}.dl p{margin-top:10px;max-width:34em}[data-for]{display:none}html:not(.js) [data-for=win],[data-show=win] [data-for=win],[data-show=mac] [data-for=mac],[data-show=phone] [data-for=phone]{display:block}.btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;padding:8px 26px;border:0;border-radius:13px;background:var(--accent);color:var(--accentInk);font:600 18px/1.25 Inter,InterF,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s ease-out}.btn:hover{background:var(--accentHover)}.btn:active{background:var(--accentPressed)}.btn[aria-disabled]{background:var(--surface2);color:var(--ink2);border:1px dashed var(--line2);cursor:default}.dl a:not(.btn){display:inline-block;padding:3px 0}.dl.m{margin-top:0}.pitch+.dl{padding:0 24px}.nw{white-space:nowrap}.others a{margin-right:14px}.linux{display:none}[data-os=linux] .linux{display:block}[data-show=mac] .o-mac,[data-show=win] .o-win,[data-show=phone] .others,html:not(.js) .o-win{display:none!important}.stage{margin-top:36px;position:relative}.said{padding:0 24px;font-size:15px;line-height:1.5;color:var(--ink2)}.said span{display:block;font-size:14px;color:var(--ink3)}.wave{width:100%;height:52px;margin:10px 0 14px}.wave path{fill:none;stroke-width:3;stroke-linecap:round}.win{display:block;padding:7px;border:1px solid var(--line2);border-radius:16px;background:var(--side);box-shadow:var(--shadow)}.win img{width:100%;height:auto;border-radius:9px}.stage .win{position:relative;margin:0 16px}.tail{display:none}@media (min-width:480px){.btn{display:inline-flex;width:auto}}@media (max-width:399px){.wrap,.said,.pitch+.dl{padding-left:20px;padding-right:20px}.pitch{padding:20px 20px 0}.bar{gap:0}.lang{padding:0 9px}.get{padding:0 13px}}@media (max-width:339px){.js .theme{display:none}}@media (min-width:700px){.pitch,.said,.pitch+.dl{padding-left:40px;padding-right:40px}.wrap{padding:0 40px}.stage .win{margin:0 40px}.lang .l{display:inline}.lang .s{display:none}h1 .k{font-size:16px}.lead{font-size:18px}}@media (min-width:1000px){.bar nav{display:flex}}@media (min-width:1180px){.hero{--pad:max(40px,calc((100vw - 1208px)/2));--x:max(47vw,calc(var(--pad) + 600px));--w:clamp(950px,58vw,1500px);--top:84px;--y:calc(var(--top) + 8px + (var(--w) - 16px)*.4623);display:grid;grid-template:var(--y) 1fr/var(--x) 1fr;padding-bottom:56px}.pitch{padding:26px 44px 0 var(--pad)}h1 .h{font-size:clamp(45px,3.6vw,56px)}.lead{margin-top:18px}.pitch+.dl{padding:122px 44px 0 var(--pad)}.stage{grid-area:1/2/3/3;margin-top:var(--top);width:var(--w)}.stage .win{margin:0}.said,.wave{position:absolute;right:100%;margin:0}.said{top:calc(var(--y) - var(--top) + 34px);width:calc(var(--x) - var(--pad));padding:0 44px 0 0}.wave{top:calc(var(--y) - var(--top));width:var(--x);transform:translateY(-50%)}.tail{display:block;position:absolute;left:0;top:calc(var(--y) - var(--top) - 1px);width:18.4%;height:calc(var(--w)*.0147);transform:translateY(-50%);background:var(--mark);mix-blend-mode:var(--blend);transform-origin:0 50%}}@media (prefers-reduced-motion:no-preference){@keyframes ink{from{background-size:0 42%}}@keyframes run{from{clip-path:inset(0 100% 0 0)}}@keyframes pull{from{transform:translateY(-50%) scaleX(0)}}mark{animation:ink .45s .25s ease-out backwards}.wave{animation:run .9s ease-out backwards}.tail{animation:pull .25s .85s ease-out backwards}}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}</style>
+<link rel="stylesheet" href="assets/site.css?v=2b42a492">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://www.wystrychowski.pl/#wiktor","name":"Wiktor Wystrychowski","url":"https://www.wystrychowski.pl/","sameAs":["https://github.com/wikingowiec","https://www.linkedin.com/in/wystrychowski/"]},{"@type":"WebSite","@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#website","url":"https://wikingowiec.github.io/Notatki-z-wykladow/","name":"SlideScribe","alternateName":["Wykłady","SlideScribe – notatki z wykładów"],"inLanguage":["pl","en"],"publisher":{"@id":"https://www.wystrychowski.pl/#wiktor"}},{"@type":"WebPage","@id":"https://wikingowiec.github.io/Notatki-z-wykladow/prywatnosc.html#webpage","url":"https://wikingowiec.github.io/Notatki-z-wykladow/prywatnosc.html","name":"SlideScribe – polityka prywatności / Privacy policy","description":"Polityka prywatności SlideScribe: nagranie dźwięku nigdy nie opuszcza komputera, a AI w chmurze działa tylko po Twojej zgodzie. Privacy policy in English below.","inLanguage":["pl","en"],"isPartOf":{"@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#website"},"about":{"@id":"https://wikingowiec.github.io/Notatki-z-wykladow/#app"},"dateModified":"2026-12-24"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"SlideScribe","item":"https://wikingowiec.github.io/Notatki-z-wykladow/"},{"@type":"ListItem","position":2,"name":"Polityka prywatności","item":"https://wikingowiec.github.io/Notatki-z-wykladow/prywatnosc.html"}]}]}</script>
 </head>
 <body>
+<a class="skip" href="#tresc">Przejdź do treści</a>
 
-<header>
-  <div class="wrap">
-    <a class="brand" href="./"><img src="logo.png" alt=""><span>SlideScribe</span></a>
-    <h1>Polityka prywatności · <mark>Privacy policy</mark></h1>
-    <p class="lead">SlideScribe (w wersji z GitHuba: „Wykłady”) nagrywa i rozpoznaje mowę zawsze na Twoim komputerze.
-      Notatki pisze AI na Twoim komputerze albo – tylko po Twojej wyraźnej zgodzie – AI w chmurze firmy, którą wybierzesz.</p>
+<header class="wrap bar">
+  <a class="brand" href="./"><img src="logo-64.png" alt="" width="32" height="32">SlideScribe</a>
+  <nav aria-label="Główna"><a href="./#funkcje">Funkcje</a><a href="./#ai">AI</a><a href="./#prywatnosc">Prywatność</a><a href="./#wymagania">Wymagania</a><a href="./#faq">FAQ</a></nav>
+  <a class="lang" href="en/" lang="en" hreflang="en"><span class="l">English</span><span class="s">EN</span></a>
+  <button class="theme" type="button" data-theme-btn data-dark="Włącz tryb ciemny" data-light="Włącz tryb jasny" aria-label="Włącz tryb ciemny"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button>
+  <a class="get" href="./#pobierz">Pobierz</a>
+</header>
+<main id="tresc" tabindex="-1">
+<div class="wrap doc"><nav aria-label="Okruszki"><ol class="crumbs"><li><a href="./">SlideScribe</a></li><li aria-current="page">Polityka prywatności</li></ol></nav><div class="prose"><h1>Polityka prywatności&nbsp;· <mark>Privacy policy</mark></h1>
+    <p class="lead">SlideScribe (w wersji z GitHuba: „Wykłady”) nagrywa i rozpoznaje mowę zawsze na Twoim komputerze.
+      Notatki pisze AI na Twoim komputerze albo – tylko po Twojej wyraźnej zgodzie – AI w chmurze firmy, którą wybierzesz.</p>
     <p class="muted">Obowiązuje od 24 grudnia 2026 (wersja 2.4) · Effective December 24, 2026 (version 2.4)</p>
     <nav class="langs" aria-label="Język / Language">
       <a href="#pl" lang="pl">Polski</a>
       <a href="#en" lang="en">English</a>
     </nav>
-  </div>
-</header>
 
 <section id="pl" lang="pl">
-  <div class="wrap">
     <span class="tag">Polski</span>
     <h2>Polityka prywatności SlideScribe</h2>
 
     <div class="card">
-      <p><b>W skrócie:</b> autor aplikacji nie ma żadnego serwera i nie zbiera, nie otrzymuje ani nie przechowuje
+      <p><b>W skrócie:</b> autor aplikacji nie ma żadnego serwera i nie zbiera, nie otrzymuje ani nie przechowuje
         Twoich danych. Aplikacja nie ma własnych kont, analityki, reklam ani telemetrii.</p>
-      <p><b>AI na tym komputerze</b> (ustawienie domyślne, także Ollama): wszystko, co nagrasz i co z tego powstanie,
+      <p><b>AI na tym komputerze</b> (ustawienie domyślne, także Ollama): wszystko, co nagrasz i co z tego powstanie,
         zostaje na Twoim komputerze.</p>
-      <p><b>AI w chmurze</b> (tylko gdy sam je włączysz i potwierdzisz zgodę): tekst transkrypcji, notatek i pytań
-        oraz – jeśli na to pozwolisz – obrazy slajdów trafiają do wybranej przez Ciebie firmy. Nagranie dźwięku nie
+      <p><b>AI w chmurze</b> (tylko gdy sam je włączysz i potwierdzisz zgodę): tekst transkrypcji, notatek i pytań
+        oraz – jeśli na to pozwolisz – obrazy slajdów trafiają do wybranej przez Ciebie firmy. Nagranie dźwięku nie
         jest wysyłane nigdy.</p>
     </div>
 
     <h3>Kto odpowiada za aplikację</h3>
-    <p>SlideScribe tworzy Wiktor Wystrychowski (wydawca w Microsoft Store: Wikingowiec). Kontakt:
+    <p>SlideScribe tworzy Wiktor Wystrychowski (wydawca w Microsoft Store: Wikingowiec). Kontakt:
       <a href="mailto:wiktor.wystrychowski@gmail.com">wiktor.wystrychowski@gmail.com</a>.</p>
 
-    <h3>Dwa sposoby działania AI – wybierasz Ty</h3>
-    <p>Przy pierwszym uruchomieniu (i później w Ustawieniach → AI) wybierasz, kto pisze notatki, fiszki, egzaminy
-      i odpowiedzi na pytania:</p>
+    <h3>Dwa sposoby działania AI – wybierasz Ty</h3>
+    <p>Przy pierwszym uruchomieniu (i później w Ustawieniach → AI) wybierasz, kto pisze notatki, fiszki, egzaminy
+      i odpowiedzi na pytania:</p>
     <ul>
-      <li><b>Na tym komputerze.</b> Aplikacja pobiera silnik AI (llama.cpp) i modele językowe do własnego folderu
-        i uruchamia je u Ciebie. Silnik działa jako proces aplikacji i przyjmuje połączenia tylko z tego samego
+      <li><b>Na tym komputerze.</b> Aplikacja pobiera silnik AI (llama.cpp) i modele językowe do własnego folderu
+        i uruchamia je u Ciebie. Silnik działa jako proces aplikacji i przyjmuje połączenia tylko z tego samego
         komputera (adres 127.0.0.1). Tak samo lokalnie działa opcja „Ollama” dla osób, które używały jej
-        w poprzednich wersjach. W tym trybie treść wykładów nie opuszcza komputera.</li>
-      <li><b>W chmurze.</b> Notatki pisze AI firmy zewnętrznej, do której logujesz się swoim kontem albo podajesz
-        własny klucz API. Zanim cokolwiek zostanie wysłane, aplikacja pokazuje okno „Włączyć AI w chmurze?”
-        z informacją, co i do kogo trafi. Bez kliknięcia „Rozumiem, włącz” nic nie jest wysyłane.</li>
+        w poprzednich wersjach. W tym trybie treść wykładów nie opuszcza komputera.</li>
+      <li><b>W chmurze.</b> Notatki pisze AI firmy zewnętrznej, do której logujesz się swoim kontem albo podajesz
+        własny klucz API. Zanim cokolwiek zostanie wysłane, aplikacja pokazuje okno „Włączyć AI w chmurze?”
+        z informacją, co i do kogo trafi. Bez kliknięcia „Rozumiem, włącz” nic nie jest wysyłane.</li>
     </ul>
-    <p><b>Niezależnie od wyboru:</b> nagrywanie, rozpoznawanie mowy (faster-whisper) i odczytywanie tekstu ze slajdów
+    <p><b>Niezależnie od wyboru:</b> nagrywanie, rozpoznawanie mowy (faster-whisper) i odczytywanie tekstu ze slajdów
       odbywają się zawsze na Twoim komputerze.</p>
 
     <h3>Jakie dane przetwarza aplikacja na Twoim komputerze</h3>
     <ul>
-      <li><b>Dźwięk</b> z aplikacji, którą wybierzesz (np. przeglądarki z wykładem), i – jeśli go włączysz –
-        z mikrofonu. Nagrywanie zaczyna się tylko wtedy, gdy klikniesz „Nagrywaj”.</li>
+      <li><b>Dźwięk</b> z aplikacji, którą wybierzesz (np. przeglądarki z wykładem), i – jeśli go włączysz –
+        z mikrofonu. Nagrywanie zaczyna się tylko wtedy, gdy klikniesz „Nagrywaj”.</li>
       <li><b>Zrzuty ekranu</b> wybranego monitora, okna lub jego fragmentu, żeby zapisać slajdy.</li>
       <li><b>Pliki</b>, które sam dodasz (nagrania, filmy, zdjęcia tablicy, slajdy).</li>
-      <li><b>To, co z nich powstaje:</b> transkrypcja, notatki, ściąga, fiszki, egzamin próbny, statystyki nauki.</li>
-      <li><b>Ustawienia i dzienniki zdarzeń (logi)</b> – służą tylko do działania aplikacji i diagnozy na Twoim
-        komputerze. Do logów nie trafiają klucze, dane logowania ani treść zapytań do AI w chmurze.</li>
+      <li><b>To, co z nich powstaje:</b> transkrypcja, notatki, ściąga, fiszki, egzamin próbny, statystyki nauki.</li>
+      <li><b>Ustawienia i dzienniki zdarzeń (logi)</b> – służą tylko do działania aplikacji i diagnozy na Twoim
+        komputerze. Do logów nie trafiają klucze, dane logowania ani treść zapytań do AI w chmurze.</li>
     </ul>
-    <p>Wykłady zapisują się w folderze biblioteki (domyślnie Dokumenty\Wykłady), ustawienia i logi w folderze
+    <p>Wykłady zapisują się w folderze biblioteki (domyślnie Dokumenty\Wykłady), ustawienia i logi w folderze
       danych aplikacji.</p>
 
-    <h3>AI w chmurze: co jest wysyłane</h3>
-    <p>Tylko wtedy, gdy wybierzesz „W chmurze” i potwierdzisz zgodę, aplikacja wysyła do wybranej firmy:</p>
+    <h3>AI w chmurze: co jest wysyłane</h3>
+    <p>Tylko wtedy, gdy wybierzesz „W chmurze” i potwierdzisz zgodę, aplikacja wysyła do wybranej firmy:</p>
     <ul>
       <li><b>tekst:</b> fragmenty transkrypcji, tekst odczytany ze slajdów, notatki, Twoje pytania oraz treść
-        testów, które wkleisz do rozwiązania – razem z poleceniem dla AI (np. „zrób z tego notatki”),</li>
-      <li><b>obrazy slajdów</b> (zrzuty ekranu i zdjęcia slajdów) – tylko gdy włączona jest opcja „Wysyłaj obrazy
-        slajdów”. Możesz ją wyłączyć w Ustawieniach → AI; wtedy wysyłany jest sam tekst.</li>
+        testów, które wkleisz do rozwiązania – razem z poleceniem dla AI (np. „zrób z tego notatki”),</li>
+      <li><b>obrazy slajdów</b> (zrzuty ekranu i zdjęcia slajdów) – tylko gdy włączona jest opcja „Wysyłaj obrazy
+        slajdów”. Możesz ją wyłączyć w Ustawieniach → AI; wtedy wysyłany jest sam tekst.</li>
     </ul>
-    <p><b>Nigdy nie jest wysyłane:</b> nagranie dźwięku, pliki audio i wideo, które dodasz, oraz Twoja biblioteka
+    <p><b>Nigdy nie jest wysyłane:</b> nagranie dźwięku, pliki audio i wideo, które dodasz, oraz Twoja biblioteka
       jako całość. Mowę zamienia na tekst Twój komputer.</p>
-    <p><b>Praca w tle.</b> W trybie chmury aplikacja wysyła dane także wtedy, gdy nic nie klikasz: przy notatkach
-      na żywo podczas nagrywania i przy automatycznych notatkach po nagraniu. Automatyczne notatki i notatki na żywo
-      możesz wyłączyć w Ustawieniach.</p>
-    <p><b>Gdy nie ma internetu,</b> nagrywanie i transkrypcja działają dalej, a notatki czekają („Czeka na AI”) –
+    <p><b>Praca w tle.</b> W trybie chmury aplikacja wysyła dane także wtedy, gdy nic nie klikasz: przy notatkach
+      na żywo podczas nagrywania i przy automatycznych notatkach po nagraniu. Automatyczne notatki i notatki na żywo
+      możesz wyłączyć w Ustawieniach.</p>
+    <p><b>Gdy nie ma internetu,</b> nagrywanie i transkrypcja działają dalej, a notatki czekają („Czeka na AI”) –
       dokończysz je przyciskiem „Spróbuj ponownie”, gdy połączenie wróci. Aplikacja niczego nie wysyła wtedy inną drogą.</p>
 
-    <h3>AI w chmurze: do kogo trafiają dane</h3>
-    <p>Dane trafiają bezpośrednio z Twojego komputera do firmy, którą wybierzesz – bez żadnego pośrednika po stronie
+    <h3>AI w chmurze: do kogo trafiają dane</h3>
+    <p>Dane trafiają bezpośrednio z Twojego komputera do firmy, którą wybierzesz – bez żadnego pośrednika po stronie
       autora aplikacji:</p>
     <ul>
-      <li><b>ChatGPT</b> (logowanie kontem ChatGPT) i <b>OpenAI</b> (klucz API) – OpenAI,</li>
-      <li><b>OpenRouter</b> (logowanie kontem OpenRouter) – OpenRouter oraz firma, której model tam wybierzesz
-        (np. OpenAI, Anthropic, Google),</li>
-      <li><b>Claude</b> (klucz API) – Anthropic,</li>
-      <li><b>Google Gemini</b> (klucz API z Google AI Studio) – Google. <b>W darmowej wersji Gemini Google może
-        używać wysłanych treści do ulepszania swoich usług</b> – aplikacja przypomina o tym przy wyborze tego
+      <li><b>ChatGPT</b> (logowanie kontem ChatGPT) i <b>OpenAI</b> (klucz API) – OpenAI,</li>
+      <li><b>OpenRouter</b> (logowanie kontem OpenRouter) – OpenRouter oraz firma, której model tam wybierzesz
+        (np. OpenAI, Anthropic, Google),</li>
+      <li><b>Claude</b> (klucz API) – Anthropic,</li>
+      <li><b>Google Gemini</b> (klucz API z Google AI Studio) – Google. <b>W darmowej wersji Gemini Google może
+        używać wysłanych treści do ulepszania swoich usług</b> – aplikacja przypomina o tym przy wyborze tego
         dostawcy,</li>
-      <li><b>Własny adres</b> – serwer, którego adres sam wpiszesz (np. w sieci uczelni).</li>
+      <li><b>Własny adres</b> – serwer, którego adres sam wpiszesz (np. w sieci uczelni).</li>
     </ul>
-    <p>To, jak długo i w jakim celu te firmy przechowują i przetwarzają otrzymane treści, określają ich własne
-      regulaminy i polityki prywatności oraz ustawienia Twojego konta u nich. Autor aplikacji nie ma na to wpływu
-      i nie ma dostępu do tych danych. Przeczytaj zasady wybranej firmy, zanim włączysz AI w chmurze – szczególnie
+    <p>To, jak długo i w jakim celu te firmy przechowują i przetwarzają otrzymane treści, określają ich własne
+      regulaminy i polityki prywatności oraz ustawienia Twojego konta u nich. Autor aplikacji nie ma na to wpływu
+      i nie ma dostępu do tych danych. Przeczytaj zasady wybranej firmy, zanim włączysz AI w chmurze – szczególnie
       jeśli nagrywasz zajęcia, na których padają dane innych osób.</p>
-    <p>SlideScribe jest niezależną aplikacją. Nie jest powiązana z OpenAI, OpenRouter, Anthropic ani Google i nie
+    <p>SlideScribe jest niezależną aplikacją. Nie jest powiązana z OpenAI, OpenRouter, Anthropic ani Google i nie
       jest przez te firmy wspierana ani polecana.</p>
 
-    <h3>Logowanie, klucze i gdzie są przechowywane</h3>
+    <h3>Logowanie, klucze i gdzie są przechowywane</h3>
     <ul>
-      <li><b>Logowanie</b> kontem ChatGPT albo OpenRouter odbywa się w Twojej przeglądarce, na stronie tej firmy.
+      <li><b>Logowanie</b> kontem ChatGPT albo OpenRouter odbywa się w Twojej przeglądarce, na stronie tej firmy.
         Aplikacja nie widzi Twojego hasła. Po zalogowaniu przeglądarka wraca do aplikacji przez adres lokalny
-        (127.0.0.1) na Twoim komputerze i przekazuje jej jednorazowy kod, który aplikacja wymienia na dane dostępu.</li>
-      <li><b>Dane dostępu i klucze API</b> są zapisywane wyłącznie w systemowym magazynie haseł: w Menedżerze
-        poświadczeń Windows albo w Pęku kluczy macOS. Nie trafiają do pliku ustawień, do logów ani do autora
+        (127.0.0.1) na Twoim komputerze i przekazuje jej jednorazowy kod, który aplikacja wymienia na dane dostępu.</li>
+      <li><b>Dane dostępu i klucze API</b> są zapisywane wyłącznie w systemowym magazynie haseł: w Menedżerze
+        poświadczeń Windows albo w Pęku kluczy macOS. Nie trafiają do pliku ustawień, do logów ani do autora
         aplikacji.</li>
-      <li>Przy logowaniu kontem ChatGPT aplikacja otrzymuje od OpenAI nazwę i adres e-mail konta, żeby pokazać
-        w Ustawieniach, kto jest zalogowany. Zostają one na Twoim komputerze.</li>
-      <li>Dostawca widzi nazwę aplikacji („SlideScribe”) oraz – jak przy każdym połączeniu – dane techniczne, np. adres IP.</li>
+      <li>Przy logowaniu kontem ChatGPT aplikacja otrzymuje od OpenAI nazwę i adres e-mail konta, żeby pokazać
+        w Ustawieniach, kto jest zalogowany. Zostają one na Twoim komputerze.</li>
+      <li>Dostawca widzi nazwę aplikacji („SlideScribe”) oraz – jak przy każdym połączeniu – dane techniczne, np. adres IP.</li>
     </ul>
 
-    <h3>Co aplikacja pobiera z internetu</h3>
-    <p>Przy pierwszym uruchomieniu (i gdy wybierzesz nowy model) aplikacja <b>pobiera</b>:</p>
+    <h3>Co aplikacja pobiera z internetu</h3>
+    <p>Przy pierwszym uruchomieniu (i gdy wybierzesz nowy model) aplikacja <b>pobiera</b>:</p>
     <ul>
-      <li>Pythona i biblioteki programu (python.org, pypi.org, github.com),</li>
+      <li>Pythona i biblioteki programu (python.org, pypi.org, github.com),</li>
       <li>model rozpoznawania mowy (huggingface.co),</li>
-      <li>w trybie „Na tym komputerze”: silnik AI llama.cpp (github.com) i modele językowe Bielik i Qwen
+      <li>w trybie „Na tym komputerze”: silnik AI llama.cpp (github.com) i modele językowe Bielik i Qwen
         (huggingface.co),</li>
-      <li>w trybie „Ollama”: modele z rejestru Ollamy – za pośrednictwem programu Ollama.</li>
+      <li>w trybie „Ollama”: modele z rejestru Ollamy – za pośrednictwem programu Ollama.</li>
     </ul>
-    <p>Przy pobieraniu te serwery widzą zwykłe dane techniczne połączenia (np. adres IP), jak przy każdym
-      pobieraniu pliku – obowiązują wtedy ich własne zasady prywatności. Aplikacja nie wysyła do nich Twoich
-      nagrań, notatek ani innych danych. Wersja z GitHuba sprawdza też dostępność nowych wersji na GitHubie;
-      wersję z Microsoft Store aktualizuje Microsoft Store. Po instalacji tryb „Na tym komputerze” działa bez
+    <p>Przy pobieraniu te serwery widzą zwykłe dane techniczne połączenia (np. adres IP), jak przy każdym
+      pobieraniu pliku – obowiązują wtedy ich własne zasady prywatności. Aplikacja nie wysyła do nich Twoich
+      nagrań, notatek ani innych danych. Wersja z GitHuba sprawdza też dostępność nowych wersji na GitHubie;
+      wersję z Microsoft Store aktualizuje Microsoft Store. Po instalacji tryb „Na tym komputerze” działa bez
       internetu.</p>
 
     <h3>Funkcje, które sam włączasz</h3>
     <ul>
-      <li><b>AI w chmurze</b> – opisane wyżej.</li>
-      <li><b>Notatki na telefon:</b> jeśli wskażesz folder synchronizowany z chmurą (np. Dysk Google, OneDrive,
-        iCloud), aplikacja zapisze w nim pliki PDF z notatkami, a wysyła je dalej program tej usługi – na jej zasadach.
+      <li><b>AI w chmurze</b> – opisane wyżej.</li>
+      <li><b>Notatki na telefon:</b> jeśli wskażesz folder synchronizowany z chmurą (np. Dysk Google, OneDrive,
+        iCloud), aplikacja zapisze w nim pliki PDF z notatkami, a wysyła je dalej program tej usługi – na jej zasadach.
         Funkcja jest domyślnie wyłączona.</li>
-      <li><b>Eksport i udostępnianie</b> (PDF, HTML, Anki) – pliki zapisują się tam, gdzie wskażesz.</li>
+      <li><b>Eksport i udostępnianie</b> (PDF, HTML, Anki) – pliki zapisują się tam, gdzie wskażesz.</li>
     </ul>
 
     <h3>Uprawnienia</h3>
-    <p>Mikrofon jest używany tylko podczas nagrywania z włączonym mikrofonem. Przechwytywanie dźwięku aplikacji
-      i zrzuty ekranu działają tylko w trakcie nagrywania, które sam uruchamiasz. Dostęp do mikrofonu możesz w
-      każdej chwili odebrać w ustawieniach prywatności systemu (Windows: Prywatność → Mikrofon; macOS: Prywatność
-      i ochrona).</p>
+    <p>Mikrofon jest używany tylko podczas nagrywania z włączonym mikrofonem. Przechwytywanie dźwięku aplikacji
+      i zrzuty ekranu działają tylko w trakcie nagrywania, które sam uruchamiasz. Dostęp do mikrofonu możesz w
+      każdej chwili odebrać w ustawieniach prywatności systemu (Windows: Prywatność → Mikrofon; macOS: Prywatność
+      i ochrona).</p>
 
     <h3>Udostępnianie danych, konta, reklamy</h3>
     <p>Aplikacja nie ma własnych kont użytkowników, nie wyświetla reklam, nie używa narzędzi analitycznych ani
-      plików cookie. Autor nikomu nie przekazuje danych – bo żadne dane do autora nie trafiają. Jedyny przypadek,
-      w którym treść Twoich wykładów opuszcza komputer z udziałem aplikacji, to włączone przez Ciebie AI w chmurze.</p>
+      plików cookie. Autor nikomu nie przekazuje danych – bo żadne dane do autora nie trafiają. Jedyny przypadek,
+      w którym treść Twoich wykładów opuszcza komputer z udziałem aplikacji, to włączone przez Ciebie AI w chmurze.</p>
 
-    <h3>Jak cofnąć zgodę, wylogować się i usunąć dane</h3>
+    <h3>Jak cofnąć zgodę, wylogować się i usunąć dane</h3>
     <ul>
       <li><b>Cofnięcie zgody na chmurę:</b> Ustawienia → AI → „Na tym komputerze”. Od tej chwili aplikacja niczego
         nie wysyła do dostawcy AI. Zmiana dostawcy wymaga nowej zgody.</li>
       <li><b>Wylogowanie:</b> Ustawienia → AI → „Wyloguj” (przy kluczu API: „Usuń”). Aplikacja usuwa dane dostępu
-        z magazynu haseł; przy koncie ChatGPT prosi też OpenAI o unieważnienie sesji. Nazwa i adres e-mail konta też są
-        wtedy usuwane. W magazynie haseł zostają tylko identyfikatory techniczne: aplikacji (nadany przez OpenAI, razem
-        z identyfikatorem konta, którego dotyczy) i tej instalacji – dzięki nim następne logowanie nie rejestruje
-        aplikacji od nowa. Usuwa je „Odinstaluj” w Ustawieniach. Dostęp aplikacji możesz
-        dodatkowo odwołać w ustawieniach swojego konta u dostawcy (dla OpenRouter – usuwając klucz na stronie
+        z magazynu haseł; przy koncie ChatGPT prosi też OpenAI o unieważnienie sesji. Nazwa i adres e-mail konta też są
+        wtedy usuwane. W magazynie haseł zostają tylko identyfikatory techniczne: aplikacji (nadany przez OpenAI, razem
+        z identyfikatorem konta, którego dotyczy) i tej instalacji – dzięki nim następne logowanie nie rejestruje
+        aplikacji od nowa. Usuwa je „Odinstaluj” w Ustawieniach. Dostęp aplikacji możesz
+        dodatkowo odwołać w ustawieniach swojego konta u dostawcy (dla OpenRouter – usuwając klucz na stronie
         OpenRouter).</li>
-      <li><b>Dane już wysłane do dostawcy</b> są u niego – ich usunięcia możesz żądać tylko od tej firmy, na jej zasadach.</li>
-      <li><b>Dane na komputerze:</b> wykład usuniesz w aplikacji albo kasując jego folder. „Odinstaluj”
-        w Ustawieniach usuwa to, co aplikacja pobrała (biblioteki, modele mowy, silnik i modele AI), oraz zapisane
-        logowania i klucze. Notatki i nagrania zostają, chyba że sam zaznaczysz ich usunięcie.</li>
+      <li><b>Dane już wysłane do dostawcy</b> są u niego – ich usunięcia możesz żądać tylko od tej firmy, na jej zasadach.</li>
+      <li><b>Dane na komputerze:</b> wykład usuniesz w aplikacji albo kasując jego folder. „Odinstaluj”
+        w Ustawieniach usuwa to, co aplikacja pobrała (biblioteki, modele mowy, silnik i modele AI), oraz zapisane
+        logowania i klucze. Notatki i nagrania zostają, chyba że sam zaznaczysz ich usunięcie.</li>
     </ul>
 
     <h3>Przechowywanie</h3>
-    <p>Dane leżą na Twoim komputerze tak długo, jak chcesz. Po odinstalowaniu SlideScribe z Microsoft Store (bez
-      użycia „Odinstaluj” w aplikacji) znikają biblioteki programu, ustawienia oraz silnik i modele AI; zostają
-      wykłady w folderze biblioteki, pobrane modele mowy (%USERPROFILE%\.cache\huggingface), modele Ollamy
-      (%USERPROFILE%\.ollama), jeśli jej używasz, oraz wpisy „Wyklady” w Menedżerze poświadczeń Windows, jeśli
-      nie wylogowałeś się wcześniej – możesz je usunąć ręcznie.</p>
+    <p>Dane leżą na Twoim komputerze tak długo, jak chcesz. Po odinstalowaniu SlideScribe z Microsoft Store (bez
+      użycia „Odinstaluj” w aplikacji) znikają biblioteki programu, ustawienia oraz silnik i modele AI; zostają
+      wykłady w folderze biblioteki, pobrane modele mowy (%USERPROFILE%\.cache\huggingface), modele Ollamy
+      (%USERPROFILE%\.ollama), jeśli jej używasz, oraz wpisy „Wyklady” w Menedżerze poświadczeń Windows, jeśli
+      nie wylogowałeś się wcześniej – możesz je usunąć ręcznie.</p>
 
     <h3>Dzieci</h3>
-    <p>Autor aplikacji nie zbiera danych, więc nie zbiera ich także od dzieci. Z AI w chmurze można korzystać tylko
-      na zasadach dostawcy, w tym dotyczących wieku.</p>
+    <p>Autor aplikacji nie zbiera danych, więc nie zbiera ich także od dzieci. Z AI w chmurze można korzystać tylko
+      na zasadach dostawcy, w tym dotyczących wieku.</p>
 
     <h3>Zmiany</h3>
-    <p>Jeśli ta polityka się zmieni, nowa wersja pojawi się na tej stronie z nową datą obowiązywania.</p>
-    <p class="muted">24 grudnia 2026 (wersja 2.4): dodano opis AI wbudowanego w aplikację i opcjonalnego AI
-      w chmurze. Poprzednia wersja obowiązywała od 11 października 2026.</p>
-  </div>
-</section>
+    <p>Jeśli ta polityka się zmieni, nowa wersja pojawi się na tej stronie z nową datą obowiązywania.</p>
+    <p class="muted">24 grudnia 2026 (wersja 2.4): dodano opis AI wbudowanego w aplikację i opcjonalnego AI
+      w chmurze. Poprzednia wersja obowiązywała od 11 października 2026.</p>
+  </section>
 
 <section id="en" lang="en">
-  <div class="wrap">
     <span class="tag">English</span>
     <h2>SlideScribe privacy policy</h2>
 
@@ -272,36 +227,36 @@
         data. The app has no accounts of its own, no analytics, ads or telemetry.</p>
       <p><b>AI on this computer</b> (the default, including Ollama): everything you record, and everything created
         from it, stays on your computer.</p>
-      <p><b>Cloud AI</b> (only if you turn it on and confirm): the text of transcripts, notes and questions and –
-        if you allow it – slide images are sent to the company you choose. The audio recording is never sent.</p>
+      <p><b>Cloud AI</b> (only if you turn it on and confirm): the text of transcripts, notes and questions and –
+        if you allow it – slide images are sent to the company you choose. The audio recording is never sent.</p>
     </div>
 
     <h3>Who is responsible</h3>
-    <p>SlideScribe is made by Wiktor Wystrychowski (Microsoft Store publisher: Wikingowiec). Contact:
+    <p>SlideScribe is made by Wiktor Wystrychowski (Microsoft Store publisher: Wikingowiec). Contact:
       <a href="mailto:wiktor.wystrychowski@gmail.com">wiktor.wystrychowski@gmail.com</a>.</p>
 
-    <h3>Two ways AI can work – you choose</h3>
+    <h3>Two ways AI can work – you choose</h3>
     <p>On first launch (and later in Settings → AI) you choose who writes the notes, flashcards, exams and answers:</p>
     <ul>
       <li><b>On this computer.</b> The app downloads an AI engine (llama.cpp) and language models into its own
-        folder and runs them on your machine. The engine runs as a process of the app and accepts connections only
+        folder and runs them on your machine. The engine runs as a process of the app and accepts connections only
         from the same computer (address 127.0.0.1). The “Ollama” option, kept for people who used it in earlier
         versions, is local in the same way. In this mode the content of your lectures does not leave the computer.</li>
       <li><b>In the cloud.</b> Notes are written by an outside company's AI; you sign in with your own account or
-        enter your own API key. Before anything is sent, the app shows a “Turn on cloud AI?” window explaining what
-        is sent and to whom. Nothing is sent unless you click “I understand, turn on”.</li>
+        enter your own API key. Before anything is sent, the app shows a “Turn on cloud AI?” window explaining what
+        is sent and to whom. Nothing is sent unless you click “I understand, turn on”.</li>
     </ul>
     <p><b>Whatever you choose:</b> recording, speech recognition (faster-whisper) and reading text from slides
       always happen on your computer.</p>
 
     <h3>What the app processes on your computer</h3>
     <ul>
-      <li><b>Audio</b> from the app you choose (e.g. the browser playing a lecture) and – if you turn it on – from
+      <li><b>Audio</b> from the app you choose (e.g. the browser playing a lecture) and – if you turn it on – from
         your microphone. Recording starts only when you click “Record”.</li>
       <li><b>Screenshots</b> of the selected monitor, window or area, to capture slides.</li>
       <li><b>Files</b> you add yourself (recordings, videos, whiteboard photos, slides).</li>
       <li><b>What is created from them:</b> transcript, notes, cheat sheet, flashcards, practice exam, study statistics.</li>
-      <li><b>Settings and log files</b> – used only to run the app and troubleshoot it on your computer. Keys,
+      <li><b>Settings and log files</b> – used only to run the app and troubleshoot it on your computer. Keys,
         sign-in data and the content of cloud AI requests are not written to the logs.</li>
     </ul>
     <p>Lectures are saved in the library folder (by default Documents\Wykłady); settings and logs are kept in the
@@ -311,129 +266,128 @@
     <p>Only if you choose “In the cloud” and confirm, the app sends to the company you chose:</p>
     <ul>
       <li><b>text:</b> parts of the transcript, text read from slides, notes, your questions and the content of
-        tests you paste in to be solved – together with the instruction for the AI (e.g. “make notes from this”),</li>
-      <li><b>slide images</b> (screenshots and photos of slides) – only while “Send slide images” is on. You can
+        tests you paste in to be solved – together with the instruction for the AI (e.g. “make notes from this”),</li>
+      <li><b>slide images</b> (screenshots and photos of slides) – only while “Send slide images” is on. You can
         turn it off in Settings → AI; then only text is sent.</li>
     </ul>
-    <p><b>Never sent:</b> the audio recording, audio and video files you add, and your library as a whole. Speech is
+    <p><b>Never sent:</b> the audio recording, audio and video files you add, and your library as a whole. Speech is
       turned into text by your computer.</p>
     <p><b>Background work.</b> In cloud mode the app also sends data when you are not clicking anything: live notes
-      during a recording and automatic notes after a recording. You can turn automatic notes and live notes off in
+      during a recording and automatic notes after a recording. You can turn automatic notes and live notes off in
       Settings.</p>
     <p><b>With no internet connection,</b> recording and transcription keep working and the notes wait (“Waiting for
-      AI”) – you finish them with “Try again” once the connection is back. The app does not send anything by any other route.</p>
+      AI”) – you finish them with “Try again” once the connection is back. The app does not send anything by any other route.</p>
 
     <h3>Cloud AI: who receives the data</h3>
-    <p>Data goes straight from your computer to the company you choose – there is no intermediary on the author's
+    <p>Data goes straight from your computer to the company you choose – there is no intermediary on the author's
       side:</p>
     <ul>
-      <li><b>ChatGPT</b> (sign-in with your ChatGPT account) and <b>OpenAI</b> (API key) – OpenAI,</li>
-      <li><b>OpenRouter</b> (sign-in with your OpenRouter account) – OpenRouter and the company whose model you
+      <li><b>ChatGPT</b> (sign-in with your ChatGPT account) and <b>OpenAI</b> (API key) – OpenAI,</li>
+      <li><b>OpenRouter</b> (sign-in with your OpenRouter account) – OpenRouter and the company whose model you
         pick there (e.g. OpenAI, Anthropic, Google),</li>
-      <li><b>Claude</b> (API key) – Anthropic,</li>
-      <li><b>Google Gemini</b> (API key from Google AI Studio) – Google. <b>In the free version of Gemini, Google may use
-        the content you send to improve its services</b> – the app reminds you of this when you pick this provider,</li>
-      <li><b>Custom address</b> – the server whose address you enter yourself (e.g. on your university network).</li>
+      <li><b>Claude</b> (API key) – Anthropic,</li>
+      <li><b>Google Gemini</b> (API key from Google AI Studio) – Google. <b>In the free version of Gemini, Google may use
+        the content you send to improve its services</b> – the app reminds you of this when you pick this provider,</li>
+      <li><b>Custom address</b> – the server whose address you enter yourself (e.g. on your university network).</li>
     </ul>
     <p>How long and for what purposes these companies keep and process the content they receive is governed by
       their own terms and privacy policies and by your account settings with them. The author of the app has no
-      influence over this and no access to that data. Read the chosen company's rules before turning cloud AI on –
+      influence over this and no access to that data. Read the chosen company's rules before turning cloud AI on –
       especially if you record classes where other people's personal data comes up.</p>
     <p>SlideScribe is an independent app. It is not affiliated with, endorsed by or sponsored by OpenAI, OpenRouter,
       Anthropic or Google.</p>
 
     <h3>Sign-in, keys and where they are stored</h3>
     <ul>
-      <li><b>Sign-in</b> with a ChatGPT or OpenRouter account happens in your browser, on that company's website.
-        The app never sees your password. After you sign in, the browser returns to the app through a local address
-        (127.0.0.1) on your computer and hands over a one-time code, which the app exchanges for access credentials.</li>
+      <li><b>Sign-in</b> with a ChatGPT or OpenRouter account happens in your browser, on that company's website.
+        The app never sees your password. After you sign in, the browser returns to the app through a local address
+        (127.0.0.1) on your computer and hands over a one-time code, which the app exchanges for access credentials.</li>
       <li><b>Access credentials and API keys</b> are stored only in the operating system's password store: Windows
         Credential Manager or the macOS Keychain. They are not written to the settings file or the logs and are
         never sent to the author.</li>
-      <li>When you sign in with a ChatGPT account, the app receives the account's name and e-mail address from
+      <li>When you sign in with a ChatGPT account, the app receives the account's name and e-mail address from
         OpenAI to show who is signed in. They stay on your computer.</li>
-      <li>The provider sees the app's name (“SlideScribe”) and – as with any connection – technical data such as your IP
+      <li>The provider sees the app's name (“SlideScribe”) and – as with any connection – technical data such as your IP
         address.</li>
     </ul>
 
     <h3>What the app downloads from the internet</h3>
-    <p>On first launch (and when you pick a new model) the app <b>downloads</b>:</p>
+    <p>On first launch (and when you pick a new model) the app <b>downloads</b>:</p>
     <ul>
       <li>Python and the app's libraries (python.org, pypi.org, github.com),</li>
       <li>the speech recognition model (huggingface.co),</li>
       <li>in “On this computer” mode: the llama.cpp AI engine (github.com) and the Bielik and Qwen language models
         (huggingface.co),</li>
-      <li>in “Ollama” mode: models from Ollama's registry – through the Ollama program.</li>
+      <li>in “Ollama” mode: models from Ollama's registry – through the Ollama program.</li>
     </ul>
     <p>Like any download, these servers see ordinary technical connection data (such as your IP address), under
       their own privacy policies. The app does not send them your recordings, notes or any other data. The GitHub
-      version also checks GitHub for new versions; the Microsoft Store version is updated by the Microsoft Store.
+      version also checks GitHub for new versions; the Microsoft Store version is updated by the Microsoft Store.
       Once installed, “On this computer” mode works without an internet connection.</p>
 
     <h3>Features you turn on yourself</h3>
     <ul>
-      <li><b>Cloud AI</b> – described above.</li>
-      <li><b>Notes on your phone:</b> if you choose a cloud-synced folder (e.g. Google Drive, OneDrive, iCloud), the
+      <li><b>Cloud AI</b> – described above.</li>
+      <li><b>Notes on your phone:</b> if you choose a cloud-synced folder (e.g. Google Drive, OneDrive, iCloud), the
         app saves PDF notes there and that service's own app uploads them, under its terms. This feature is off by
         default.</li>
-      <li><b>Export and sharing</b> (PDF, HTML, Anki) – files are saved where you choose.</li>
+      <li><b>Export and sharing</b> (PDF, HTML, Anki) – files are saved where you choose.</li>
     </ul>
 
     <h3>Permissions</h3>
     <p>The microphone is used only while recording with the microphone turned on. App audio capture and
-      screenshots are active only during a recording you start yourself. You can revoke microphone access at any
+      screenshots are active only during a recording you start yourself. You can revoke microphone access at any
       time in your system's privacy settings (Windows: Privacy → Microphone; macOS: Privacy &amp; Security).</p>
 
     <h3>Sharing, accounts, advertising</h3>
     <p>The app has no user accounts of its own, shows no ads and uses no analytics tools or cookies. The author
-      shares no data with anyone – because no data ever reaches the author. The only case in which the content of
+      shares no data with anyone – because no data ever reaches the author. The only case in which the content of
       your lectures leaves your computer through the app is cloud AI that you turned on yourself.</p>
 
     <h3>Withdrawing consent, signing out and deleting data</h3>
     <ul>
       <li><b>Withdraw consent to cloud AI:</b> Settings → AI → “On this computer”. From then on the app sends
-        nothing to the AI provider. Changing the provider requires a new confirmation.</li>
+        nothing to the AI provider. Changing the provider requires a new confirmation.</li>
       <li><b>Sign out:</b> Settings → AI → “Sign out” (for an API key: “Remove”). The app deletes the credentials
-        from the password store; for a ChatGPT account it also asks OpenAI to revoke the session. The account's
+        from the password store; for a ChatGPT account it also asks OpenAI to revoke the session. The account's
         name and e-mail address are deleted as well. Only technical identifiers stay in the password store: the app
         identifier issued by OpenAI (with the identifier of the account it belongs to) and the identifier of this
-        installation, so that signing in again does not register the app a second time. “Uninstall” in Settings
+        installation, so that signing in again does not register the app a second time. “Uninstall” in Settings
         removes them. You can
-        additionally revoke the app's access in your account settings with the provider (for OpenRouter – by
+        additionally revoke the app's access in your account settings with the provider (for OpenRouter – by
         deleting the key on the OpenRouter website).</li>
-      <li><b>Data already sent to a provider</b> is held by that provider – you can request its deletion only from
+      <li><b>Data already sent to a provider</b> is held by that provider – you can request its deletion only from
         that company, under its rules.</li>
-      <li><b>Data on your computer:</b> delete a lecture in the app or by removing its folder. “Uninstall” in
+      <li><b>Data on your computer:</b> delete a lecture in the app or by removing its folder. “Uninstall” in
         Settings removes what the app downloaded (libraries, speech models, the AI engine and models) and the saved
         sign-ins and keys. Your notes and recordings stay unless you tick their removal yourself.</li>
     </ul>
 
     <h3>Retention</h3>
-    <p>Your data stays on your computer for as long as you want. Uninstalling SlideScribe from the Microsoft Store
+    <p>Your data stays on your computer for as long as you want. Uninstalling SlideScribe from the Microsoft Store
       (without using “Uninstall” inside the app) removes the app's libraries, settings and the AI engine and models;
       lectures in the library folder, downloaded speech models (%USERPROFILE%\.cache\huggingface), Ollama models
       (%USERPROFILE%\.ollama) if you use it, and “Wyklady” entries in Windows Credential Manager (if you did not
-      sign out first) remain – you can delete them manually.</p>
+      sign out first) remain – you can delete them manually.</p>
 
     <h3>Children</h3>
     <p>The author of the app collects no data, so collects no data from children either. Cloud AI can be used only
       under the provider's rules, including its age requirements.</p>
 
     <h3>Changes</h3>
-    <p>If this policy changes, the new version will be published on this page with a new effective date.</p>
+    <p>If this policy changes, the new version will be published on this page with a new effective date.</p>
     <p class="muted">December 24, 2026 (version 2.4): added the description of AI built into the app and of optional
       cloud AI. The previous version was effective from October 11, 2026.</p>
-  </div>
-</section>
-
+  </section>
+</div></div>
+</main>
 <footer>
   <div class="wrap">
-    <p>SlideScribe · Wiktor Wystrychowski · <a href="mailto:wiktor.wystrychowski@gmail.com">wiktor.wystrychowski@gmail.com</a></p>
-    <a href="./">Strona aplikacji</a>
-    <a href="https://apps.microsoft.com/detail/9MWK9Z8V2V7W">Microsoft Store</a>
-    <a href="https://github.com/wikingowiec/Notatki-z-wykladow">GitHub</a>
+    <div class="foot"><div><h2>SlideScribe</h2><p>SlideScribe pisze Wiktor Wystrychowski – student, po godzinach, bez zarabiania na aplikacji.</p><ul><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow">Kod na GitHubie</a></li><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow/blob/main/LICENSE">Licencja GPL-3.0</a></li><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow/issues">Zgłoś błąd</a></li><li><a href="https://github.com/wikingowiec/Notatki-z-wykladow/releases">Wszystkie wersje</a></li></ul></div><div><h2>Pomoc</h2><ul><li><a href="poradnik.html">Poradnik</a></li><li><a href="prywatnosc.html">Polityka prywatności</a></li><li><a href="./#faq">Pytania i odpowiedzi</a></li></ul></div><div><h2>Autor</h2><ul><li><a href="https://www.wystrychowski.pl/">wystrychowski.pl</a></li><li><a href="https://github.com/wikingowiec">GitHub</a></li><li><a href="https://www.linkedin.com/in/wystrychowski/">LinkedIn</a></li></ul></div></div>
+    <p class="fine">Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć. SlideScribe to niezależna aplikacja, niepowiązana z OpenAI, OpenRouter, Anthropic, Google ani Microsoft. ChatGPT, Claude, Gemini, Teams, Zoom, Windows i Mac to znaki towarowe ich właścicieli.</p>
+    <p>© 2026 Wiktor Wystrychowski</p>
   </div>
 </footer>
-
+<script src="assets/site.js?v=cd306071" defer></script>
 </body>
 </html>

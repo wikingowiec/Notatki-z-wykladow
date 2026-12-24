@@ -92,10 +92,10 @@ class JobRunner(QObject):
             try:
                 fn(self.progress.emit, cancel, self.token.emit)
                 if cancel.is_set():
-                    ok, msg = False, f"{name}: anulowano"
+                    ok, msg = False, tr("{name}: anulowano", name=name)
             except Exception as e:  # noqa: BLE001
                 if cancel.is_set():
-                    ok, msg = False, f"{name}: anulowano"
+                    ok, msg = False, tr("{name}: anulowano", name=name)
                 else:
                     log.exception(name)
                     ok, msg = False, f"{name}: {e}"

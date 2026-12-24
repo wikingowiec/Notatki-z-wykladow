@@ -1910,7 +1910,7 @@ class RecordTab(QWidget):
         language = self._language_for(cfg)
         self._pending = pending
         self._show_starting(lecture, audio, video, subject, live and audio is not None, live_notes and audio is not None)
-        steps.step("ekran nagrywania")
+        steps.step("ekran nagrywania")  # i18n: nie
         cb = dict(on_segments=self.segments_signal.emit,
                   on_slide=lambda ev, path: self.slide_signal.emit(ev.index, ev.is_new, path or "", ev.t, ev.updated),
                   on_status=self.status_signal.emit, on_video_status=self.video_status_signal.emit,

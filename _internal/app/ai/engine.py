@@ -621,7 +621,7 @@ class Server:
                     # port był wolny chwilę przed startem, ale mógł go zająć ktoś inny: zanim wyślemy treść zapytania,
                     # sprawdź, że odpowiada nasz proces
                     if not self._ours():
-                        raise _StartFailed("port", f"port {self.port}: odpowiada inny program")
+                        raise _StartFailed("port", f"port {self.port}: odpowiada inny program")  # i18n: nie
                     if p.poll() is not None:
                         raise self._failure(p.returncode, logf)
                     break

@@ -29,7 +29,7 @@ from . import timing
 from .ai_tasks import Meter, first_stop, is_cloud, merge_usage, run_parallel, workers
 from .ai.base import Cancelled
 from .qa import _stems
-from .i18n import tr
+from .i18n import quoted, tr
 
 log = logging.getLogger(__name__)
 
@@ -883,7 +883,7 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
         frags = "\n\n".join(f"[{num[p]}] ({index.title(p)})\n{index.text(p)}" for p in pool_ids) or "(brak)"  # i18n: nie
         qtext = "\n\n".join(_q_block(f"Q{k}", qs[i], [num[p] for p in picks[i]]) for k, i in enumerate(batch, 1))
         return SOLVE_PROMPT.format(guess=GUESS_RULE if guess else "", fragments=frags, questions=qtext,
-                                   guess_field=', "zgaduje": ""' if guess else ""), pool_ids, num
+                                   guess_field=', "zgaduje": ""' if guess else ""), pool_ids, num  # i18n: nie
 
     def judge(batch: list[int], raw: str, pool_ids: list[int], num: dict, partial: bool,
               retry: Optional[list] = None) -> tuple[dict, Counter]:
@@ -1130,7 +1130,7 @@ def answer_label(q: dict, r: Optional[dict]) -> str:
         a = tr("prawda") if a == "P" else tr("fałsz")
     elif not q["options"]:
         short = a if len(a) <= 80 else a[:77].rstrip() + "…"
-        a = f"„{short}”"
+        a = quoted(short)
     return a + ("?" if r["status"] == "guess" else "")
 
 
@@ -1166,7 +1166,7 @@ def export_txt(test: dict) -> str:
         out.append(line)
         if r and r.get("quote"):
             src = (r.get("source") or {}).get("title", "")
-            out.append(f"   „{r['quote']}”" + (f" – {src}" if src else ""))
+            out.append(f"   {quoted(r['quote'])}" + (f" – {src}" if src else ""))
         if r and r.get("status") == "timeout":
             out.append(tr("   Nie zdążyłem odpowiedzieć (koniec czasu)."))
         elif r and r.get("why"):

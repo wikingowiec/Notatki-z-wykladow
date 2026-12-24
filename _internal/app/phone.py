@@ -100,6 +100,7 @@ def safe_name(s: str, fallback: str) -> str:
 
 def pdf_path(lecture: Lecture, folder: Path) -> Path:
     m = lecture.meta
+    # i18n: nie – stałe nazwy folderów (zmiana języka nie rozdziela plików)
     return folder / safe_name(m.subject, "Bez przedmiotu") / f"{safe_name(m.title, 'Wykład')}.pdf"
 
 

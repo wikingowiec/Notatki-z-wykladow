@@ -14,7 +14,7 @@ from .reader import Reader
 from . import theme as _th
 from .theme import T
 from .widgets import run_async
-from ..i18n import tr
+from ..i18n import quoted, tr
 
 HINT = (tr("Odpowiedzi pochodzą wyłącznie z notatki. Jeśli czegoś w niej nie ma, zobaczysz to wprost – AI nie zgaduje. "
         "Każda odpowiedź ma cytat i odnośnik do fragmentu notatki."))
@@ -134,7 +134,7 @@ class AskPanel(QStackedWidget):
                     if tm is not None:
                         from ..storage import fmt_time
                         play = f" · <a {link} href='seek:{tm}'>▶ {fmt_time(tm)}</a>"
-                    parts.append(f"<p style='margin:0 0 6px 16px; color:{t.text2}'><i>„{html.escape(q['text'])}”</i> "
+                    parts.append(f"<p style='margin:0 0 6px 16px; color:{t.text2}'><i>{html.escape(quoted(q['text']))}</i> "
                                  f"— <a {link} href='#{q['anchor']}'>{html.escape(q['title'])}</a>{play}</p>")
             elif st == "brak":
                 parts.append(tr("<p style='margin:0 0 6px 0'>Tej informacji nie ma w notatce, więc nie podaję odpowiedzi.</p>"))
@@ -152,7 +152,8 @@ class AskPanel(QStackedWidget):
         if pending:
             parts.append(tr("<p style='margin:22px 0 6px 0; font-family:\"{display_family}\"; font-size:13pt; "
                             "font-weight:600'>{escape}</p><p style='color:{text2}'>Szukam odpowiedzi w notatce…</p>", display_family=_th.DISPLAY_FAMILY, escape=html.escape(pending), text2=t.text2))
-        self.view.setHtml(f"<body style='color:{t.text}; line-height:160%'>{''.join(parts)}</body>")
+        # bez line-height w <body>: Qt nadaje je tylko pierwszemu akapitowi (większy odstęp pod pierwszym pytaniem)
+        self.view.setHtml(f"<body style='color:{t.text}'>{''.join(parts)}</body>")
         sb = self.view.verticalScrollBar()
         QTimer.singleShot(0, lambda: sb.setValue(sb.maximum()))
 

@@ -311,8 +311,8 @@ def slides_text_html(slides: list[SlideInfo], empty: str = "") -> str:
         parts.append(f"<p style='margin:{top}px 0 4px 0; color:{t.accent}; font-weight:600'>{html.escape(s.caption)}</p>"
                      f"<p style='margin:0 0 6px 0; line-height:150%'>{body}</p>")
     if not parts:
-        parts.append(f"<p style='color:{t.text3}'>{html.escape(empty or 'Tekst slajdów pojawi się tutaj, gdy zostanie odczytany.')}</p>")
-    return f"<body style='color:{t.text}; line-height:155%'>{''.join(parts)}</body>"
+        parts.append(f"<p style='color:{t.text3}'>{html.escape(empty or tr('Tekst slajdów pojawi się tutaj, gdy zostanie odczytany.'))}</p>")
+    return f"<body style='color:{t.text}'>{''.join(parts)}</body>"
 
 
 class SlideTextPanel(QWidget):

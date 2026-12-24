@@ -136,7 +136,7 @@ def download(url: str, dest: Path, size: int = 0, sha256: str = "",
                         if length.isdigit():
                             full = have + int(length)
                             if total and full != total:
-                                raise OSError(f"rozmiar {full} zamiast {total}")
+                                raise OSError(f"rozmiar {full} zamiast {total}")  # i18n: nie
                             total = full
                         check_space(dest.parent, max(0, total - have))
                         with open(part, "ab") as f:

@@ -5,15 +5,15 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .i18n import tr
 from .notes_style import LABELS
 
+# i18n: nie – nazwy tłumaczone przy wyświetlaniu: tr(KINDS[k])
 KINDS = {"def": "Definicje", "formula": "Wzory", "example": "Przykłady", "important": "Ważne"}
-KIND_LABEL = {"def": "Definicja", "formula": "Wzór", "example": "Przykład", "important": "Ważne",
-              "highlight": "Zapamiętaj"}
 _BOX = re.compile(r"^>\s*\*\*([^*:\n]{2,30}?)\s*:?\s*\*\*\s*:?\s*(.*)$")
 _HL = re.compile(r"==(?=\S)([^=\n]+?)(?<=\S)==")
 _TERM = re.compile(r"^\s*[-*]\s+\*\*([^*]+)\*\*\s*[—–:-]\s*(.+)$")
-KEY_TERMS = ("kluczowe pojęcia", "key terms")
+KEY_TERMS = ("kluczowe pojęcia", "key terms")  # i18n: nie
 
 
 @dataclass
@@ -93,6 +93,12 @@ def extract(md: str) -> list[Item]:
     return out
 
 
+def kind_label(kind: str) -> str:
+    """Etykieta ramki w języku interfejsu. To tylko widok (ściąga i przegląd fiszek są składane na nowo przy każdym
+    otwarciu) – w notes.md ramki mają język notatek. notes_style.LABELS musi znać etykiety w obu językach."""
+    return {"def": tr("Definicja"), "formula": tr("Wzór"), "example": tr("Przykład")}.get(kind) or tr("Ważne")
+
+
 def counts(items: list[Item]) -> dict[str, int]:
     out = {k: 0 for k in KINDS}
     for it in items:
@@ -109,9 +115,8 @@ def to_markdown(items: list[Item], only: str = "") -> str:
         key = (it.section, it.anchor)
         if key != last:
             head = f"{it.section}. {it.title}" if it.section else it.title
-            out += ["", f"## {head}", f"*{(it.time + ' · ') if it.time else ''}[pokaż w notatce](#note-{it.anchor})*", ""]
+            out += ["", f"## {head}", f"*{(it.time + ' · ') if it.time else ''}[{tr('pokaż w notatce')}](#note-{it.anchor})*", ""]
             last = key
-        label = KIND_LABEL[it.kind]
         body = it.text.replace("\n", "\n> ")
-        out += [f"> **{'Ważne' if it.kind == 'highlight' else label}:** {body}", ""]
+        out += [f"> **{kind_label(it.kind)}:** {body}", ""]
     return "\n".join(out).strip() + "\n"

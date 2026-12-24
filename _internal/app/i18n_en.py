@@ -2300,6 +2300,21 @@ EN: dict[str, str] = {
     "instalator je dogra.":
         "Graphics card libraries (CUDA) are missing. Close the app and run “Wykłady.exe --setup” – the "
         "installer will add them.",
+    "Tekst slajdów pojawi się tutaj, gdy zostanie odczytany.": "Slide text will appear here once it has been read.",
+    "biblioteka": "library",
+    "motyw, modele, aktualizacje": "theme, models, updates",
+    "{name}: anulowano": "{name}: cancelled",
+    "— fragment {i}/{n} —": "— part {i}/{n} —",
+    "aplikacji": "the app",
+    "systemu": "the system",
+    "filtr: do nauki": "filter: to study",
+    "filtr: w toku": "filter: in progress",
+    "Definicja": "Definition",
+    "Wzór": "Formula",
+    "Przykład": "Example",
+    "pokaż w notatce": "show in note",
+    "umiem": "known",
+    "Pozostałe": "Other",
     " Wybierz rodzaj notatki.": " Choose the type of note.",
     "Transkrypcja zrobi się w tle, a notatki zrobisz później w bibliotece.":
         "The transcript is made in the background; make the notes later in the library.",

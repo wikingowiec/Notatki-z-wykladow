@@ -15,14 +15,22 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1] / "app"
 # treść notatek / prompty / język notatki (nie interfejsu) – nie tłumaczymy
-POMIŃ = {"prompts.py", "i18n.py", "i18n_en.py", "notes_style.py", "cheatsheet.py", "notes_doc.py", "topics.py",
-         "mathrender.py"}
-PL_CHARS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
+POMIŃ = {"prompts.py", "i18n.py", "i18n_en.py", "notes_style.py", "notes_doc.py", "topics.py", "mathrender.py"}
+PL_CHARS = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ„"        # „ – cudzysłów w tekście bez tr(): użyj quoted() z i18n.py
+WORD = re.compile(r"[^\W\d_]{4,}")
 PL_WORDS = re.compile(r"\b(nie|jest|się|na|do|w|z|ze|oraz|lub|albo|brak|plik|pliki|wykład|wykłady|notatki|"
                       r"notatka|fiszki|ustawienia|pobierz|otwórz|zapisz|usuń|dodaj|zamknij|anuluj|gotowe|błąd|"
                       r"tak|ok\.|min|sek|godz|dziś|teraz|model|nagranie|slajd|slajdy|egzamin|pytanie|pytania|"
                       r"odpowiedź|kategoria|kategorie|temat|tematy|start|stop|pauza|zapytaj|nauka|wróć|dalej|"
                       r"wstecz|szukaj|wszystkie|przedmiot|tytuł|data|czas|dni|jutro|za)\b", re.I)
+
+
+def pl_vocab(en: dict, en_pl: dict) -> set[str]:
+    """Polskie słowa bez polskich liter („Fiszka”, „umiem”, „filtr”): są w polskich tekstach słownika, a w angielskich
+    nie. Dzięki temu lista PL_WORDS nie musi znać każdego słowa."""
+    def words(texts):
+        return {w for t in texts for w in WORD.findall(re.sub(r"\{\w*\}|<[^>]*>|https?://\S+", " ", t).lower())}
+    return words([*en, *en_pl]) - words([*en.values(), *(v for pair in en_pl.values() for v in pair)])
 
 
 def load_en():
@@ -37,7 +45,7 @@ def _fn(n: ast.Call) -> str:
     return f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
 
 
-def scan(path: Path):
+def scan(path: Path, vocab: set[str] = frozenset()):
     src = path.read_text(encoding="utf-8")
     lines = src.split("\n")
     tree = ast.parse(src)
@@ -77,8 +85,12 @@ def scan(path: Path):
         if id(n) in inside:
             continue
         if isinstance(n, ast.JoinedStr):
-            for a in ast.walk(n):
-                inside.add(id(a))
+            # tylko stałe kawałki tego f-stringa; teksty w {…} – np. {['', 'w toku'][i]} – sprawdzamy osobno
+            for a in n.values:
+                if isinstance(a, ast.Constant):
+                    inside.add(id(a))
+                elif isinstance(a, ast.FormattedValue) and a.format_spec is not None:
+                    inside.update(id(x) for x in ast.walk(a.format_spec))
             text = "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in n.values)
         elif isinstance(n, ast.Constant) and isinstance(n.value, str):
             text = n.value
@@ -87,7 +99,8 @@ def scan(path: Path):
         t = text.strip()
         if not t or marked(n):
             continue
-        if any(c in PL_CHARS for c in t) or (" " in t and PL_WORDS.search(t)):
+        if any(c in PL_CHARS for c in t) or (" " in t and (PL_WORDS.search(t) or any(
+                w in vocab for w in WORD.findall(re.sub(r"<[^>]*>", " ", t).lower())))):
             loose.append((t, n.lineno))
     return keys, plurals, loose
 
@@ -146,12 +159,13 @@ def main():
         print("BŁĄD –", w)
     for w in bad_params(en, en_pl):
         print("BŁĄD – parametry:", w)
+    vocab = pl_vocab(en, en_pl)
     all_keys, missing, missing_pl, loose_all = set(), [], [], []
     for p in sorted(APP.rglob("*.py")) + [APP.parent / "main.py"]:
         if p.name in ("i18n.py", "i18n_en.py"):
             continue
         rel = p.relative_to(APP.parent) if p.parent == APP.parent else p.relative_to(APP)
-        keys, plurals, loose = scan(p)
+        keys, plurals, loose = scan(p, vocab)
         if p.name in POMIŃ:           # treść notatek: klucze tr() sprawdzamy, luźnych tekstów nie
             loose = []
         for k, ln in keys:

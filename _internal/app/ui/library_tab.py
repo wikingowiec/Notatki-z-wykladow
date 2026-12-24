@@ -213,7 +213,7 @@ def build_transcript(lec: Lecture) -> str:
                    f"text-decoration:none'>{fmt_time(s['start'])}</a>"
                    f"&nbsp;&nbsp;{html.escape(s['text'])}</p>")
     rows = "".join(out)
-    return f"<body style='color:{t.text}; line-height:160%'>{rows}</body>"
+    return f"<body style='color:{t.text}'>{rows}</body>"
 
 
 # ---------------------------------------------------------------------------
@@ -904,7 +904,7 @@ class LibraryTab(QWidget):
         self.list.blockSignals(False)
         self.list.setUpdatesEnabled(True)
         self.list_count.setText(plural_lectures(count) if not flt else
-                                f"{plural_lectures(count)} · filtr: {['', 'do nauki', 'w toku'][flt]}")
+                                f"{plural_lectures(count)} · " + ("", tr("filtr: do nauki"), tr("filtr: w toku"))[flt])
         if to_select:
             self.list.blockSignals(True)
             self.list.setCurrentItem(to_select[0])
@@ -1751,7 +1751,7 @@ class LibraryTab(QWidget):
                                     tr("Nie przybyło nowych fiszek – model powtarzał pytania, które już masz."))
         if not ok and lecture is not None and Lecture(lecture.folder).meta.status == WAITING:
             return                      # powód i „Spróbuj ponownie” są przy wykładzie – bez okna z błędem
-        if not ok and "anulowano" not in msg:
+        if not ok and not msg.endswith(tr("{name}: anulowano", name="")):
             QMessageBox.warning(self, tr("Nie udało się"), msg)
 
     # ------------------------------------------------------------------ akcje

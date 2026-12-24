@@ -508,6 +508,7 @@ class _TapSource:
             out_dev = _get_u32(SYSTEM_OBJECT, P_DEFAULT_OUTPUT)
             out_uid = _get_str(out_dev, P_DEVICE_UID)
             spec = {
+                # i18n: nie – prywatne urządzenie, nigdzie niewidoczne
                 "name": f"{OWN_NAME} – nagrywanie", "uid": f"pl.wystrychowski.wyklady.{uuid.uuid4()}",
                 "private": True, "stacked": False, "tapautostart": True,
                 "taps": [{"uid": tap_uid, "drift": True}],
@@ -721,7 +722,7 @@ def open_source(info, cb, backend: str = "auto", fallback: bool = True):
         except Exception as e:  # noqa: BLE001
             log.exception("backend %s", name)
             errors.append(f"{'Core Audio' if name == 'tap' else 'ScreenCaptureKit'}: {e}")
-    what = "aplikacji" if info.kind == "process" else "systemu"
+    what = tr("aplikacji") if info.kind == "process" else tr("systemu")
     raise RuntimeError(tr("Nie udało się przechwycić dźwięku {what}.\n", what=what) + "\n".join(errors) +
                        tr("\n\nSprawdź zgody w Ustawieniach systemowych → Prywatność i ochrona → Nagrywanie ekranu "
                        "i dźwięku systemu.") + (tr("\nMożesz też spróbować opcji „Cały dźwięk systemowy”.")

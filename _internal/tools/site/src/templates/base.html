@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+{{meta}}
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F1EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141816" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{{root}}favicon.ico" sizes="32x32">
+<link rel="icon" href="{{root}}icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="{{root}}apple-touch-icon.png">
+<link rel="manifest" href="{{root}}manifest.webmanifest">
+<link rel="preload" href="{{root}}fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>
+<script>{{headjs}}</script>
+<style>{{critical}}</style>
+{{csshead}}{{ld}}
+</head>
+<body>
+<a class="skip" href="#tresc">{{skip}}</a>
+{{suggest}}
+<header class="wrap bar">
+  <a class="brand" href="{{home}}"><img src="{{root}}logo-64.png" alt="" width="32" height="32">SlideScribe</a>
+  <nav aria-label="{{nav_label}}">{{nav}}</nav>
+  {{langlink}}
+  <button class="theme" type="button" data-theme-btn data-dark="{{to_dark}}" data-light="{{to_light}}" aria-label="{{to_dark}}"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 2.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg></button>
+  <a class="get" href="{{gethref}}">{{download}}</a>
+</header>
+<main id="tresc" tabindex="-1">
+{{main}}
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">{{foot}}</div>
+    <p class="fine">{{foot_small}}</p>
+    <p>© 2026 Wiktor Wystrychowski</p>
+  </div>
+</footer>
+{{cfg}}<script src="{{root}}assets/site.js?v={{jsv}}" defer></script>
+</body>
+</html>

@@ -88,6 +88,11 @@ def tr(text: str, /, **kw) -> str:
     return out
 
 
+def quoted(text: str) -> str:
+    """Tekst w cudzysłowie języka interfejsu: „cytat” / “cytat”."""
+    return f"“{text}”" if lang() == "en" else f"„{text}”"
+
+
 def pl_form(n: int) -> int:
     """Polska odmiana przez liczby: 0 = jeden (1 fiszka), 1 = kilka (2 fiszki), 2 = wiele (5 fiszek)."""
     n = abs(int(n))

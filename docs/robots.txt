@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wikingowiec.github.io/Notatki-z-wykladow/sitemap.xml

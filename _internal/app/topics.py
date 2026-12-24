@@ -53,15 +53,15 @@ def _key(title: str) -> str:
     return words[0][:6] if words else ""
 
 
-def heuristic_categories(sections: list[tuple[int, str]]) -> list[dict]:
-    """Grupy po pierwszym znaczącym słowie tytułu („Percepcja: …”, „Percepcja wzrokowa” → „Percepcja”)."""
+def heuristic_categories(sections: list[tuple[int, str]], lang: str = "pl") -> list[dict]:
+    """lang – język notatek (nazwa grupy zbiorczej). Grupy po pierwszym znaczącym słowie tytułu („Percepcja: …”, „Percepcja wzrokowa” → „Percepcja”)."""
     groups: dict[str, dict] = {}
     order: list[str] = []
     for num, title in sections:
         k = _key(title)
         if k not in groups:
             word = next((w for w in re.findall(r"[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+", title)
-                         if w.lower()[:6] == k), "") or "Inne"
+                         if w.lower()[:6] == k), "") or ("Inne" if lang == "pl" else "Other")
             groups[k] = {"name": word[:1].upper() + word[1:], "sections": []}
             order.append(k)
         groups[k]["sections"].append(num)
@@ -69,7 +69,7 @@ def heuristic_categories(sections: list[tuple[int, str]]) -> list[dict]:
     if len(cats) > 8:          # za dużo drobnych grup → „Pozostałe”
         big = [c for c in cats if len(c["sections"]) > 1]
         small = [n for c in cats if len(c["sections"]) == 1 for n in c["sections"]]
-        cats = big[:8] + ([{"name": "Pozostałe", "sections": small}] if small else [])
+        cats = big[:8] + ([{"name": "Pozostałe" if lang == "pl" else "Other", "sections": small}] if small else [])
     return cats
 
 
@@ -92,10 +92,10 @@ def llm_categories(llm, model: str, sections: list[tuple[int, str]], lang: str, 
                   'Return JSON only: {"categories": [{"name": "...", "topics": [1, 2, 3]}]}')
     raw = llm.chat(model, [{"role": "user", "content": prompt}], num_ctx=min(num_ctx, 8192), json_mode=True,
                    temperature=0.1, cancel=cancel)
-    return parse_categories(raw, [n for n, _t in sections])
+    return parse_categories(raw, [n for n, _t in sections], lang)
 
 
-def parse_categories(raw: str, numbers: list[int]) -> list[dict]:
+def parse_categories(raw: str, numbers: list[int], lang: str = "pl") -> list[dict]:
     from .notes_pipeline import _json_any
     data = _json_any(raw)
     items = []
@@ -122,7 +122,7 @@ def parse_categories(raw: str, numbers: list[int]) -> list[dict]:
                 target = c
         if target is None:
             if not cats:
-                cats.append({"name": "Inne", "sections": []})
+                cats.append({"name": "Inne" if lang == "pl" else "Other", "sections": []})
             target = cats[0]
         target["sections"].append(n)
     for c in cats:
@@ -147,7 +147,8 @@ def load_categories(lecture, md: Optional[str] = None) -> list[dict]:
             return cats
     except Exception:  # noqa: BLE001
         pass
-    return heuristic_categories([(n, t) for n, t, *_ in secs])
+    lang = (lecture.meta.notes_language or lecture.meta.language or "pl").lower()[:2]
+    return heuristic_categories([(n, t) for n, t, *_ in secs], lang)
 
 
 def section_colors(cats: list[dict]) -> dict[int, int]:
