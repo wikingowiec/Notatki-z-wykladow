@@ -1,5 +1,8 @@
 """Notatki na żywo: w trakcie nagrywania zamknięte fragmenty wykładu (po zmianie slajdu albo co kilka minut)
-od razu trafiają do lokalnego modelu, a notes.md aktualizuje się na bieżąco.
+od razu trafiają do modelu AI, a notes.md aktualizuje się na bieżąco.
+
+W chmurze aktualizacje są rzadsze i większe (kilka fragmentów jednym zapytaniem), żeby nie mnożyć kosztu. Gdy zniknie
+internet, notatki na żywo czekają i same wracają – nagranie i transkrypcja idą dalej.
 
 Po zakończeniu nagrania pełne generowanie korzysta z tej samej pamięci podręcznej (notes_cache.json),
 więc liczy już tylko ostatni fragment, fiszki i podsumowanie.
@@ -8,17 +11,32 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from typing import Callable, Optional
 
-from .notes_pipeline import (assemble_markdown, attach_marks, build_sections, lang_key, lecture_lang, load_cache,
-                             notes_lang, save_cache, section_key, section_note)
+from .notes_pipeline import (MIN_WORDS, assemble_markdown, attach_marks, build_sections, is_blank, lang_key,
+                             lecture_lang, load_cache, note_batches, notes_lang, save_cache, section_key, section_note,
+                             section_notes)
 from .prompts import texts
+from .ai_tasks import Meter, code_of, context, is_cloud, merge_usage
 from .storage import Lecture
 from .i18n import tr
 
 log = logging.getLogger(__name__)
 
+# chmura
+CLOUD_MIN_WORDS = 900        # aktualizacja, gdy zbierze się tyle słów (ok. 7 min mowy)…
+CLOUD_FIRST_WORDS = 300      # …pierwsza szybciej, żeby było widać, że działa
+CLOUD_MAX_WAIT = 600.0       # …albo gdy najstarszy fragment czeka tyle sekund
+PAUSE_S, PAUSE_MAX_S = 30.0, 300.0     # przerwy między próbami, gdy chmura nie odpowiada
+# tych błędów nie naprawi czekanie w trakcie wykładu – notatki powstaną po nagraniu
+GIVE_UP = ("auth", "funds", "plan_limit", "plan_off", "consent", "region", "model")
+
 LIVE_HEADING = "Na żywo – ostatnie minuty (transkrypcja)"   # i18n: nie – nagłówek w treści notatki
+
+
+class _Paused(Exception):
+    """Chmura chwilowo niedostępna (powód jako tekst)."""
 
 
 class LiveNotes:
@@ -41,6 +59,9 @@ class LiveNotes:
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
+        self._usage0 = list(lecture.meta.ai_usage or [])      # zużycie sprzed tego nagrania
+        self._skip: set[str] = set()     # fragmenty odrzucone przez filtr treści (chmura) – nie pytaj znowu
+        self._pending_since = 0.0        # od kiedy czeka najstarszy fragment (chmura)
 
     def start(self):
         self._thread = threading.Thread(target=self._run, name="LiveNotes", daemon=True)
@@ -56,7 +77,10 @@ class LiveNotes:
         from .ai import get_llm
         try:
             c, main = get_llm(self.s, "live"), get_llm(self.s, "notes").model
-            self.llm, self.model, self.ctx = c.backend, c.model, c.num_ctx
+            self.llm, self.model, self.ctx = Meter(c.backend), c.model, c.num_ctx
+            if is_cloud(self.llm):
+                self._run_cloud()
+                return
             ok, why = self.llm.status()
         except Exception as e:  # noqa: BLE001 – AI niedostępne; nagrywanie idzie dalej
             log.warning("Notatki na żywo: %s", e)
@@ -83,21 +107,112 @@ class LiveNotes:
                 log.exception("live notes")
                 self.on_status(tr("Notatki na żywo: błąd ({e}) – spróbuję ponownie.", e=e))
 
-    def step(self, final: bool = False) -> bool:
-        """Jeden przebieg: zrób notatki dla nowych zamkniętych fragmentów. Zwraca True, gdy coś dopisano."""
+    def _run_cloud(self):
+        """Chmura: pętla, która przeżywa brak internetu. Stan „wstrzymane” ogłasza raz, a nie przy każdej próbie."""
+        pause, paused = 0.0, False
+        waiting = tr("Notatki na żywo: czekam na pierwszy pełny fragment (zmiana slajdu albo kilka minut mowy).")
+        while True:
+            try:
+                if not self.available:
+                    ok, why = self.llm.status()
+                    if not ok:
+                        raise _Paused(why)
+                    self.available = True
+                    self.on_status(tr("Notatki na żywo: wznowione.") if paused else waiting)
+                self.step_cloud()
+                pause, paused = 0.0, False
+            except Exception as e:  # noqa: BLE001 – żaden błąd AI nie może ruszyć nagrywania
+                if self._stop.is_set():
+                    return
+                code = code_of(e)
+                if code in GIVE_UP:
+                    self.available = False
+                    self.on_status(tr("Notatki na żywo wyłączone: {why} Notatki powstaną po zakończeniu.", why=e))
+                    return
+                if not code and not isinstance(e, _Paused):
+                    log.exception("live notes")
+                self.available = False
+                pause = min(PAUSE_MAX_S, max(PAUSE_S, pause * 2))
+                if not paused:
+                    self.on_status(tr("Notatki na żywo wstrzymane: {why} Nagranie trwa dalej, notatki wrócą same.", why=e))
+                paused = True
+            finally:
+                self._count_usage()
+            if self._stop.wait(pause or self.interval):
+                return
+
+    def _count_usage(self) -> None:
+        self.lecture.meta.ai_usage = merge_usage(self._usage0, self.llm.usage())   # meta.json zapisuje sesja
+
+    def step_cloud(self, final: bool = False) -> bool:
+        """Jeden przebieg w chmurze: zaległe fragmenty jednym zapytaniem, gdy zbierze się ich dość."""
+        got = self._sections()
+        if got is None:
+            return False
+        sections, src, lang, lk = got
+        closed = sections if final else sections[:-1]
+        if closed and not final and sections[-1].words < MIN_WORDS:
+            closed = closed[:-1]        # krótki trwający fragment może się jeszcze dokleić do poprzedniego
+        keys = [section_key(s, self.model, lk) for s in closed]
+        todo = [(i, s) for i, (s, k) in enumerate(zip(closed, keys), 1)
+                if k not in self.cache and k not in self._skip and not is_blank(s)]
+        if not todo:
+            self._pending_since = 0.0
+            return False
+        now = time.monotonic()
+        self._pending_since = self._pending_since or now
+        enough = CLOUD_MIN_WORDS if self.cache else CLOUD_FIRST_WORDS
+        if not final and sum(s.words for _i, s in todo) < enough and now - self._pending_since < CLOUD_MAX_WAIT:
+            return False
+        ctx = context(self.llm, self.model, self.ctx)
+        title, subject = self.lecture.meta.title, self.lecture.meta.subject
+        for batch in note_batches(todo, ctx):
+            if self._stop.is_set():
+                break
+            self.busy = True
+            self.on_status(tr("Notatki na żywo: piszę fragment {i}…", i=batch[0][0]))
+            try:
+                found, _refusal = section_notes(self.llm, self.model, batch, 0, title, subject, ctx, self._stop, lang, src)
+            finally:
+                self.busy = False
+            for i, _s in batch:
+                if i in found:
+                    self.cache[keys[i - 1]] = found[i]
+                else:
+                    self._skip.add(keys[i - 1])
+            save_cache(self.lecture, self.cache)
+            self._write(closed, lang, lk)
+        self._pending_since = 0.0
+        self._report(closed, lk)
+        return True
+
+    def _sections(self):
+        """(fragmenty, język wykładu, język notatek, klucz języka) albo None, gdy nic jeszcze nie ma. Zapamiętuje też
+        tekst trwającego fragmentu (do pytań na żywo)."""
         segs = self.lecture.load_segments()
         if not segs:
-            return False
-        slides = self.lecture.load_slides()
-        sections = build_sections(segs, slides, segs[-1]["end"])
+            return None
+        sections = build_sections(segs, self.lecture.load_slides(), segs[-1]["end"])
         attach_marks(sections, self.lecture.load_marks())
         src, lang = lecture_lang(self.lecture), notes_lang(self.lecture)   # język wykładu i notatek
-        lk = lang_key(lang, src)
-        closed = sections if final else sections[:-1]
-        if sections and not final:
+        if sections:
             with self._lock:
-                self.open_text = sections[-1].text
-                self.open_start = sections[-1].start
+                self.open_text, self.open_start = sections[-1].text, sections[-1].start
+        return sections, src, lang, lang_key(lang, src)
+
+    def _report(self, closed, lk: str) -> None:
+        self.done_sections = sum(1 for s in closed if section_key(s, self.model, lk) in self.cache)
+        self.on_status(tr("Notatki na żywo: gotowe fragmenty – {done_sections}. Następny po zmianie slajdu albo po "
+                          "kilku minutach.", done_sections=self.done_sections))
+        self.on_update()
+
+    def step(self, final: bool = False) -> bool:
+        """Jeden przebieg: zrób notatki dla nowych zamkniętych fragmentów. Zwraca True, gdy coś dopisano."""
+        got = self._sections()
+        if got is None:
+            return False
+        sections, src, lang, lk = got
+        closed = sections if final else sections[:-1]
         changed = False
         title, subject = self.lecture.meta.title, self.lecture.meta.subject
         for i, sec in enumerate(closed, 1):
@@ -118,10 +233,8 @@ class LiveNotes:
             changed = True
             self._write(closed, lang, lk)
         if changed:
-            self.done_sections = sum(1 for s in closed if section_key(s, self.model, lk) in self.cache)
-            self.on_status(tr("Notatki na żywo: gotowe fragmenty – {done_sections}. Następny po zmianie slajdu albo po "
-                              "kilku minutach.", done_sections=self.done_sections))
-            self.on_update()
+            self._count_usage()
+            self._report(closed, lk)
         return changed
 
     def _write(self, closed, lang: str, lk: str):

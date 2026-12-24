@@ -194,7 +194,7 @@ class RecordTab(QWidget):
         self.heading = Heading(tr("Nowa notatka"), greeting() + tr(" Wybierz rodzaj notatki – transkrypcja i notatki "
                                "zrobią się same."), today_line())
         self.setup_title = self.heading.title
-        # Ollama nie działa / brakuje modelu – baner na górze, sprawdzany w tle co ok. 10 s (healthcheck, 2.3)
+        # AI nie działa / brakuje modelu – baner na górze, sprawdzany w tle co ok. 10 s (healthcheck, 2.3)
         from .health_ui import OllamaBanner, OllamaWatch
         from ..healthcheck import needed_models
         self.ollama_banner = OllamaBanner(self.settings, lambda: needed_models(
@@ -204,7 +204,17 @@ class RecordTab(QWidget):
         v.addWidget(self.ollama_banner)
         self._watch = OllamaWatch.get(self.settings)
         self._watch.changed.connect(self._watch_changed)
+        # znaczek „AI: na tym komputerze / chmura (…)” – kliknięcie otwiera Ustawienia → AI (2.4)
+        self.ai_badge = QPushButton("")
+        self.ai_badge.setObjectName("chipBtn")
+        self.ai_badge.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.ai_badge.setToolTip(tr("Jak działa AI – kliknij, żeby zmienić"))
+        set_icon(self.ai_badge, "sparkles", "accent", 15)
+        self.ai_badge.clicked.connect(lambda: self._watch.open_settings.emit(""))
+        self._update_ai_badge()
+        self._watch.changed.connect(self._update_ai_badge)
         v.addWidget(self.heading)
+        v.addWidget(self.ai_badge, 0, Qt.AlignmentFlag.AlignLeft)
 
         from PySide6.QtWidgets import QGridLayout
         from ..ui.theme import MODE_COLOR
@@ -658,6 +668,10 @@ class RecordTab(QWidget):
             self.modes["files"].setChecked(True)
             self._add_audio(audio)
             self._add_photos(photos)
+
+    def _update_ai_badge(self):
+        from ..ai import ai_label
+        self.ai_badge.setText(ai_label(self.settings))
 
     def set_mode(self, mode: str):
         """Dopasowuje formularz do rodzaju notatki."""
@@ -2527,7 +2541,13 @@ class RecordTab(QWidget):
         from .. import healthcheck as hc
         kind, _, arg = action.partition(":")
         card = self.problem_card
-        if kind == "start_ollama":
+        if self._watch.act(action):               # Ustawienia → AI albo strona dostawcy; nagrywanie trwa dalej
+            return
+        if kind == "builtin_retry":
+            self._fix_key = key
+            card.set_busy(key, tr("Uruchamiam silnik AI…"))
+            self._watch.retry_builtin(on_done=lambda ok: self._pull_fixed(key, ok))
+        elif kind == "start_ollama":
             self._fix_key = key
             card.set_busy(key, tr("Uruchamiam Ollamę…"))
             self._watch.start_ollama(on_done=lambda ok: self._ollama_fixed(key, ok))
@@ -2536,8 +2556,8 @@ class RecordTab(QWidget):
             open_ollama_download()
         elif kind == "pull":
             self._fix_key = key
-            card.set_busy(key, tr("Pobieram model {name}…", name=hc._short(arg)), 0.0)
-            self._watch.pull([arg], on_done=lambda ok: self._pull_fixed(key, ok))
+            card.set_busy(key, tr("Pobieram model {name}…", name=", ".join(hc._short(x) for x in arg.split(","))), 0.0)
+            self._watch.pull(arg.split(","), on_done=lambda ok: self._pull_fixed(key, ok))
         elif kind == "cpu":
             hc.switch_to_cpu(self.settings)
             self._remove_problem(key)

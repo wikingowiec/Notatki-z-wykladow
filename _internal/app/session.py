@@ -332,15 +332,23 @@ class RecordingSession:
             self.on_status(tr("Transkrypcja na żywo działa ({device})", device=self.engine.device))
             self.transcriber.start()
             if self.live_notes_enabled:
-                from .live_notes import LiveNotes
-                self.live_notes = LiveNotes(self.lecture, self.settings, self.on_notes_update, self.on_notes_status)
-                self.live_notes.start()
+                self._start_live_notes()
         except Exception as e:  # noqa: BLE001
             log.exception("whisper")
             self.whisper_error = str(e)
             self.on_status(tr("⚠ Transkrypcja na żywo niedostępna: {e}. Nagranie trwa – transkrypcja zostanie zrobiona z pliku.", e=e))
             if self._feed is not None:
                 self._feed.sink = None          # dźwięk dalej trafia do pliku, ale już nie do transkrypcji
+
+    def _start_live_notes(self):
+        """Błąd notatek na żywo nie może zatrzymać transkrypcji ani nagrania."""
+        try:
+            from .live_notes import LiveNotes
+            self.live_notes = LiveNotes(self.lecture, self.settings, self.on_notes_update, self.on_notes_status)
+            self.live_notes.start()
+        except Exception:  # noqa: BLE001
+            log.exception("notatki na żywo")
+            self.live_notes = None
 
     def _segments(self, segs: list[dict]):
         for sg in segs:

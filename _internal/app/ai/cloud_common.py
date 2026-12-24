@@ -34,6 +34,9 @@ CONNECT_TIMEOUT, READ_TIMEOUT = 10, 300      # READ: przerwa między porcjami da
 CHECK_EVERY = 60.0            # jak często status() pyta sieć
 CHECK_WAIT = 2.0
 MODELS_TTL = 600.0
+# jak długo (s) pamiętamy nieudane zapytanie dla banera (problem()); reszta kodów to sprawa jednego zapytania, nie konta
+PROBLEM_TTL = {"plan_limit": 900.0, "funds": 900.0, "rate": 120.0, "server": 120.0, "auth": 3600.0, "plan_off": 3600.0,
+               "region": 3600.0, "offline": 90.0}
 THINK_ROOM = 4096             # zapas na niewidoczne „myślenie” – dostawcy liczą je do limitu odpowiedzi
 JSON_TAIL = 1.0               # tyle s po zamknięciu JSON czekamy na dane o zużyciu tokenów
 EFFORT = "low"                # głębokość „myślenia” modeli: szybciej i taniej, zadania są proste
@@ -392,6 +395,7 @@ class CloudBackend(LLMBackend):
         self._checked: Optional[tuple[bool, str]] = None
         self._checked_at = 0.0
         self._checking: Optional[threading.Event] = None
+        self._problem: Optional[tuple[LLMError, float]] = None
 
     # -- do napisania u dostawcy
     def _body(self, ask: Ask) -> dict:
@@ -472,15 +476,36 @@ class CloudBackend(LLMBackend):
             last = self._checked
         return last or (True, "")               # wolna sieć: nie blokuj – ewentualny błąd pokaże samo zapytanie
 
+    def problem(self) -> Optional[LLMError]:
+        """Ostatni błąd konta albo sieci (CloudError.code/.url, LLMOffline) – dla banera i sprawdzenia przed
+        nagrywaniem. None = nic nie wiadomo o kłopotach. Bez sieci."""
+        p = self._problem
+        if p is None or time.monotonic() - p[1] > PROBLEM_TTL.get(getattr(p[0], "code", ""), 0):
+            return None
+        return p[0]
+
+    def _note(self, e: Optional[LLMError]) -> None:
+        """Zapamiętaj błąd dla problem(); None = działa."""
+        if e is None:
+            self._problem = None
+        elif getattr(e, "code", "") in PROBLEM_TTL:
+            self._problem = (e.with_traceback(None), time.monotonic())
+
     def _check(self, done: threading.Event) -> None:
         result = (True, "")
         try:
             self._load_models((CHECK_WAIT, 10))
+            # lista modeli działa także po wyczerpaniu limitu – o nim zapomina dopiero udane zapytanie albo czas
+            if getattr(self.problem(), "code", "") not in ("plan_limit", "funds", "rate"):
+                self._note(None)
         except LLMError as e:
+            self._note(e)
             result = (False, str(e))
         except HttpError as e:
             if self._classify(e) in ("auth", "funds", "plan_off"):
-                result = (False, str(self._user_error(e, "")))
+                err = self._user_error(e, "")
+                self._note(err)
+                result = (False, str(err))
         except Exception as e:  # noqa: BLE001 – status() nie rzuca wyjątków
             log.warning("Chmura %s: sprawdzenie nieudane (%s)", self.provider, type(e).__name__)
         with self._check_lock:
@@ -514,6 +539,7 @@ class CloudBackend(LLMBackend):
                 out: list[str] = []
                 try:
                     self._exchange(ask, out, st, t0, _JsonStop() if stop_json else None, on_token, cancel)
+                    self._note(None)
                     with self._check_lock:             # udane zapytanie = działa; status() nie musi pytać sieci
                         self._checked, self._checked_at = (True, ""), time.monotonic()
                     text = strip_think("".join(out))
@@ -542,6 +568,9 @@ class CloudBackend(LLMBackend):
                     else:
                         failure = self._user_error(e, model)
                 raise failure                          # poza except: surowa odpowiedź serwera nie zostaje w łańcuchu
+        except LLMError as e:
+            self._note(e)
+            raise
         finally:
             st["total_s"] = time.monotonic() - t0
             log.info("Chmura %s, model %s: wejście %s tok., wyjście %s tok., %.1f s, %s", self.provider, model,

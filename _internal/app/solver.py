@@ -25,6 +25,8 @@ from typing import Callable, Optional
 from xml.etree import ElementTree as ET
 
 from . import exam as EX
+from . import timing
+from .ai_tasks import Meter, first_stop, is_cloud, merge_usage, run_parallel, workers
 from .ai.base import Cancelled
 from .qa import _stems
 from .i18n import tr
@@ -38,6 +40,9 @@ Q_BUDGET = 2400              # znaków kawałków na pytanie
 POOL_BUDGET = 11000          # znaków kawałków w jednej partii (~3,7 tys. tokenów; razem z pytaniami < EXAM_CTX)
 TOK_PER_Q = 150              # limit odpowiedzi: tyle tokenów na pytanie (+ zapas)
 SPLIT_CHUNK = 3500           # dzielenie tekstu przez AI: tyle znaków na wywołanie
+# chmura: większe partie, więcej fragmentów notatek na pytanie, kilka zapytań naraz
+CLOUD_PER_BATCH, CLOUD_Q_PIECES, CLOUD_Q_BUDGET, CLOUD_POOL = 10, 5, 4000, 30000
+CLOUD_TOK_PER_Q, CLOUD_SPLIT_CHUNK = 260, 9000
 KINDS = ("abcd", "multi", "pf", "open")
 
 
@@ -537,16 +542,40 @@ def split_with_ai(text: str, llm, model: str, num_ctx: int = EX.EXAM_CTX,
                   progress: Optional[Callable[[str, float], None]] = None,
                   cancel: Optional[threading.Event] = None) -> list[dict]:
     prog = progress or (lambda m, f: None)
-    parts = _split_chunks(text)
+    cloud = is_cloud(llm)
+    llm = Meter(llm)
+    parts = _split_chunks(text, CLOUD_SPLIT_CHUNK if cloud else SPLIT_CHUNK)
     out: list[dict] = []
     seen: set = set()
-    for k, chunk in enumerate(parts):
-        if cancel is not None and cancel.is_set():
-            raise Cancelled()
-        prog(tr("AI rozpoznaje pytania… część {k} z {n}", k=k + 1, n=len(parts)), k / max(1, len(parts)))
-        raw = llm.chat(model, [{"role": "user", "content": SPLIT_PROMPT.format(text=chunk)}], num_ctx=num_ctx,
-                       temperature=0.0, json_mode=True, cancel=cancel, keep_alive=EX.KEEP_ALIVE,
-                       num_predict=int(len(chunk) / 2.2) + 300, stop_json=True)
+
+    def ask(chunk: str) -> str:
+        return llm.chat(model, [{"role": "user", "content": SPLIT_PROMPT.format(text=chunk)}], num_ctx=num_ctx,
+                        temperature=0.0, json_mode=True, cancel=cancel, keep_alive=EX.KEEP_ALIVE,
+                        num_predict=int(len(chunk) / 2.2) + 300, stop_json=True)
+
+    def answers():
+        """Odpowiedzi do kolejnych części: lokalnie po jednej, w chmurze równolegle (kolejność zostaje)."""
+        if cloud:
+            ready = 0
+
+            def done(_i, _r) -> None:
+                nonlocal ready
+                ready += 1
+                prog(tr("AI rozpoznaje pytania… część {k} z {n}", k=ready, n=len(parts)), ready / len(parts))
+            results = run_parallel(parts, ask, workers(llm), cancel, done)
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            error = first_stop(results) or next((r.error for r in results if r.error is not None), None)
+            if error is not None:              # bez jednej części zabrakłoby pytań – lepiej powiedzieć, że się nie udało
+                raise error
+            yield from (r.value for r in results)
+            return
+        for k, chunk in enumerate(parts):
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            prog(tr("AI rozpoznaje pytania… część {k} z {n}", k=k + 1, n=len(parts)), k / max(1, len(parts)))
+            yield ask(chunk)
+    for raw in answers():
         # i18n: nie – wzorce / klucze JSON z promptu
         for d in EX._parse_questions(raw) or EX._salvage(raw, ("tresc", "treść")):
             q = _from_ai(d)
@@ -622,8 +651,8 @@ class NoteIndex:
                 scores[i] = scores.get(i, 0.0) + idf * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * self.lens[i] / self.avg))
         return sorted(((s, i) for i, s in scores.items() if s > 0), key=lambda x: (-x[0], x[1]))
 
-    def for_question(self, q: dict) -> list[int]:
-        """Najlepsze kawałki dla pytania (treść + wszystkie opcje jako zapytanie), razem do Q_BUDGET znaków."""
+    def for_question(self, q: dict, budget: int = Q_BUDGET, pieces: int = Q_PIECES) -> list[int]:
+        """Najlepsze kawałki dla pytania (treść + wszystkie opcje jako zapytanie), razem do budget znaków."""
         query = q["text"] + " " + " ".join(o[1] for o in q["options"])
         out, used = [], 0
         top = None
@@ -633,11 +662,11 @@ class NoteIndex:
             if s < 0.35 * top and out:
                 break
             L = len(self.pieces[i][1])
-            if used + L > Q_BUDGET and out:
+            if used + L > budget and out:
                 continue
             out.append(i)
             used += L
-            if len(out) >= Q_PIECES:
+            if len(out) >= pieces:
                 break
         return out
 
@@ -792,10 +821,12 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
         results[:] = (results + [None] * len(qs))[:len(qs)]
     guess = bool(test.get("guess"))
     num_ctx = min(num_ctx, EX.EXAM_CTX)
+    llm = Meter(llm)
+    cloud = is_cloud(llm)
     t_start = time.monotonic()
     dl = EX._Deadline(cancel, t_start + budget_s)
     test["model"] = model
-    if prepare:
+    if prepare and not cloud:            # w chmurze nie ma czego zwalniać ani ładować
         prog(tr("Zwalniam pamięć po innych modelach i ładuję model AI…"), -1)
         freed = llm.unload_others(model) if hasattr(llm, "unload_others") else []
         load_s = llm.preload(model, num_ctx, EX.KEEP_ALIVE) if hasattr(llm, "preload") else 0.0
@@ -810,7 +841,7 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
     picks: dict[int, list[int]] = {}
     no_frag = []
     for i in todo:
-        picks[i] = index.for_question(qs[i])
+        picks[i] = index.for_question(qs[i], CLOUD_Q_BUDGET, CLOUD_Q_PIECES) if cloud else index.for_question(qs[i])
         if not picks[i] and not guess:
             no_frag.append(i)
     if no_frag:                       # nic w notatkach nie pasuje – „nie wiem” bez pytania modelu
@@ -822,30 +853,27 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
         todo = [i for i in todo if i not in upd]
         if on_results:
             on_results(upd)
-    # partie: kolejne pytania, aż PER_BATCH albo POOL_BUDGET znaków fragmentów
-    batches: list[list[int]] = []
-    cur: list[int] = []
-    pool: set = set()
-    for i in todo:
-        new = set(picks[i]) - pool
-        size = sum(len(index.text(p)) for p in pool | new)
-        if cur and (len(cur) >= PER_BATCH or size > POOL_BUDGET):
+
+    def split(todo: list[int], per_batch: int, budget: int) -> list[list[int]]:
+        """Partie: kolejne pytania, aż per_batch albo budget znaków fragmentów."""
+        batches: list[list[int]] = []
+        cur: list[int] = []
+        pool: set = set()
+        for i in todo:
+            new = set(picks[i]) - pool
+            size = sum(len(index.text(p)) for p in pool | new)
+            if cur and (len(cur) >= per_batch or size > budget):
+                batches.append(cur)
+                cur, pool = [], set()
+                new = set(picks[i])
+            cur.append(i)
+            pool |= new
+        if cur:
             batches.append(cur)
-            cur, pool = [], set()
-            new = set(picks[i])
-        cur.append(i)
-        pool |= new
-    if cur:
-        batches.append(cur)
-    timed_out = False
-    gen_s, gen_n = 0.0, 0
-    done = sum(1 for r in results if r is not None and r.get("status") != "timeout")
-    for b_no, batch in enumerate(batches):
-        if dl.user():
-            break
-        if dl.left() <= 0 or (gen_n and dl.left() < 0.5 * gen_s / gen_n * len(batch)):
-            timed_out = True
-            break
+        return batches
+
+    def build(batch: list[int]) -> tuple[str, list[int], dict]:
+        """(polecenie, kawałki notatek w partii, numer kawałka w poleceniu)."""
         pool_ids: list[int] = []
         for i in batch:
             for p in picks[i]:
@@ -854,8 +882,62 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
         num = {p: k for k, p in enumerate(pool_ids, 1)}
         frags = "\n\n".join(f"[{num[p]}] ({index.title(p)})\n{index.text(p)}" for p in pool_ids) or "(brak)"  # i18n: nie
         qtext = "\n\n".join(_q_block(f"Q{k}", qs[i], [num[p] for p in picks[i]]) for k, i in enumerate(batch, 1))
-        prompt = SOLVE_PROMPT.format(guess=GUESS_RULE if guess else "", fragments=frags, questions=qtext,
-                                     guess_field=', "zgaduje": ""' if guess else "")
+        return SOLVE_PROMPT.format(guess=GUESS_RULE if guess else "", fragments=frags, questions=qtext,
+                                   guess_field=', "zgaduje": ""' if guess else ""), pool_ids, num
+
+    def judge(batch: list[int], raw: str, pool_ids: list[int], num: dict, partial: bool,
+              retry: Optional[list] = None) -> tuple[dict, Counter]:
+        """Wyniki partii z odpowiedzi modelu. partial – odpowiedź urwana limitem czasu (brakujące pytania zostają do
+        dokończenia). retry – lista, na którą trafiają pytania pominięte przez model (zamiast „nie wiem”)."""
+        by_id: dict = {}
+        for k, d in enumerate(_parse_answers(raw)):
+            qid = str(d.get("id") or "").strip().upper().lstrip("[").rstrip("]")
+            if not re.fullmatch(r"Q\d+", qid):
+                qid = f"Q{k + 1}"
+            by_id.setdefault(qid, d)
+        texts = [index.title(p) + "\n" + index.text(p) for p in pool_ids]
+        upd, b_stat = {}, Counter()
+        for k, i in enumerate(batch, 1):
+            d = by_id.get(f"Q{k}")
+            if d is None:
+                if partial:
+                    continue             # nie zdążyło przyjść – zostaje do dokończenia
+                b_stat["missing"] += 1
+                if retry is not None:
+                    retry.append(i)
+                    continue
+                r = _empty("unknown")
+                r["why"] = tr("Model nie podał odpowiedzi na to pytanie.")
+            else:
+                r = _judge(qs[i], d, picks[i], num, texts, pool_ids, index, guess)
+                b_stat[r["status"]] += 1
+            results[i] = r
+            upd[i] = r
+        return upd, b_stat
+    batches = [] if cloud else split(todo, PER_BATCH, POOL_BUDGET)
+    timed_out = False
+    gen_s, gen_n = 0.0, 0
+    done = sum(1 for r in results if r is not None and r.get("status") != "timeout")
+    broken: Optional[BaseException] = None
+
+    def count_usage() -> None:
+        test["ai_usage"] = merge_usage(usage0, llm.usage())
+
+    def keep() -> None:
+        count_usage()
+        if save:
+            save(test)
+    usage0 = test.get("ai_usage")
+    if cloud:
+        timed_out, broken = _solve_parallel(llm, model, num_ctx, todo, split, build, judge, dl, prog, stats, n_all, done,
+                                            on_results, keep)
+    for b_no, batch in enumerate(batches):
+        if dl.user():
+            break
+        if dl.left() <= 0 or (gen_n and dl.left() < 0.5 * gen_s / gen_n * len(batch)):
+            timed_out = True
+            break
+        prompt, pool_ids, num = build(batch)
         per_q = gen_s / gen_n if gen_n else None
         t_b = time.monotonic()
         left_n = sum(len(b) for b in batches[b_no:])
@@ -886,30 +968,8 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
             timed_out = True
             raw = "".join(got)
         dt = time.monotonic() - t_b
-        items = _parse_answers(raw)
-        by_id = {}
-        for k, d in enumerate(items):
-            qid = str(d.get("id") or "").strip().upper().lstrip("[").rstrip("]")
-            if not re.fullmatch(r"Q\d+", qid):
-                qid = f"Q{k + 1}"
-            by_id.setdefault(qid, d)
-        texts = [index.title(p) + "\n" + index.text(p) for p in pool_ids]
-        upd = {}
-        b_stat = Counter()
-        for k, i in enumerate(batch, 1):
-            d = by_id.get(f"Q{k}")
-            if d is None:
-                if timed_out:
-                    continue             # nie zdążyło przyjść – zostaje do dokończenia
-                r = _empty("unknown")
-                r["why"] = tr("Model nie podał odpowiedzi na to pytanie.")
-                b_stat["missing"] += 1
-            else:
-                r = _judge(qs[i], d, picks[i], num, texts, pool_ids, index, guess)
-                b_stat[r["status"]] += 1
-            results[i] = r
-            upd[i] = r
-            done += 1
+        upd, b_stat = judge(batch, raw, pool_ids, num, timed_out)
+        done += len(upd)
         if not timed_out:
             gen_s += dt
             gen_n += len(batch)
@@ -926,6 +986,11 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
                  ", ".join(f"{k} {v}" for k, v in b_stat.items()) or "0")
         if timed_out:
             break
+    count_usage()
+    if broken is not None:                # to, co już jest, zostaje – resztę można dokończyć później
+        if save:
+            save(test)
+        raise broken
     if timed_out:
         for i, r in enumerate(results):
             if r is None:
@@ -939,6 +1004,81 @@ def solve_test(library: Path, test: dict, llm, model: str, num_ctx: int = EX.EXA
     if save:
         save(test)
     return test
+
+
+def _solve_parallel(llm, model: str, num_ctx: int, todo: list[int], split: Callable, build: Callable, judge: Callable,
+                    dl, prog: Callable[[str, float], None], stats: dict, n_all: int, done0: int,
+                    on_results: Optional[Callable[[dict], None]], save: Callable[[], None],
+                    ) -> tuple[bool, Optional[BaseException]]:
+    """Rozwiązywanie w chmurze: partie równolegle; pytania, które model pominął albo których partia się nie udała,
+    dostają jedną ponowną próbę w mniejszych partiach. Zwraca (koniec czasu, błąd przerywający pracę)."""
+    par, done = workers(llm), done0
+    eta = timing.Eta(len(todo), timing.cloud_batches_s(len(todo), CLOUD_PER_BATCH, par, timing.CLOUD_SOLVE_Q_S))
+
+    def show() -> None:
+        prog(_eta_text(done, n_all, min(eta.left(done - done0), max(0.0, dl.left()))), done / max(1, n_all))
+    for attempt in range(2):
+        if not todo or dl.is_set():
+            break
+        again: list[int] = []
+        jobs = [(b, *build(b)) for b in split(todo, CLOUD_PER_BATCH if attempt == 0 else PER_BATCH, CLOUD_POOL)]
+
+        def ask(job) -> tuple[str, bool]:
+            batch, prompt = job[0], job[1]
+            got: list[str] = []
+            try:
+                return llm.chat(model, [{"role": "user", "content": prompt}], num_ctx=num_ctx, temperature=0.0,
+                                json_mode=True, cancel=dl, on_token=got.append,
+                                num_predict=CLOUD_TOK_PER_Q * len(batch) + 200, stop_json=True), False
+            except Cancelled:
+                if dl.user() or not got:
+                    raise
+                return "".join(got), True
+
+        def finished(k: int, r) -> None:
+            nonlocal done
+            batch, _prompt, pool_ids, num = jobs[k]
+            if r.error is not None:
+                if not isinstance(r.error, Cancelled):
+                    log.warning("Test, partia %d: %s", k + 1, r.error)
+                    again.extend(batch)
+                return
+            raw, partial = r.value
+            upd, b_stat = judge(batch, raw, pool_ids, num, partial, again if attempt == 0 else None)
+            done += len(upd)
+            stats["calls"] += 1
+            if on_results and upd:
+                on_results(upd)
+            save()
+            log.info("Test (chmura) partia %d/%d: %d pytań, %d fragm.; %s", k + 1, len(jobs), len(batch), len(pool_ids),
+                     ", ".join(f"{x} {v}" for x, v in b_stat.items()) or "0")
+            show()
+        show()
+        results = run_parallel(jobs, ask, par, dl, finished)
+        if dl.user():
+            save()                       # test można potem dokończyć
+            raise Cancelled()
+        stop = first_stop(results)
+        if stop is not None:
+            return False, stop
+        if attempt == 1:
+            errors = [r.error for r in results if r.error is not None and not isinstance(r.error, Cancelled)]
+            if errors:
+                return False, errors[0]
+        todo = sorted(again)
+    if dl.user():
+        save()
+        raise Cancelled()
+    return dl.is_set() and done < n_all, None
+
+
+def estimate_tokens(questions: list[dict], notes_chars: int) -> int:
+    """Szacunek zużycia chmury (wejście + odpowiedzi) dla testu; notes_chars – ile znaków mają notatki z zakresu."""
+    n = len(questions)
+    calls = -(-n // CLOUD_PER_BATCH)
+    pool = min(CLOUD_POOL, notes_chars, int(CLOUD_PER_BATCH * CLOUD_Q_BUDGET * 0.7))      # fragmenty się powtarzają
+    text = sum(len(q["text"]) + sum(len(o[1]) + 4 for o in q["options"]) + 80 for q in questions)
+    return int((calls * (pool + len(SOLVE_PROMPT)) + text) / 3.2 + n * TOK_PER_Q + calls * 400)
 
 
 def _judge(q: dict, d: dict, own: list[int], num: dict, texts: list[str], pool_ids: list[int],

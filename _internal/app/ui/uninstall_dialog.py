@@ -6,7 +6,7 @@ from __future__ import annotations
 import threading
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QMessageBox, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from ..config import APP_NAME
 from ..i18n import gb, tn, tr
@@ -43,6 +43,7 @@ class _ItemRow(QWidget):
         self.size = label(_size_text(item.size), "secondary")
         self.size.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
         self.size.setMinimumWidth(70)
+        self._show_size()
         texts = QVBoxLayout()
         texts.setSpacing(2)
         texts.addWidget(self.title)
@@ -56,7 +57,6 @@ class _ItemRow(QWidget):
         h.addWidget(self.size, 0, Qt.AlignmentFlag.AlignTop)
         if not item.enabled:
             self.title.setObjectName("secondary")
-            self.size.setText("")
         else:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -71,8 +71,11 @@ class _ItemRow(QWidget):
 
     def set_size(self, n: int):
         self.item.size = n
-        if self.item.enabled:
-            self.size.setText(_size_text(n))
+        self._show_size()
+
+    def _show_size(self):
+        # klucze i logowania nie zajmują miejsca – bez „0 MB”
+        self.size.setText(_size_text(self.item.size) if self.item.enabled and self.item.key != "accounts" else "")
 
 
 class UninstallDialog(QDialog):
@@ -101,7 +104,15 @@ class UninstallDialog(QDialog):
             r.toggled.connect(self._changed)
             g.add(r)
             self.rows[it.key] = r
-        v.addWidget(g)
+        # lista jest przewijana, gdy nie mieści się na ekranie (dużo pozycji, mały laptop)
+        self.group = g
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.viewport().setAutoFillBackground(False)
+        self.scroll.setWidget(g)
+        g.setAutoFillBackground(False)
+        v.addWidget(self.scroll)
         self.total = label("", "title3")
         self.total_note = label("", "footnote", wrap=True)
         v.addSpacing(4)
@@ -129,6 +140,8 @@ class UninstallDialog(QDialog):
     # ------------------------------------------------------------------ wysokość z zawijanymi opisami
     def _fit_height(self):
         lay = self.layout()
+        rows = self.group.heightForWidth(max(200, self.width() - 48))
+        self.scroll.setFixedHeight(min(rows, max(240, self.screen().availableGeometry().height() - 330)))
         if lay is not None and lay.hasHeightForWidth():
             need = lay.totalHeightForWidth(self.width())
             if need != self.minimumHeight():

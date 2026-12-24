@@ -92,7 +92,7 @@ class ProfileCard(QWidget):
         tw = right - (x + 28) - (30 if self.selected else 0)
         f = QFont(TH.DISPLAY_FAMILY)
         f.setWeight(QFont.Weight.DemiBold)
-        for px in (21, 20, 19, 18, 17, 16):        # długa nazwa w wąskiej karcie – mniejszy font zamiast „…”
+        for px in (21, 20, 19, 18, 17, 16, 15, 14):        # długa nazwa w wąskiej karcie – mniejszy font zamiast „…”
             f.setPixelSize(px)
             if QFontMetrics(f).horizontalAdvance(self.title) <= tw:
                 break

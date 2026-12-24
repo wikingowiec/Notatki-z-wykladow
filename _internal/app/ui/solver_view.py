@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog, QH
 
 from .. import exam as EX
 from .. import solver as S
+from ..ai import ai_mode
+from ..ai_tasks import cloud_note, is_cloud, tokens_text
 from ..storage import list_lectures
 from .controls import (ChoiceCombo, GroupSection, Heading, SegmentedControl, Sheet, ToggleSwitch, hbox, label,
                        set_icon, show_if, style_combo)
@@ -210,7 +212,7 @@ class SolverView(QWidget):
             from .exam_tab import exam_llm
             c = exam_llm(s, speed, "solver")
             llm, model = c.backend, c.model
-            if prepare:
+            if prepare and not is_cloud(llm):
                 prog(tr("Zwalniam pamięć po innych modelach i ładuję model AI…"), -1)
                 llm.unload_others(model)
                 llm.preload(model, c.num_ctx, EX.KEEP_ALIVE)
@@ -258,6 +260,7 @@ class SolverView(QWidget):
         v.addLayout(head)
         self.pv_note = label("", "footnote", wrap=True)
         v.addWidget(self.pv_note)
+        self.pv_cost = label("", "footnote", wrap=True)       # chmura: szacunek tokenów przed startem
         self.pv_view = Reader(max_width=860, pad=24)
         self.pv_view.internal_link.connect(self._pv_link)
         v.addWidget(self.pv_view, 1)
@@ -268,6 +271,7 @@ class SolverView(QWidget):
         self.btn_solve.setObjectName("big")
         set_icon(self.btn_solve, "sparkles", "on_accent", 17)
         self.btn_solve.clicked.connect(self.solve)
+        v.addWidget(self.pv_cost)
         v.addWidget(hbox(self.btn_ai, "stretch", self.btn_solve))
         outer.addStretch()
         outer.addWidget(col, 20)
@@ -278,6 +282,11 @@ class SolverView(QWidget):
         self.questions = qs
         self._render_preview()
         self.stack.setCurrentIndex(1)
+
+    def _notes_chars(self) -> int:
+        kind, value = self.scope.currentData() or ("all", "")
+        spec = EX.ExamSpec(scope=kind, value=value)
+        return sum(l.notes_path.stat().st_size for l in EX.scope_lectures(self.settings.library_path(), spec))
 
     def _render_preview(self):
         t = T()
@@ -293,6 +302,10 @@ class SolverView(QWidget):
             notes.append(tr("Niektóre numery pytań się powtarzają – sprawdź, czy pytanie nie jest rozdzielone."))
         self.pv_note.setText(" ".join(notes))
         show_if(self.pv_note, notes)
+        cloud = bool(qs) and ai_mode(self.settings) == "cloud"
+        if cloud:
+            self.pv_cost.setText(tokens_text(S.estimate_tokens(qs, self._notes_chars())))
+        show_if(self.pv_cost, cloud)
         self.btn_solve.setEnabled(bool(qs) and not self.runner.busy)
         link = f"color:{t.accent}; text-decoration:none"
         rows = []
@@ -528,6 +541,9 @@ class SolverView(QWidget):
             sub.append(tr("Notatki: {scope}", scope=test["scope_title"]))
         if secs and not running:
             sub.append(tr("czas: {m} min", m=max(1, round(secs / 60))))
+        used = cloud_note(test.get("ai_usage"))
+        if used and not running:
+            sub.append(used)
         self.res_sub.setText(" · ".join(sub))
         left = sm["timeout"]
         if not running and left:

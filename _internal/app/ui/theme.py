@@ -300,6 +300,7 @@ _ICONS = {
     "chevron-down": '<path d="M5.5 9.5L12 16l6.5-6.5"/>',
     "chevron-right": '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
+    "cloud": '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 5.8 5.8 0 0 1 11.2 1.2A3.9 3.9 0 0 1 17 18.5z"/>',
     "calendar": '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     "clock": '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     "pencil-note": '<path d="M6 3.5h8.5L19 8v6"/><path d="M14 3.5V8h5"/><path d="M6 3.5A1.5 1.5 0 0 0 4.5 5v14A1.5 1.5 0 0 0 6 20.5h6"/><path d="M14.5 21l.6-2.6 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/>',

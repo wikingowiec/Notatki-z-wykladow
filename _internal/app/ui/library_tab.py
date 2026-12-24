@@ -22,6 +22,8 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QStyledItemDelegate, Q
                                QPushButton, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 from .. import jobs
+from ..ai import ai_mode
+from ..ai_tasks import WAITING, cloud_note, wait_reason
 from ..exporters import anchorize, export_anki, export_html, export_pdf, md_to_html
 from ..notes_doc import with_toc
 from ..notes_pipeline import lecture_lang, notes_lang
@@ -401,6 +403,10 @@ class LibraryTab(QWidget):
         self.meta = label("", "secondary", wrap=True)
         self.pill = StatusPill()
         self.error = label("", "errorText", wrap=True)
+        self.btn_retry = QPushButton(tr("Spróbuj ponownie"))      # „czeka na AI”: transkrypcja jest, chmura zawiodła
+        self.btn_retry.setToolTip(tr("Gotowe części notatek nie przepadły – AI dokończy tylko resztę."))
+        self.btn_retry.clicked.connect(lambda: self.generate_notes(use_cache=True))
+        self.usage = label("", "footnote", wrap=True)             # zużycie AI w chmurze
 
         self.btn_notes = QPushButton(tr("Generuj notatki"))
         self.btn_notes.setObjectName("primary")
@@ -465,6 +471,8 @@ class LibraryTab(QWidget):
         head_text.addLayout(ml)
         head_text.addWidget(self.title)
         head_text.addWidget(self.error)
+        head_text.addWidget(self.btn_retry, 0, Qt.AlignmentFlag.AlignLeft)
+        head_text.addWidget(self.usage)
         actions = hbox(self.btn_learn, self.btn_make_cards, self.btn_notes, self.btn_share, self.btn_more, spacing=4)
         actions.layout().insertSpacing(3, 6)
         head = AdaptiveBox(threshold=760, spacing=16, vspacing=10)
@@ -511,7 +519,8 @@ class LibraryTab(QWidget):
         self.notes_view = Reader(max_width=640, pad=34)
         self.notes_empty_btn = QPushButton(tr("Generuj notatki"))
         self.notes_empty_btn.setObjectName("primary")
-        self.notes_empty_btn.clicked.connect(lambda: self.generate_notes())
+        self.notes_empty_btn.clicked.connect(lambda: self.generate_notes(
+            use_cache=self.current is not None and self.current.meta.status == WAITING))
         self.notes_empty = EmptyState("sparkles", tr("Brak notatek"),
                                       tr("Lokalny model AI przygotuje podsumowanie i notatki według slajdów "
                                       "(fiszki – na życzenie). Nic nie jest wysyłane do internetu."), self.notes_empty_btn)
@@ -875,6 +884,8 @@ class LibraryTab(QWidget):
                 progress = frac
             elif m.status == "nagrywanie":
                 status = (tr("Nagrywanie"), "red")
+            elif m.status == WAITING:
+                status = (tr("Czeka na AI"), "orange")
             elif lec.notes_path.exists():
                 status = (tr("Gotowe"), "blue") if m.status != "błąd" else (tr("Błąd"), "red")  # i18n: nie
             else:
@@ -955,6 +966,9 @@ class LibraryTab(QWidget):
         n_cards, due = card_stats(lec)
         if busy_here:
             self.pill.set("AI pracuje", "blue")
+        elif m.status == WAITING:
+            why = wait_reason(m.ai_wait)
+            self.pill.set(tr("Czeka na AI") + (f" – {why}" if why else ""), "orange")
         elif m.status == "błąd":  # i18n: nie
             self.pill.set(tr("Błąd"), "red")
         elif not has_notes:
@@ -975,7 +989,18 @@ class LibraryTab(QWidget):
             tips.append(tr("Wykład: {get}, notatki: {get2}", get=lang_name(src), get2=lang_name(dst)))
         self.meta.setToolTip("\n".join(t for t in tips if t))
         self.error.setText(tr("Ostatnia próba nie powiodła się: {error}", error=m.error) if m.error and not busy_here else "")
+        waiting = m.status == WAITING and not busy_here
+        if waiting:
+            self.error.setText(tr("Transkrypcja jest gotowa, a notatki czekają na AI. {why}", why=m.error))
+        self.error.setObjectName("secondary" if waiting else "errorText")      # to nie awaria wykładu – bez czerwieni
+        self.error.style().unpolish(self.error)
+        self.error.style().polish(self.error)
         show_if(self.error, self.error.text())
+        show_if(self.btn_retry, waiting)
+        self.btn_retry.setEnabled(not self.runner.busy)
+        used = cloud_note(m.ai_usage)
+        self.usage.setText(used)
+        show_if(self.usage, used)
         # główny przycisk: nauka z fiszek; bez notatek – generowanie
         self.btn_learn.setText(tn(n_cards, "Ucz się · {n} fiszka", "Ucz się · {n} fiszki", "Ucz się · {n} fiszek"))
         self.btn_learn.setToolTip(tr("Do powtórki dziś: {due}", due=due) if due else tr("Wszystkie fiszki tego wykładu"))
@@ -989,7 +1014,7 @@ class LibraryTab(QWidget):
         self.cards_empty.text.setText(
             tr("Fiszki powstają tylko na życzenie. Zrobię je z gotowych notatek – bez ponownej transkrypcji.")
             if has_notes else tr("Najpierw wygeneruj notatki – potem zrobisz z nich fiszki."))
-        show_if(self.btn_notes, not has_notes)
+        show_if(self.btn_notes, not has_notes and not waiting)
         self.btn_notes.setEnabled(not self.runner.busy)
         self.act_regen.setText(tr("Generuj ponownie") if has_notes else tr("Generuj notatki"))
         self.act_regen.setEnabled(not self.runner.busy)
@@ -1014,6 +1039,7 @@ class LibraryTab(QWidget):
     def _render_notes(self):
         lec, gen = self.current, self._gen
         if not lec.notes_path.exists():
+            self._describe_empty()
             self.notes_stack.setCurrentIndex(1)
             return
         self.notes_stack.setCurrentIndex(0)
@@ -1037,6 +1063,17 @@ class LibraryTab(QWidget):
                 QTimer.singleShot(30, lambda a=self._pending_anchor: self.notes_view.scrollToAnchor(a))
                 self._pending_anchor = None
         run_async(lambda: build_notes(folder, md, dpr, toc=toc, no_title=True), done)
+
+    def _describe_empty(self):
+        """Pusty stan mówi prawdę o tym, dokąd idzie tekst."""
+        cloud = ai_mode(self.settings) == "cloud"
+        self.notes_empty.text.setText(
+            tr("AI w chmurze przygotuje podsumowanie i notatki według slajdów (fiszki – na życzenie). Dostawca AI dostanie "
+               "tekst wykładu, a jeśli na to pozwalasz, także obrazy slajdów. Nagranie nie opuszcza komputera.") if cloud
+            else tr("Lokalny model AI przygotuje podsumowanie i notatki według slajdów "
+                    "(fiszki – na życzenie). Nic nie jest wysyłane do internetu."))
+        waiting = self.current is not None and self.current.meta.status == WAITING
+        self.notes_empty_btn.setText(tr("Spróbuj ponownie") if waiting else tr("Generuj notatki"))
 
     def _render_slides(self):
         from .slide_views import SlideInfo
@@ -1712,6 +1749,8 @@ class LibraryTab(QWidget):
         if ok and cards_job and cards_job[2].get("added", 0) <= 0:
             QMessageBox.information(self, tr("Fiszki"),
                                     tr("Nie przybyło nowych fiszek – model powtarzał pytania, które już masz."))
+        if not ok and lecture is not None and Lecture(lecture.folder).meta.status == WAITING:
+            return                      # powód i „Spróbuj ponownie” są przy wykładzie – bez okna z błędem
         if not ok and "anulowano" not in msg:
             QMessageBox.warning(self, "Nie udało się", msg)
 

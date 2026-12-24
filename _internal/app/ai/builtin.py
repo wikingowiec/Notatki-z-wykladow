@@ -206,10 +206,10 @@ class BuiltinBackend(LLMBackend):
     def status(self) -> tuple[bool, str]:
         have = self.list_models()
         if not engine.installed():
-            return False, (tr("Silnik AI nie jest pobrany. Pobierz go w Ustawieniach → Notatki AI.") if have else
-                           tr("AI na tym komputerze nie jest jeszcze pobrane. Pobierz je w Ustawieniach → Notatki AI."))
+            return False, (tr("Silnik AI nie jest pobrany. Pobierz go w Ustawieniach → AI.") if have else
+                           tr("AI na tym komputerze nie jest jeszcze pobrane. Pobierz je w Ustawieniach → AI."))
         if not have:
-            return False, tr("Brakuje modelu AI. Pobierz go w Ustawieniach → Notatki AI.")
+            return False, tr("Brakuje modelu AI. Pobierz go w Ustawieniach → AI.")
         err = "" if engine.server.alive else engine.server.recent_error()
         return not err, err
 
@@ -246,7 +246,7 @@ class BuiltinBackend(LLMBackend):
         if not variant:
             raise LLMError(self.status()[1])
         if not engine.has_model(model):
-            raise LLMError(tr("Model {name} nie jest pobrany. Pobierz go w Ustawieniach → Notatki AI.",
+            raise LLMError(tr("Model {name} nie jest pobrany. Pobierz go w Ustawieniach → AI.",
                               name=catalog.MODELS[model].title))
         hw = getattr(self.settings, "hw_info", None) or {}
         engine.server.ensure(variant, model, min(num_ctx, self.max_ctx(model)), perf.cpu_threads(hw), cancel)

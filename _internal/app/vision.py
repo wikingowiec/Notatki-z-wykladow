@@ -92,6 +92,9 @@ def describe_slides(lecture: Lecture, llm, model: str, lang: str = "pl",
     def stale(v: dict) -> bool:          # starsze opisy nie mają „lang” – powstały w języku wykładu
         return v.get("model") != model or v.get("lang", src or lang) != lang
     todo = [s for s in slides if stale(s.get("vision") or {}) and s.get("file")]
+    from .ai_tasks import is_cloud
+    if is_cloud(llm):
+        return _describe_parallel(lecture, llm, model, lang, src, data, todo, progress, cancel)
     done = 0
     for k, sl in enumerate(todo, 1):
         if cancel is not None and cancel.is_set():
@@ -120,6 +123,44 @@ def describe_slides(lecture: Lecture, llm, model: str, lang: str = "pl",
     if done:
         lecture.save_slides(data)
     llm.unload(model)          # zwolnij kartę graficzną dla modelu notatek
+    return done
+
+
+def _describe_parallel(lecture: Lecture, llm, model: str, lang: str, src: str, data: dict, todo: list[dict],
+                       progress, cancel) -> int:
+    """Chmura: kilka slajdów naraz. Gotowe opisy zapisują się na bieżąco, więc nie przepadną, gdy zniknie internet."""
+    from .ai import Cancelled
+    from .ai_tasks import code_of, first_stop, run_parallel, stops, workers
+    todo = [s for s in todo if (lecture.folder / s["file"]).exists()]
+    done = finished = 0
+
+    def on_done(k: int, r) -> None:
+        nonlocal done, finished
+        finished += 1
+        if r.error is None and r.value is not None:
+            todo[k]["vision"] = {"model": model, "lang": lang, **r.value}
+            done += 1
+            if done % 8 == 0:
+                lecture.save_slides(data)
+        elif r.error is not None and not isinstance(r.error, Cancelled):
+            log.warning("opis slajdu %s: %s", todo[k].get("index"), r.error)
+        if progress:
+            progress(tr("Opisywanie slajdów: {k}/{n}", k=finished, n=len(todo)), finished / len(todo))
+    if progress and todo:
+        progress(tr("Opisywanie slajdów: {k}/{n}", k=0, n=len(todo)), 0.0)
+    results = run_parallel(todo, lambda s: describe_slide(llm, model, lecture.folder / s["file"], lang,
+                                                          lecture.meta.subject, cancel, src=src),
+                           workers(llm), cancel, on_done,
+                           stop=lambda e: stops(e) or code_of(e) == "images")    # model nie widzi obrazów
+    if done:
+        lecture.save_slides(data)
+    if cancel is not None and cancel.is_set():
+        raise Cancelled()
+    error = first_stop(results)
+    if error is None and todo and not done:       # żaden się nie udał – niech wołający powie dlaczego
+        error = next((r.error for r in results if r.error is not None and not isinstance(r.error, Cancelled)), None)
+    if error is not None:
+        raise error
     return done
 
 

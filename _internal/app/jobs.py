@@ -100,16 +100,21 @@ def _notes_llm(settings: Settings, progress: Progress, cancel: threading.Event, 
     from .ai import LLMError, get_llm
     c = get_llm(settings, "notes")
     llm, model = c.backend, c.model
-    ok, why = llm.status()
-    if not ok and llm.kind != "ollama":
-        raise LLMError(why)
-    if not ok:
+    if llm.kind != "ollama":
+        from .ai_tasks import check_ready
+        check_ready(llm, settings)
+    elif not llm.status()[0]:
         raise LLMError(tr("Ollama nie działa. Zainstaluj ją z https://ollama.com/download i uruchom, "
                        "a potem kliknij „{button}”.", button=button))
     if llm.is_local and not llm.has_model(model):
         progress(tr("Pobieranie modelu {model} (jednorazowo)…", model=model), 0)
         llm.ensure_model(model, progress=lambda st, f: progress(tr("Pobieranie modelu: {st}", st=st), f), cancel=cancel)
     return c
+
+
+def _add_usage(lecture: Lecture, meter) -> None:
+    from .ai_tasks import merge_usage
+    lecture.meta.ai_usage = merge_usage(lecture.meta.ai_usage, meter.usage())
 
 
 def generate_flashcards(lecture: Lecture, settings: Settings, progress: Progress, cancel: threading.Event,
@@ -120,24 +125,51 @@ def generate_flashcards(lecture: Lecture, settings: Settings, progress: Progress
         raise RuntimeError(tr("Ten wykład nie ma jeszcze notatek – najpierw wygeneruj notatki."))
     before = len(lecture.load_flashcards())
     c = _notes_llm(settings, progress, cancel, tr("Wygeneruj fiszki"))
-    llm, model = c.backend, c.model
+    from .ai_tasks import Meter
+    llm, model = Meter(c.backend), c.model
     try:
         progress(tr("Fiszki: czytam notatki…"), 0.0)
         cards = make(lecture, settings, progress, cancel, llm=llm, model=model, num_ctx=c.num_ctx)
         if not lecture.meta.make_flashcards:          # użytkownik chce fiszek z tego wykładu – także po ponownym
             lecture.meta.make_flashcards = True       # generowaniu notatek
-            lecture.save_meta()
         return len(cards) - before
     finally:
+        _add_usage(lecture, llm)
+        lecture.save_meta()
         llm.unload(model)   # zwolnij pamięć karty graficznej
 
 
 def generate_notes(lecture: Lecture, settings: Settings, progress: Progress, cancel: threading.Event,
                    on_token: Optional[Callable[[str], None]] = None, use_cache: bool = False) -> None:
+    """Notatki wykładu. Gdy zawiedzie AI w chmurze (sieć, konto, limit), wykład nie jest „błędny”: dostaje stan
+    „czeka na AI” (ai_tasks.WAITING) z powodem, a gotowe części zostają na dysku. Wyjątek i tak leci dalej."""
+    from .ai import ai_mode
+    from .ai_tasks import WAITING, code_of
+    if ai_mode(settings) == "cloud" and not use_cache:
+        # od nowa: bez starych odpowiedzi – inaczej „Spróbuj ponownie” po przerwie wzięłoby je z poprzednich notatek
+        for name in ("notes_cache.json", RESUME_FILE):
+            (lecture.folder / name).unlink(missing_ok=True)
+    try:
+        _generate_notes(lecture, settings, progress, cancel, on_token, use_cache)
+    except Exception as e:
+        if code_of(e) and not cancel.is_set():
+            log.info("Notatki czekają na AI (%s)", code_of(e))
+            lecture.meta.status, lecture.meta.error, lecture.meta.ai_wait = WAITING, str(e), code_of(e)
+            lecture.save_meta()
+        raise
+
+
+RESUME_FILE = "ai_resume.json"      # odpowiedzi chmury z przerwanego zadania (znika po udanym zakończeniu)
+
+
+def _generate_notes(lecture: Lecture, settings: Settings, progress: Progress, cancel: threading.Event,
+                    on_token: Optional[Callable[[str], None]], use_cache: bool) -> None:
     from .notes_pipeline import generate
     from .ai import get_llm
+    from .ai_tasks import Meter, Resume, is_cloud
     c = _notes_llm(settings, progress, cancel, tr("Generuj notatki"))
-    llm, model = c.backend, c.model
+    resume = Resume(c.backend, lecture.folder / RESUME_FILE) if is_cloud(c.backend) else None
+    llm, model = Meter(resume or c.backend), c.model
     vision = None
     if getattr(settings, "describe_slides", True) and lecture.load_slides().get("slides"):
         vision = get_llm(settings, "vision").model or None       # "" = bez opisów slajdów
@@ -160,12 +192,15 @@ def generate_notes(lecture: Lecture, settings: Settings, progress: Progress, can
                  progress=progress, on_token=on_token, cancel=cancel, use_cache=use_cache, vision_model=vision,
                  reuse_models=reuse)
         lecture.meta.status = "gotowy"
-        lecture.meta.error = ""
+        lecture.meta.error = lecture.meta.ai_wait = ""
+        if resume is not None:
+            resume.done()
     except Exception as e:
         lecture.meta.status = "nagrany" if cancel.is_set() else "błąd"  # i18n: nie
         lecture.meta.error = "" if cancel.is_set() else str(e)
         raise
     finally:
+        _add_usage(lecture, llm)
         lecture.save_meta()
         llm.unload(model)   # zwolnij pamięć karty graficznej
 

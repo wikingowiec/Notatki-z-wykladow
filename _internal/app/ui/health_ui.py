@@ -1,6 +1,6 @@
-"""Widoczne skutki sprawdzenia (nowe w 2.3): karta problemu na ekranie nagrywania i baner „Ollama nie działa”.
+"""Widoczne skutki sprawdzenia (nowe w 2.3): karta problemu na ekranie nagrywania i baner „AI nie działa”.
 
-OllamaWatch – jeden na aplikację. Co ok. 10 s, w tle i tylko gdy któryś baner jest na widocznej stronie, pyta AI wybrane
+OllamaWatch (nazwa z 2.3, pilnuje każdego trybu AI) – jeden na aplikację. Co ok. 10 s, w tle i tylko gdy któryś baner jest na widocznej stronie, pyta AI wybrane
 w ustawieniach (Ollamę albo inny silnik – backend.status()), czy działa i jakie ma modele. Uruchamia Ollamę i pobiera
 modele (backend.ensure_model – jak instalator, z zapamiętaniem modelu do odinstalowania). Banery tylko wyświetlają jego stan, więc postęp pobierania widać w każdym z nich.
 
@@ -29,6 +29,7 @@ POLL_MS = 10_000
 # ---------------------------------------------------------------------------------------------- stan Ollamy
 class OllamaWatch(QObject):
     changed = Signal()
+    open_settings = Signal(str)           # „Otwórz ustawienia AI”; tryb do pokazania ("" = bieżący)
     _result = Signal(object)
     _progress = Signal(str, float)
     _finished = Signal(str, str)          # rodzaj zadania, błąd ("" = OK)
@@ -46,7 +47,7 @@ class OllamaWatch(QObject):
         self.settings = settings
         self.up: Optional[bool] = None            # None = jeszcze nie wiadomo
         self.mode = "ollama"                      # tryb AI przy ostatnim sprawdzeniu
-        self.why = ""                             # powód niedostępności (tryby inne niż Ollama)
+        self.problem: Optional[hc.Problem] = None      # co nie działa (tryby inne niż Ollama)
         self.installed = True
         self.have: Optional[set[str]] = None
         self.busy = ""                            # "" / "start" / "pull"
@@ -60,6 +61,10 @@ class OllamaWatch(QObject):
         self._result.connect(self._on_result)
         self._progress.connect(self._on_progress)
         self._finished.connect(self._on_finished)
+        from .ai_setup import BuiltinTask
+        self._task = BuiltinTask.get(settings)    # pobieranie AI wbudowanego (wspólne z Ustawieniami)
+        self._task.changed.connect(self._task_changed)
+        self._task.finished.connect(self._task_finished)
         self.timer = QTimer(self)
         self.timer.setInterval(POLL_MS)
         self.timer.timeout.connect(self._tick)
@@ -87,9 +92,13 @@ class OllamaWatch(QObject):
         settings, mode, url = self.settings, ai_mode(self.settings), self.settings.ollama_url
 
         def work():
-            res = {"up": False, "installed": True, "have": None, "mode": mode, "why": ""}
+            res = {"up": False, "installed": True, "have": None, "mode": mode, "problem": None}
             if mode != "ollama":
-                res.update(self._check_backend(settings))
+                try:
+                    res["problem"] = hc.ai_state(settings, hc.needed_models(settings, bool(settings.live_notes), True))
+                except Exception:  # noqa: BLE001 – błąd samego sprawdzenia nie jest problemem z AI
+                    log.exception("Sprawdzenie AI")
+                res["up"] = res["problem"] is None
                 self._result.emit(res)
                 return
             from .. import ollama_local
@@ -122,10 +131,10 @@ class OllamaWatch(QObject):
     def _on_result(self, res: dict):
         self._checking = False
         self._last = time.monotonic()
-        changed = ((res["up"], res["installed"], res["have"], res["mode"], res["why"]) !=
-                   (self.up, self.installed, self.have, self.mode, self.why))
+        changed = ((res["up"], res["installed"], res["have"], res["mode"], res["problem"]) !=
+                   (self.up, self.installed, self.have, self.mode, self.problem))
         new_mode = res["mode"] != self.mode
-        self.up, self.installed, self.mode, self.why = res["up"], res["installed"], res["mode"], res["why"]
+        self.up, self.installed, self.mode, self.problem = res["up"], res["installed"], res["mode"], res["problem"]
         if res["have"] is not None or not res["up"] or new_mode:
             self.have = res["have"]
         if self.up and self.error and self.busy == "":
@@ -161,6 +170,11 @@ class OllamaWatch(QObject):
     def pull(self, models: list[str], on_done: Optional[Callable[[bool], None]] = None) -> None:
         if self.busy or not models:
             return
+        from ..ai import ai_mode
+        if ai_mode(self.settings) == "builtin":      # silnik i modele, z przerywaniem – wspólne z Ustawieniami
+            self._on_done = on_done
+            self._task.start(models)
+            return
         self.busy, self.busy_frac, self.error, self.pulling = "pull", 0.0, "", list(models)
         self.busy_text = tr("Pobieram model {name}…", name=hc._short(models[0]))
         self.changed.emit()
@@ -181,6 +195,51 @@ class OllamaWatch(QObject):
                     break
             self._finished.emit("pull", err)
         threading.Thread(target=work, name="OllamaPull", daemon=True).start()
+
+    def retry_builtin(self, on_done: Optional[Callable[[bool], None]] = None) -> None:
+        """Silnik wbudowany nie wystartował – spróbuj jeszcze raz (wczytanie modelu trwa do kilku minut)."""
+        if self.busy:
+            return
+        self.busy, self.busy_text, self.busy_frac, self.error = "engine", tr("Uruchamiam silnik AI…"), -1.0, ""
+        self._on_done = on_done
+        self.changed.emit()
+        settings = self.settings
+
+        def work():
+            from .ai_setup import retry_engine
+            try:
+                err = retry_engine(settings)
+            except Exception as e:  # noqa: BLE001
+                log.exception("Uruchamianie silnika AI")
+                err = str(e)
+            self._finished.emit("engine", err)
+        threading.Thread(target=work, name="AIRetry", daemon=True).start()
+
+    def act(self, action: str) -> bool:
+        """Wspólne akcje naprawy (baner i karta problemu). False = nie dotyczy."""
+        kind, _, arg = action.partition(":")
+        if kind == "ai_settings":
+            self.open_settings.emit(arg)
+        elif kind == "url":
+            from .cloud_dialogs import open_url
+            open_url(arg)
+        else:
+            return False
+        return True
+
+    def _task_changed(self):
+        t = self._task
+        if self.busy not in ("", "pull"):
+            return
+        self.busy, self.busy_text, self.busy_frac = "pull" if t.busy else "", t.text, t.frac if t.busy else -1.0
+        self.error = t.error
+        self.changed.emit()
+
+    def _task_finished(self, ok: bool):
+        cb, self._on_done = getattr(self, "_on_done", None), None
+        self.check(force=True)
+        if cb is not None:
+            cb(ok)
 
     def _on_progress(self, text: str, frac: float):
         self.busy_text, self.busy_frac = text, frac
@@ -229,7 +288,11 @@ class OllamaBanner(QFrame):
         self.btn.setObjectName("primary")
         self.btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn.clicked.connect(self._act)
-        self._action = ""
+        self.btn2 = QPushButton("")
+        self.btn2.setObjectName("plain")
+        self.btn2.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn2.clicked.connect(lambda: self.watch.act(self._action2))
+        self._action = self._action2 = ""
 
         texts = QVBoxLayout()
         texts.setSpacing(2 if compact else 4)
@@ -241,6 +304,7 @@ class OllamaBanner(QFrame):
         lay.setSpacing(10 if compact else 14)
         lay.addWidget(self.icon, 0, Qt.AlignmentFlag.AlignTop)
         lay.addLayout(texts, 1)
+        lay.addWidget(self.btn2, 0, Qt.AlignmentFlag.AlignVCenter)
         lay.addWidget(self.btn, 0, Qt.AlignmentFlag.AlignVCenter)
         show_if(self, False)
         from .theme import theme
@@ -282,12 +346,20 @@ class OllamaBanner(QFrame):
             return
         roles = dict(self.models())
         action, title, sub, btn = "", "", "", ""
+        self._action2 = ""
         if w.busy == "start":
             title, sub = tr("Uruchamiam Ollamę…"), tr("To potrwa kilka sekund.")
-        elif w.up is False and w.mode != "ollama":
-            title = (tr("AI niedostępne – odpowiedzi na pytania nie powstaną") if self.compact else
-                     tr("AI niedostępne – notatki i odpowiedzi na pytania nie powstaną"))
-            sub = w.why
+        elif w.mode != "ollama":
+            p = self._problem(models)
+            if p is not None:
+                action, btn, title, sub = p.action, p.action_label, p.title, p.desc
+                if w.busy:
+                    sub = w.busy_text
+                elif w.error:
+                    sub = w.error
+                elif not self.compact:
+                    self._action2 = p.action2
+                    self.btn2.setText(p.action2_label)
         elif w.up is False:
             if not w.installed:
                 action, btn = "install", tr("Pobierz Ollamę")
@@ -334,10 +406,25 @@ class OllamaBanner(QFrame):
                 self.bar.setRange(0, 0)           # bez znanego postępu – pasek „w ruchu”
         self.btn.setText(btn)
         show_if(self.btn, bool(btn) and not busy)        # w trakcie – zamiast przycisku pasek postępu
+        show_if(self.btn2, bool(self._action2) and not busy)
         show_if(self, True)
 
+    def _problem(self, models: list[str]) -> Optional[hc.Problem]:
+        """Problem z AI wbudowanym / w chmurze, o ile dotyczy tego miejsca (brak modelu do slajdów nie obchodzi pytań)."""
+        p = self.watch.problem
+        if p is None or not p.action.startswith("pull:"):
+            return p
+        need = [m for m in p.action[5:].split(",") if m in models]
+        return p if need or p.key == "builtin_missing" else None
+
     def _act(self):
-        if self._action == "start":
+        if self.watch.act(self._action):
+            return
+        if self._action.startswith("pull:"):
+            self.watch.pull(self._action[5:].split(","))
+        elif self._action == "builtin_retry":
+            self.watch.retry_builtin()
+        elif self._action == "start":
             self.watch.start_ollama()
         elif self._action == "install":
             open_ollama_download()
@@ -483,6 +570,12 @@ class ProblemCard(QFrame):
                          "text", 14)
                 btn.clicked.connect(lambda _c=False, a=p.action, k=p.key: self.action.emit(a, k))
                 row.addWidget(btn)
+            if p.action2:
+                b2 = QPushButton(p.action2_label)
+                b2.setObjectName("plain")
+                b2.setCursor(Qt.CursorShape.PointingHandCursor)
+                b2.clicked.connect(lambda _c=False, a=p.action2, k=p.key: self.action.emit(a, k))
+                row.addWidget(b2)
             rv = QVBoxLayout()
             rv.setSpacing(4)
             rv.addWidget(status)

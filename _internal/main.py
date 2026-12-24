@@ -158,6 +158,16 @@ def open_main_window(app, settings, fade_in: bool = False):
     return win
 
 
+def stop_builtin_ai() -> None:
+    """Zamykanie: zatrzymaj silnik AI wbudowanego. Tylko gdy był używany – w innych trybach nie ładuj jego modułu."""
+    b = sys.modules.get("app.ai.builtin")
+    if b is not None:
+        try:
+            b.shutdown()
+        except Exception:  # noqa: BLE001
+            logging.getLogger("main").exception("zatrzymywanie silnika AI")
+
+
 def main():
     os.chdir(BASE)
     if BASE not in sys.path:
@@ -171,6 +181,7 @@ def main():
     from app.i18n import set_language
     log.info("Język interfejsu: %s", set_language(getattr(settings, "ui_language", "")))   # przed oknami
     app = create_app(settings)
+    app.aboutToQuit.connect(stop_builtin_ai)
     if "--wait" in sys.argv:          # ponowne uruchomienie po aktualizacji – poczekaj, aż stare okno się zamknie
         import time
         for _ in range(60):

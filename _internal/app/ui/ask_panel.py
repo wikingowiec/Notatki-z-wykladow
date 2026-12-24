@@ -90,6 +90,15 @@ class AskPanel(QStackedWidget):
         if get_md:
             self.render(qa.load_history(history_path) if history_path else [])
 
+    def _show_ai_error(self, e: Exception, history: list[dict], q: str):
+        """Chmura nie odpowiedziała: powód widać od razu, pytanie zostaje w polu (Enter = jeszcze raz), a błąd nie
+        trafia do historii pytań."""
+        self.render(history + [qa.to_dict(qa.Answer(question=q, status="blad", answer=str(e)))])
+        url = getattr(e, "url", "")
+        self.hint.setText(tr("Pytanie zostało w polu – kliknij „Zapytaj”, żeby spróbować ponownie.")
+                          + (f" <a href='{html.escape(url)}'>{tr('Otwórz ustawienia konta')}</a>" if url else ""))
+        self.hint.setOpenExternalLinks(True)
+
     def render(self, items: list[dict], pending: str | None = None):
         t = T()
         if not items and not pending:
@@ -166,7 +175,8 @@ class AskPanel(QStackedWidget):
         history = qa.load_history(path) if path else []
         self.render(history, pending=q)
         s = self.settings
-        if self.busy_hint():
+        from ..ai import ai_mode
+        if self.busy_hint() and ai_mode(s) != "cloud":          # w chmurze zadania sobie nie przeszkadzają
             self.hint.setText(tr("Model AI jest teraz zajęty innym zadaniem – odpowiedź pojawi się, gdy będzie wolny."))
 
         def work():
@@ -175,6 +185,10 @@ class AskPanel(QStackedWidget):
             # w trakcie nagrywania – kontekst notatek na żywo (mniej pamięci karty)
             ctx = get_llm(s, "live").num_ctx if self.live else c.num_ctx
             ok, why = c.backend.status()
+            if not ok and c.backend.kind == "cloud":
+                from ..ai_tasks import check_ready
+                check_ready(c.backend, s)            # brak zgody albo logowania – wyjątek; resztę powie zapytanie
+                ok = True
             if not ok:
                 a = qa.Answer(question=q, status="blad", answer=why)
             else:
@@ -201,6 +215,16 @@ class AskPanel(QStackedWidget):
             self.answered.emit()
 
         def failed(e):
+            from ..ai_tasks import code_of
+            if code_of(e):
+                self.hint.setText(HINT_LIVE if self.live else HINT)
+                if token == self._token:
+                    self._asking = False
+                    self.btn.setEnabled(True)
+                    self.input.setEnabled(True)
+                    self._show_ai_error(e, history, q)
+                    self.input.setFocus()
+                return
             done(qa.to_dict(qa.Answer(question=q, status="blad", answer=tr("Nie udało się: {e}", e=e))))
         run_async(work, done, failed)
 

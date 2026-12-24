@@ -1,4 +1,7 @@
-"""Kroki przygotowania aplikacji (w tle, bez okien konsoli): biblioteki, model mowy, Ollama, modele AI, skrót.
+"""Kroki przygotowania aplikacji (w tle, bez okien konsoli): biblioteki, model mowy, AI (zależnie od trybu), skrót.
+
+AI „na tym komputerze”: silnik i modele do własnego folderu aplikacji (app/ai/builtin.py). „W chmurze”: nic. „Ollama”:
+program Ollama i jego modele – jak przed 2.4.
 
 Każdy krok sam sprawdza, czy jest potrzebny – ten sam kod robi pierwszą instalację i doinstalowanie
 bibliotek po aktualizacji. Postęp liczony jest z pobieranych bajtów (wagi = przybliżone rozmiary w GB).
@@ -65,13 +68,15 @@ class Installer(QObject):
         super().__init__()
         self.s = settings
         self.cancel = threading.Event()
+        self.skip_ai = threading.Event()          # „Dokończ później” – pomiń resztę pobierania AI wbudowanego
         self._proc: Optional[subprocess.Popen] = None
         if not state.load_marker():       # świeża instalacja – od początku zapisujemy, co pobiera aplikacja
             state.save_marker(tracked=True)
         m = state.load_marker()
         self.marker = m
         from ..ai.registry import ai_mode
-        ollama = ai_mode(self.s) == "ollama"
+        self.mode = ai_mode(self.s)
+        ollama = self.mode == "ollama"
         models = self._models() if ollama else []
         self.steps = [
             Step("pip", tr("Biblioteki aplikacji"), 2.6 if m.get("req_hash") != state.req_hash() else 0.02, self._pip),
@@ -86,6 +91,8 @@ class Installer(QObject):
                 Step("models", tr("Modele AI do notatek"),
                      0.02 if m.get("ai_done") else sum(self._model_gb(x) for x in models), self._models_step),
             ]
+        if self.mode == "builtin":
+            self.steps.append(Step("builtin", tr("AI na tym komputerze"), self._builtin_gb(), self._builtin))
         if not IS_MAC and not IS_STORE:   # Mac: aplikacja jest w Aplikacjach; Store: skrót w menu Start robi paczka
             self.steps.append(Step("shortcut", tr("Skrót na pulpicie"), 0.02, self._shortcut))
 
@@ -446,6 +453,41 @@ class Installer(QObject):
         state.save_marker(ai_done=True)
         return "done"
 
+    # ------------------------------------------------------------------ AI wbudowane (zamiast 3 i 4)
+    def _builtin_gb(self) -> float:
+        """Waga kroku: brakujące modele (rozmiar silnika zależy od sprzętu – poprawia go sam krok)."""
+        from ..ai import builtin, catalog, engine
+        return 0.02 + sum(catalog.MODELS[k].size for k in builtin.needed_models(self.s) if not engine.has_model(k)) / 1e9
+
+    def _builtin(self, i: int):
+        from ..ai import Cancelled as AICancelled
+        from ..ai import builtin, engine
+        if self.marker.get("complete"):
+            # aktualizacja aplikacji: nie pobieramy modeli, których użytkownik nie ma (mógł je usunąć) – najwyżej nową
+            # wersję silnika do modeli, które już są
+            have = [k for k in builtin.needed_models(self.s) if engine.has_model(k)]
+            if not have or engine.installed():
+                return "done"
+            todo = lambda: builtin.BuiltinBackend(self.s).ensure_model(have[0], report, stop)  # noqa: E731
+        else:
+            todo = lambda: builtin.install(self.s, report, stop)  # noqa: E731
+        stop = _AnyEvent(self.cancel, self.skip_ai)
+
+        def report(text: str, frac: float):
+            self._report(i, max(0.0, frac), text)
+        self._report(i, 0.0, tr("Przygotowuję pobieranie…"))
+        self.steps[i].weight = max(0.02, sum(p.size for p in builtin.install_plan(self.s) if not p.present) / 1e9)
+        try:
+            todo()
+        except AICancelled:
+            self._check()                 # zamknięcie okna przerywa całość, „Dokończ później” – tylko ten krok
+            raise RuntimeError(tr("Pobieranie odłożone na później.")) from None
+        return "done"
+
+    def problems(self) -> list[tuple[str, str]]:
+        """Kroki, które się nie udały: [(krok, powód)] – aplikacja i tak wystartuje, a resztę dociągnie później."""
+        return [(st.key, st.note) for st in self.steps if st.state == "warn"]
+
     # ------------------------------------------------------------------ 5. skrót
     def _shortcut(self, i: int):
         if sys.platform != "win32":
@@ -455,6 +497,40 @@ class Installer(QObject):
             return "skipped"
         create_shortcuts(exe)
         return "done"
+
+
+class _AnyEvent:
+    """Przerwij, gdy ustawiono którekolwiek ze zdarzeń (pakiet AI pyta tylko o is_set())."""
+
+    def __init__(self, *events: threading.Event):
+        self.events = events
+
+    def is_set(self) -> bool:
+        return any(e.is_set() for e in self.events)
+
+
+def ensure_requests() -> None:
+    """Logowanie do chmury potrzebuje biblioteki requests, a na świeżej instalacji jest dopiero PySide6 – pobierz ją od
+    razu (ok. 1 MB), zanim ruszy krok bibliotek. Blokuje; RuntimeError, gdy się nie uda."""
+    import importlib
+    try:
+        importlib.import_module("requests")
+        return
+    except ImportError:
+        pass
+    try:
+        r = subprocess.run([state.python_console(), "-m", "pip", "install", "--disable-pip-version-check",
+                            "--no-warn-script-location", "requests"], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=180, creationflags=NO_WINDOW, cwd=str(state.BASE),
+                           env={**os.environ, "PYTHONUTF8": "1", "PIP_NO_COLOR": "1"})
+        if r.returncode:
+            log.warning("requests: %s", (r.stdout + r.stderr)[-800:])
+        importlib.invalidate_caches()
+        importlib.import_module("requests")
+    except (OSError, subprocess.SubprocessError, ImportError) as e:
+        log.warning("requests: %s", e)
+        raise RuntimeError(tr("Nie udało się przygotować logowania. Sprawdź internet albo zaloguj się później.")) from e
+    mac_ssl_certs()
 
 
 def create_shortcuts(exe: Path) -> None:

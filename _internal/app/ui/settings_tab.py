@@ -5,12 +5,14 @@ import threading
 
 from PySide6.QtCore import QPointF, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QLineEdit, QMessageBox, QProgressBar,
-                               QPushButton, QSlider, QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QFrame, QHBoxLayout, QLineEdit, QMessageBox,
+                               QProgressBar, QPushButton, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
 from ..config import log_path
-from ..ai import LLMError, ai_mode, backend_for, role_models
+from ..ai import ai_label, ai_mode, reset_cache, role_models
 from ..ai.registry import ollama_backend
+from .ai_setup import (AiModeChooser, BuiltinPanel, BuiltinTask, CloudPanel, apply_profile, current_profile, hw_report,
+                       set_profile_mode)
 from .controls import GroupSection, SegmentedControl, StatusDot, ToggleSwitch, hbox, label, show_if
 from .record_tab import _centered
 from . import tokens as TK
@@ -129,7 +131,7 @@ class SettingsTab(QWidget):
     pull_progress = Signal(str, float)
     pull_done = Signal(bool, str)
     gpu_result = Signal(str, str)
-    hw_ready = Signal(dict)
+    hw_ready = Signal(dict)                  # hw_report() z ai_setup
     whisper_have = Signal(bool)
     saved = Signal()
 
@@ -140,13 +142,166 @@ class SettingsTab(QWidget):
         self._loading = True
         self.busy_fn = lambda: ""
         self.uninstall_busy_fn = lambda: ""
+        self.ai_busy_fn = lambda: ""             # powód, dla którego nie wolno teraz zmienić AI (nagrywanie, zadanie)
 
         col = QWidget()
         v = QVBoxLayout(col)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(26)
         from .controls import Heading
-        v.addWidget(Heading(tr("Ustawienia"), tr("Zmiany zapisują się od razu. Wszystko działa na tym komputerze.")))
+        self.heading = Heading(tr("Ustawienia"), " ")
+        v.addWidget(self.heading)
+
+        # ---------------- AI (2.4): wybór trybu i panel zależny od trybu ----------------
+        self.chooser = AiModeChooser(compact=True)
+        self.chooser.set_mode(ai_mode(self.s))
+        self.chooser.chosen.connect(self._view_mode)
+        # wybór karty to podgląd; tryb zmienia się, gdy nowe AI jest gotowe do pracy (albo na życzenie)
+        self.pend_text = label("", "footnote", wrap=True)
+        self.btn_apply = QPushButton(tr("Przełącz teraz"))
+        self.btn_apply.clicked.connect(lambda: self._activate(self.chooser.mode, ask=True))
+        self.pend = QFrame()
+        self.pend.setObjectName("banner")
+        ph = QHBoxLayout(self.pend)
+        ph.setContentsMargins(14, 10, 12, 10)
+        ph.setSpacing(12)
+        ph.addWidget(self.pend_text, 1)
+        ph.addWidget(self.btn_apply)
+        g = GroupSection("AI", tr("AI pisze notatki, fiszki i egzaminy i odpowiada na pytania. Mowę zamienia na tekst zawsze "
+                                  "Twój komputer."))
+        cw = QWidget()
+        cl = QVBoxLayout(cw)
+        cl.setContentsMargins(16, 10, 16, 14)
+        cl.setSpacing(12)
+        cl.addWidget(self.chooser)
+        cl.addWidget(self.pend)
+        g.add(cw)
+        self.ai_group = g
+        v.addWidget(g)
+        self.builtin_panel = BuiltinPanel(self.s, lambda: self.ai_busy_fn())
+        self.builtin_panel.changed.connect(self._builtin_changed)
+        self.builtin_panel.task.finished.connect(self._builtin_finished)
+        v.addWidget(self.builtin_panel)
+        self.cloud_panel: CloudPanel | None = None      # powstaje przy pierwszym wejściu (magazyn haseł, requests)
+        self.cloud_host = QWidget()
+        ch = QVBoxLayout(self.cloud_host)
+        ch.setContentsMargins(0, 0, 0, 0)
+        v.addWidget(self.cloud_host)
+
+        # tryb „Ollama” – pola jak przed 2.4
+        self.ai_dot = StatusDot("gray")
+        self.ai_text = label(tr("Sprawdzanie…"), "secondary", wrap=True)
+        self.ai_text.setOpenExternalLinks(True)
+        b_ai = QPushButton(tr("Odśwież"))
+        b_ai.clicked.connect(self.check_ollama)
+        self.model = QComboBox()
+        self.model.setEditable(True)
+        self.model.setMinimumWidth(220)
+        self.btn_pull = QPushButton(tr("Pobierz"))
+        self.btn_pull.clicked.connect(lambda: self._pull(self.model))
+        self.pull_bar = QProgressBar()
+        self.pull_bar.setTextVisible(False)
+        self.pull_bar.setRange(0, 1000)
+        self.pull_bar.hide()
+        self.ctx = combo([(8192, tr("8 tys. tokenów")), (16384, tr("16 tys. tokenów")), (32768, tr("32 tys. tokenów"))],
+                         self.s.ollama_ctx, 200)
+        self.live_model = QComboBox()
+        self.live_model.setEditable(True)
+        self.live_model.setMinimumWidth(220)
+        self.btn_pull_live = QPushButton(tr("Pobierz"))
+        self.btn_pull_live.clicked.connect(lambda: self._pull(self.live_model))
+        self.url = QLineEdit(self.s.ollama_url)
+        self.url.setMinimumWidth(260)
+        self.vision_model = QComboBox()
+        self.vision_model.setEditable(True)
+        self.vision_model.setMinimumWidth(260)
+        for m_, d_ in VISION_MODELS:
+            self.vision_model.addItem(d_, m_)
+        i_ = self.vision_model.findData(self.s.vision_model)
+        if i_ >= 0:
+            self.vision_model.setCurrentIndex(i_)
+        else:
+            self.vision_model.setEditText(self.s.vision_model)
+        g = GroupSection("Ollama", tr("Notatki tworzy lokalny model w programie Ollama – bez internetu i bez opłat. "
+                                      "Polecane: ") + "; ".join(d for _m, d in RECOMMENDED_MODELS) + ".")
+        g.add_row(tr("Stan"), hbox(self.ai_dot, self.ai_text, b_ai, spacing=8), stretch=True)
+        self.model_row = g.add_row(tr("Model notatek (po wykładzie)"), hbox(self.model, self.btn_pull, spacing=6),
+                                   tr("Mocniejszy model – pełna notatka, podsumowanie, fiszki, pytania i egzaminy."))
+        lm = g.add_row(tr("Model na żywo (w trakcie)"), hbox(self.live_model, self.btn_pull_live, spacing=6),
+                       tr("Lżejszy model do notatek w trakcie nagrywania – zostawia miejsce na karcie dla "
+                          "rozpoznawania mowy. Po zakończeniu notatka powstaje od nowa mocniejszym modelem."))
+        lm.setVisible(LIVE_RECORDING)
+        g.add(self._wrap(self.pull_bar))
+        g.add_row(tr("Model do slajdów (widzi obrazy)"), self.vision_model,
+                  tr("Pobiera się sam przy pierwszym użyciu."))
+        g.add_row(tr("Kontekst modelu"), self.ctx, tr("Więcej = model widzi dłuższe fragmenty, ale zużywa więcej pamięci karty."))
+        g.add_row(tr("Adres serwera Ollama"), self.url)
+        self.ollama_group = g
+        v.addWidget(g)
+
+        # ---------------- Wydajność ----------------
+        from .controls import AdaptiveBox
+        from .profile_card import ProfileCard
+        gp = GroupSection(tr("Wydajność"), tr("Profil dobiera modele i tryby pracy do mocy komputera. Pojedyncze ustawienia "
+                                       "możesz potem zmieniać niżej – wtedy profil zmienia się na „Własne”."))
+        b_hw = QPushButton(tr("Sprawdź ponownie"))
+        b_hw.clicked.connect(lambda: self._detect_hw(True))
+        self.hw_row = gp.add_row(tr("Twój komputer"), b_hw)
+        self.hw_row.subtitle.setText(tr("Sprawdzam sprzęt…"))
+        self.hw_row.subtitle.show()
+        pcards = AdaptiveBox(threshold=640, spacing=12)
+        self.profile_cards = {}
+        for k in perf.ORDER:
+            c = ProfileCard(k)
+            c.clicked.connect(self._profile_clicked)
+            pcards.add(c, 1)
+            self.profile_cards[k] = c
+        pw = QWidget()
+        pl = QVBoxLayout(pw)
+        pl.setContentsMargins(16, 16, 16, 12)
+        pl.addWidget(pcards)
+        gp.add(pw)
+        self.btn_get = QPushButton(tr("Pobierz brakujące"))
+        self.btn_get.setObjectName("primary")
+        self.btn_get.clicked.connect(self._pull_missing)
+        self.btn_get.hide()
+        self.perf_row = gp.add_row(tr("Profil"), self.btn_get)
+        self.perf_row.subtitle.show()
+        self.perf_bar = QProgressBar()
+        self.perf_bar.setTextVisible(False)
+        self.perf_bar.setRange(0, 1000)
+        gp.add(self._wrap(self.perf_bar))
+        self.hw = perf.hardware(self.s) if getattr(self.s, "hw_info", None) else {}
+        self.rep: dict = {}                      # hw_report() – z wątku
+        self._missing: list[str] = []
+        v.addWidget(gp)
+
+        # ---------------- Notatki ----------------
+        from ..prompts import NOTES_LANGS
+        self.cards = QSpinBox()
+        self.cards.setRange(1, 10)
+        self.cards.setValue(self.s.flashcards_per_section)
+        self.live_notes = ToggleSwitch(self.s.live_notes)
+        self.reuse = ToggleSwitch(bool(getattr(self.s, "reuse_live_notes", False)))
+        self.describe = ToggleSwitch(bool(getattr(self.s, "describe_slides", True)))
+        g = GroupSection(tr("Notatki AI"))
+        self.notes_lang = combo([("", tr("Jak wykład"))] + [(c, tr(n)) for c, n in NOTES_LANGS], self.s.notes_language or "")
+        g.add_row(tr("Język notatek"), self.notes_lang,
+                  tr("Domyślny język notatek, fiszek i podsumowania. „Jak wykład” – w języku, w którym mówi prowadzący. "
+                  "Inny język: terminy fachowe dostaną oryginał w nawiasie, a cytaty i definicje słowo w słowo "
+                  "zostaną w oryginale. Możesz to zmienić przy każdej notatce."))
+        self.live_row = g.add_row(tr("Notatki i pytania na żywo"), self.live_notes, " ")
+        self.reuse_row = g.add_row(tr("Szybkie zakończenie"), self.reuse,
+                  tr("Fragmenty napisane w trakcie nagrywania zostają w notatce – po wykładzie dopisuje się tylko reszta, "
+                  "fiszki i podsumowanie. Dużo szybciej, ale te fragmenty pisał lżejszy model."))
+        if not LIVE_RECORDING:      # Mac: bez nagrywania na żywo
+            for row in (self.live_row, self.reuse_row):
+                row.setVisible(False)
+        self.describe_row = g.add_row(tr("Opisuj obrazy na slajdach"), self.describe, " ")
+        self.describe.toggled.connect(self.vision_model.setEnabled)
+        self.vision_model.setEnabled(self.describe.isChecked())
+        g.add_row(tr("Fiszek na fragment wykładu"), self.cards)
+        v.addWidget(g)
 
         # ---------------- Ogólne ----------------
         self.appearance = SegmentedControl([t for _m, t in THEMES])
@@ -164,7 +319,6 @@ class SettingsTab(QWidget):
         i = min(range(self.scale.count()), key=lambda k: abs(self.scale.itemData(k) - float(self.s.ui_scale or 1.0)))
         self.scale.setCurrentIndex(i)
         self.scale.currentIndexChanged.connect(self._scale_changed)
-        from .controls import AdaptiveBox
         gw = GroupSection(tr("Wygląd"), tr("Motyw zmienia kolory, fonty i zaokrąglenia. Zmiana działa od razu."))
         cards = AdaptiveBox(threshold=640, spacing=12)
         self.theme_cards = {}
@@ -210,41 +364,6 @@ class SettingsTab(QWidget):
                   tr("Po zakończeniu nagrania automatycznie twórz notatki i podsumowanie (fiszki – gdy przy nagraniu "
                      "włączysz „Zrób fiszki z tego wykładu”)."))
         v.addWidget(g)
-
-        # ---------------- Wydajność ----------------
-        from .profile_card import ProfileCard
-        gp = GroupSection(tr("Wydajność"), tr("Profil dobiera modele i tryby pracy do mocy komputera. Pojedyncze ustawienia "
-                                       "możesz potem zmieniać niżej – wtedy profil zmienia się na „Własne”."))
-        b_hw = QPushButton(tr("Sprawdź ponownie"))
-        b_hw.clicked.connect(lambda: self._detect_hw(True))
-        self.hw_row = gp.add_row(tr("Twój komputer"), b_hw)
-        self.hw_row.subtitle.setText(tr("Sprawdzam sprzęt…"))
-        self.hw_row.subtitle.show()
-        pcards = AdaptiveBox(threshold=640, spacing=12)
-        self.profile_cards = {}
-        for k in perf.ORDER:
-            c = ProfileCard(k)
-            c.clicked.connect(self._profile_clicked)
-            pcards.add(c, 1)
-            self.profile_cards[k] = c
-        pw = QWidget()
-        pl = QVBoxLayout(pw)
-        pl.setContentsMargins(16, 16, 16, 12)
-        pl.addWidget(pcards)
-        gp.add(pw)
-        self.btn_get = QPushButton(tr("Pobierz brakujące"))
-        self.btn_get.setObjectName("primary")
-        self.btn_get.clicked.connect(self._pull_missing)
-        self.btn_get.hide()
-        self.perf_row = gp.add_row(tr("Profil"), self.btn_get)
-        self.perf_row.subtitle.show()
-        self.perf_bar = QProgressBar()
-        self.perf_bar.setTextVisible(False)
-        self.perf_bar.setRange(0, 1000)
-        gp.add(self._wrap(self.perf_bar))
-        self.hw = perf.hardware(self.s) if getattr(self.s, "hw_info", None) else {}
-        self._missing: list[str] = []
-        v.addWidget(gp)
 
         # ---------------- Telefon ----------------
         from ..storage import list_lectures
@@ -343,85 +462,6 @@ class SettingsTab(QWidget):
             g.add(self.perms)
             v.addWidget(g)
 
-        # ---------------- AI ----------------
-        self.ai_dot = StatusDot("gray")
-        self.ai_text = label(tr("Sprawdzanie…"), "secondary", wrap=True)
-        self.ai_text.setOpenExternalLinks(True)
-        b_ai = QPushButton(tr("Odśwież"))
-        b_ai.clicked.connect(self.check_ollama)
-        self.model = QComboBox()
-        self.model.setEditable(True)
-        self.model.setMinimumWidth(260)
-        self.btn_pull = QPushButton(tr("Pobierz"))
-        self.btn_pull.clicked.connect(lambda: self._pull(self.model))
-        self.pull_bar = QProgressBar()
-        self.pull_bar.setTextVisible(False)
-        self.pull_bar.setRange(0, 1000)
-        self.pull_bar.hide()
-        self.ctx = combo([(8192, tr("8 tys. tokenów")), (16384, tr("16 tys. tokenów")), (32768, tr("32 tys. tokenów"))],
-                         self.s.ollama_ctx, 200)
-        self.cards = QSpinBox()
-        self.cards.setRange(1, 10)
-        self.cards.setValue(self.s.flashcards_per_section)
-        self.live_notes = ToggleSwitch(self.s.live_notes)
-        self.live_model = QComboBox()
-        self.live_model.setEditable(True)
-        self.live_model.setMinimumWidth(260)
-        self.btn_pull_live = QPushButton(tr("Pobierz"))
-        self.btn_pull_live.clicked.connect(lambda: self._pull(self.live_model))
-        self.url = QLineEdit(self.s.ollama_url)
-        self.url.setMinimumWidth(260)
-        g = GroupSection(tr("Notatki AI"), tr("Notatki tworzy lokalny model w programie Ollama – bez internetu i bez opłat. "
-                                       "Polecane: ") + "; ".join(d for _m, d in RECOMMENDED_MODELS) + ".")
-        g.add_row(tr("Stan"), hbox(self.ai_dot, self.ai_text, b_ai, spacing=8), stretch=True)
-        from ..prompts import NOTES_LANGS
-        self.notes_lang = combo([("", tr("Jak wykład"))] + [(c, tr(n)) for c, n in NOTES_LANGS], self.s.notes_language or "")
-        g.add_row(tr("Język notatek"), self.notes_lang,
-                  tr("Domyślny język notatek, fiszek i podsumowania. „Jak wykład” – w języku, w którym mówi prowadzący. "
-                  "Inny język: terminy fachowe dostaną oryginał w nawiasie, a cytaty i definicje słowo w słowo "
-                  "zostaną w oryginale. Możesz to zmienić przy każdej notatce."))
-        self.model_row = g.add_row(tr("Model notatek (po wykładzie)"), hbox(self.model, self.btn_pull, spacing=6))
-        self.model_row.subtitle.setText(tr("Mocniejszy model – pełna notatka, podsumowanie, fiszki, pytania i egzaminy."))
-        self.model_row.subtitle.show()
-        lm = g.add_row(tr("Model na żywo (w trakcie)"), hbox(self.live_model, self.btn_pull_live, spacing=6))
-        lm.subtitle.setText(tr("Lżejszy model do notatek w trakcie nagrywania – zostawia miejsce na karcie dla "
-                            "rozpoznawania mowy. Po zakończeniu notatka powstaje od nowa mocniejszym modelem."))
-        lm.subtitle.show()
-        g.add(self._wrap(self.pull_bar))
-        self.reuse = ToggleSwitch(bool(getattr(self.s, "reuse_live_notes", False)))
-        live_rows = [lm]
-        live_rows.append(g.add_row(tr("Notatki i pytania na żywo"), self.live_notes,
-                  tr("Notatki powstają w trakcie nagrywania, a pytania można zadawać od razu. Whisper działa wtedy w "
-                  "oszczędniejszym trybie, żeby oba modele zmieściły się w pamięci karty graficznej.")))
-        live_rows.append(g.add_row(tr("Szybkie zakończenie"), self.reuse,
-                  tr("Fragmenty napisane w trakcie nagrywania zostają w notatce – po wykładzie dopisuje się tylko reszta, "
-                  "fiszki i podsumowanie. Dużo szybciej, ale te fragmenty pisał lżejszy model.")))
-        if not LIVE_RECORDING:      # Mac: bez nagrywania na żywo
-            for row in live_rows:
-                row.setVisible(False)
-        self.describe = ToggleSwitch(bool(getattr(self.s, "describe_slides", True)))
-        self.vision_model = QComboBox()
-        self.vision_model.setEditable(True)
-        self.vision_model.setMinimumWidth(260)
-        for m_, d_ in VISION_MODELS:
-            self.vision_model.addItem(d_, m_)
-        i_ = self.vision_model.findData(self.s.vision_model)
-        if i_ >= 0:
-            self.vision_model.setCurrentIndex(i_)
-        else:
-            self.vision_model.setEditText(self.s.vision_model)
-        g.add_row(tr("Opisuj obrazy na slajdach"), self.describe,
-                  tr("Zdjęcia, schematy, wykresy i tabele ze slajdów dostają opis w notatkach („Na slajdzie”), a model "
-                  "dokładniej odczytuje tekst i wzory. Dodaje ok. 5 s na slajd po wykładzie."))
-        g.add_row(tr("Model do slajdów (widzi obrazy)"), self.vision_model,
-                  tr("Pobiera się sam przy pierwszym użyciu."))
-        self.describe.toggled.connect(self.vision_model.setEnabled)
-        self.vision_model.setEnabled(self.describe.isChecked())
-        g.add_row(tr("Fiszek na fragment wykładu"), self.cards)
-        g.add_row(tr("Kontekst modelu"), self.ctx, tr("Więcej = model widzi dłuższe fragmenty, ale zużywa więcej pamięci karty."))
-        g.add_row(tr("Adres serwera Ollama"), self.url)
-        v.addWidget(g)
-
         # ---------------- Aktualizacje ----------------
         self.updates = UpdateSection(self.s, lambda: self.busy_fn())
         v.addWidget(self.updates)
@@ -452,7 +492,8 @@ class SettingsTab(QWidget):
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(_centered(col, 720))
+        self.scroll = _centered(col, 720)
+        lay.addWidget(self.scroll)
 
         # auto-zapis
         for w in (self.auto, self.ocr, self.live_notes, self.describe, self.reuse):
@@ -480,8 +521,154 @@ class SettingsTab(QWidget):
         self._fill_models([])
         self._loading = False
         self._update_profiles()
+        self._show_mode()
+        self.builtin_panel.refresh()
         QTimer.singleShot(400, self.check_ollama)
         QTimer.singleShot(200, lambda: self._detect_hw(False))
+
+    # ------------------------------------------------------------------ tryb AI
+    def show_ai(self, view: str = ""):
+        """Przewiń do sekcji AI; view – od razu pokaż ten tryb („Przełącz na chmurę”)."""
+        if view and view != self.chooser.mode:
+            self.chooser.set_mode(view)
+            self._view_mode(view)
+        self.scroll.verticalScrollBar().setValue(0)
+
+    def _view_mode(self, mode: str):
+        """Kliknięta karta: pokaż panel; przełącz od razu, jeśli to AI jest gotowe."""
+        self._show_mode()
+        if mode != ai_mode(self.s) and self._mode_ready(mode):
+            self._activate(mode)
+
+    def _mode_ready(self, mode: str) -> bool:
+        if mode == "cloud":
+            return self.cloud_panel is not None and self.cloud_panel.is_ready()
+        return mode == "ollama" or self.builtin_panel.downloaded()
+
+    def _activate(self, mode: str, ask: bool = False) -> bool:
+        """Zmień tryb AI. W trakcie nagrywania albo zadania AI – nie, bo przerwałoby to pracę w połowie."""
+        if mode == ai_mode(self.s):
+            return True
+        why = self.ai_busy_fn()
+        if why:
+            QMessageBox.information(self, tr("Zmiana AI"), why)
+            self._show_mode()
+            return False
+        if ask and mode == "builtin" and self.builtin_panel.missing() and not self.builtin_panel.task.busy:
+            from ..i18n import gb
+            size = gb(sum(i.size for i in self.builtin_panel.missing()))
+            if QMessageBox.question(self, tr("Zmiana AI"),
+                                    tr("AI na tym komputerze trzeba najpierw pobrać ({size}). Pobrać teraz w tle? Do tego "
+                                       "czasu notatki poczekają.", size=size)) == QMessageBox.StandardButton.Yes:
+                self.builtin_panel.task.start()
+        old = ai_mode(self.s)
+        self.s.ai_mode = mode
+        self.s.seen_ai_news = True
+        if mode == "builtin" and old == "cloud" and self.hw and self.s.hw_profile in perf.ORDER:
+            # w chmurze te opcje nic nie kosztowały komputera – lokalnie wracają do profilu
+            vals = perf.values(self.s.hw_profile, self.hw)
+            self.s.live_notes, self.s.describe_slides = vals["live_notes"], vals["describe_slides"]
+            self._load_widgets()
+        self.s.hw_profile = current_profile(self.s, self.hw)
+        self.s.save()
+        self._remember_choice(mode)
+        reset_cache()
+        if old == "builtin":
+            self._unload_builtin()
+        self._show_mode()
+        self._update_profiles()
+        self.check_ollama()
+        self._recheck()
+        self.saved.emit()
+        return True
+
+    @staticmethod
+    def _remember_choice(mode: str):
+        """Instalator (np. po „--setup”) nie zapyta drugi raz o tryb."""
+        from ..setup import state
+        try:
+            if state.load_marker():
+                state.save_marker(ai_choice=mode)
+        except OSError:
+            pass
+
+    def _unload_builtin(self):
+        """Zwolnij pamięć po silniku wbudowanym. Nie shutdown() – ten wyłącza silnik do końca pracy aplikacji."""
+        s = self.s
+
+        def work():
+            from ..ai.builtin import BuiltinBackend
+            BuiltinBackend(s).unload()
+        threading.Thread(target=work, name="AIUnload", daemon=True).start()
+
+    def _show_mode(self):
+        """Panel wybranej karty, informacja „jeszcze nie włączone” i teksty zależne od działającego trybu."""
+        view, cur = self.chooser.mode, ai_mode(self.s)
+        if view == "cloud" and self.cloud_panel is None:
+            try:
+                self.cloud_panel = CloudPanel(self.s, lambda: self.ai_busy_fn())
+                self.cloud_panel.ready.connect(self._cloud_ready)
+                self.cloud_panel.changed.connect(self._cloud_changed)
+                self.cloud_host.layout().addWidget(self.cloud_panel)
+                self._style_combos(self.cloud_panel)
+            except ImportError:
+                self.cloud_host.layout().addWidget(label(tr("AI w chmurze nie jest jeszcze dostępne w tej wersji.")))
+        show_if(self.builtin_panel, view == "builtin")
+        show_if(self.cloud_host, view == "cloud")
+        show_if(self.ollama_group, view == "ollama")
+        show_if(self.pend, view != cur)
+        if view != cur:
+            now = tr("Teraz działa – {mode}.", mode=ai_label(self.s))
+            self.pend_text.setText(now + " " + {
+                "builtin": tr("Przełączy się samo, gdy modele będą pobrane."),
+                "cloud": tr("Przełączy się samo, gdy zalogujesz się albo dodasz klucz.")}.get(view, ""))
+            show_if(self.btn_apply, view != "cloud" or self._mode_ready("cloud"))
+        cloud = cur == "cloud"
+        self.heading.subtitle.setText(tr("Zmiany zapisują się od razu.") + " " +
+                                      (tr("Notatki pisze AI w chmurze, reszta działa na tym komputerze.") if cloud else
+                                       tr("Wszystko działa na tym komputerze.")))
+        show_if(self.heading.subtitle, True)
+        base = tr("Notatki powstają w trakcie nagrywania, a pytania można zadawać od razu.")
+        self.live_row.subtitle.setText(base if cloud else base + " " + tr(
+            "Whisper działa wtedy w oszczędniejszym trybie, żeby oba modele zmieściły się w pamięci karty graficznej."))
+        base = tr("Zdjęcia, schematy, wykresy i tabele ze slajdów dostają opis w notatkach („Na slajdzie”), a model "
+                  "dokładniej odczytuje tekst i wzory.")
+        self.describe_row.subtitle.setText(base + " " + (tr("Obrazy slajdów są wtedy wysyłane do wybranej firmy.") if cloud
+                                                         else tr("Dodaje ok. 5 s na slajd po wykładzie.")))
+        self.about_text.setText(self._about_html())
+        for c in self.profile_cards.values():
+            set_profile_mode(c, cur)
+
+    @staticmethod
+    def _style_combos(w: QWidget):
+        from .controls import style_combo
+        for c in w.findChildren(QComboBox):
+            style_combo(c, max(260, c.minimumWidth()))
+
+    def _cloud_ready(self):
+        if self.chooser.mode == "cloud":
+            self._activate("cloud")
+
+    def _cloud_changed(self):
+        self._show_mode()
+        self._recheck()
+
+    def _builtin_changed(self):
+        if self.rep:
+            self.chooser.set_report(self.rep, downloaded=self.builtin_panel.downloaded())
+        if self.chooser.mode == "builtin":
+            self._show_mode()
+        self._recheck()
+
+    def _recheck(self):
+        """Banery na innych ekranach mają od razu wiedzieć o zmianie."""
+        from .health_ui import OllamaWatch
+        OllamaWatch.get(self.s).check(force=True)
+
+    def _builtin_finished(self, ok: bool):
+        """Pobrano po „Pobierz” przy oglądanej karcie „Na tym komputerze” → można przełączyć (o ile nic nie trwa)."""
+        if ok and self.chooser.mode == "builtin" and ai_mode(self.s) != "builtin" and not self.ai_busy_fn():
+            self._activate("builtin")
 
     def _ui_lang_changed(self, _i: int):
         from .. import i18n
@@ -496,7 +683,8 @@ class SettingsTab(QWidget):
     def _uninstall(self):
         """Ustawienia → Odinstaluj: najpierw zakończenie nagrywania / zadań, potem okno potwierdzenia i ekran postępu."""
         reason = self.uninstall_busy_fn() or (tr("Trwa pobieranie modeli – odinstaluj, gdy się skończy.")
-                                              if self._pulling_many or not self.pull_bar._box.isHidden() else "")
+                                              if self._pulling_many or not self.pull_bar._box.isHidden()
+                                              or BuiltinTask.get(self.s).busy else "")
         if reason:
             QMessageBox.information(self, tr("Odinstaluj aplikację"), reason)
             return
@@ -522,8 +710,17 @@ class SettingsTab(QWidget):
         if hasattr(w, "_restart_after_update"):
             w._restart_after_update()
 
+    def _about_html(self) -> str:
+        from .. import version
+        where = tr("Nagrania zostają na Twoim komputerze. Tekst notatek i slajdy trafiają do wybranej firmy AI.") \
+            if ai_mode(self.s) == "cloud" else \
+            tr("Wszystko działa lokalnie: nagrania, notatki i fiszki nie opuszczają Twojego komputera.")
+        return tr("Aplikacja stworzona przez <b>{author}</b> wyłącznie w celach osobistych – do własnej nauki. "
+                  "Udostępniana bez gwarancji. {where} Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć.",
+                  author=version.AUTHOR, where=where)
+
     def _about(self) -> QWidget:
-        from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel
+        from PySide6.QtWidgets import QLabel
         from .. import version
         from .controls import set_icon
         from .theme import logo_pixmap
@@ -538,9 +735,7 @@ class SettingsTab(QWidget):
         v = QVBoxLayout()
         v.setSpacing(4)
         v.addWidget(label(f"{APP_NAME} {version.VERSION}", "title3"))
-        txt = label(tr("Aplikacja stworzona przez <b>{author}</b> wyłącznie w celach osobistych – do własnej nauki. "
-                       "Udostępniana bez gwarancji. Wszystko działa lokalnie: nagrania, notatki i fiszki nie "
-                       "opuszczają Twojego komputera. Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć.", author=version.AUTHOR), "secondary", wrap=True)
+        self.about_text = txt = label(self._about_html(), "secondary", wrap=True)
         txt.setTextFormat(Qt.TextFormat.RichText)
         v.addWidget(txt)
         links = QHBoxLayout()
@@ -637,39 +832,23 @@ class SettingsTab(QWidget):
         return self._combo_model(self.model)
 
     def _backend(self):
-        """Silnik AI wybrany w ustawieniach; w trybie Ollama – pod adresem wpisanym w polu (może być niezapisany)."""
-        if ai_mode(self.s) == "ollama":
-            return ollama_backend(self.url.text().strip() or self.s.ollama_url)
-        return backend_for(self.s)
+        """Ollama pod adresem wpisanym w polu (może być niezapisany)."""
+        return ollama_backend(self.url.text().strip() or self.s.ollama_url)
 
     def check_ollama(self):
-        """Stan AI (nazwa historyczna – działa dla każdego trybu)."""
-        self._ai_why = ""
-        try:
-            b = self._backend()
-        except LLMError as e:
-            self._ai_why = str(e)
-            self._on_ollama_status("down", [])
+        """Stan Ollamy – tylko gdy jest wybrana albo oglądana (inne tryby mają własne panele)."""
+        if "ollama" not in (ai_mode(self.s), self.chooser.mode):
+            self._update_profiles()
             return
+        b = self._backend()
 
         def work():
-            ok, why = b.status()
-            if b.kind != "ollama":
-                self._ai_why = why
-            self.ollama_status_signal.emit("up" if ok else "down", b.list_models() if ok or b.kind == "ollama" else [])
+            ok, _why = b.status()
+            self.ollama_status_signal.emit("up" if ok else "down", b.list_models())
         threading.Thread(target=work, daemon=True).start()
 
     def _on_ollama_status(self, state: str, models: list):
         self._ollama_up = state != "down"
-        if ai_mode(self.s) != "ollama":          # pola modeli niżej dotyczą Ollamy – pokaż tylko stan wybranego AI
-            self._installed = models
-            self._update_profiles()
-            self.btn_pull.setEnabled(False)
-            self.btn_pull_live.setEnabled(False)
-            self.ai_dot.set("green" if self._ollama_up else "red")
-            self.ai_text.setText(tr("AI działa.") if self._ollama_up else
-                                 tr("AI niedostępne: {why}", why=self._ai_why))
-            return
         self._fill_models(models)
         self._update_profiles()
         has = lambda m: m in models or f"{m}:latest" in models  # noqa: E731
@@ -726,8 +905,7 @@ class SettingsTab(QWidget):
 
     # ------------------------------------------------------------------ profile wydajności
     _pulling_many = False
-    _ollama_up = False           # AI odpowiada (każdy tryb)
-    _ai_why = ""
+    _ollama_up = False
     _whisper_ok = True
 
     def _detect_hw(self, refresh: bool):
@@ -735,16 +913,14 @@ class SettingsTab(QWidget):
             self.hw_row.subtitle.setText(tr("Sprawdzam sprzęt…"))
 
         def work():
-            try:
-                hw = perf.hardware(self.s, refresh=refresh or not getattr(self.s, "hw_info", None))
-            except Exception:  # noqa: BLE001
-                hw = {}
-            self.hw_ready.emit(hw)
+            self.hw_ready.emit(hw_report(self.s, refresh or not getattr(self.s, "hw_info", None)))
         threading.Thread(target=work, daemon=True).start()
         self._check_whisper()
 
-    def _on_hw(self, hw: dict):
-        self.hw = hw
+    def _on_hw(self, rep: dict):
+        self.rep = rep
+        self.hw = hw = rep["hw"] if rep["known"] else {}
+        self.chooser.set_report(rep, downloaded=self.builtin_panel.downloaded())
         if hw:
             key, why = perf.recommend(hw)
             self.hw_row.subtitle.setText(tr("{describe}<br>Polecany profil: <b>{x}</b>. {why}", describe=perf.describe(hw), x=perf.LABELS[key], why=why))
@@ -772,7 +948,7 @@ class SettingsTab(QWidget):
 
     def _needed_models(self) -> list[str]:
         s = self.s
-        if ai_mode(s) == "cloud":                # w chmurze nic się nie pobiera
+        if ai_mode(s) != "ollama":               # chmura: nic; wbudowane: pobiera je panel „AI” wyżej
             return []
         roles = ["notes"] + (["live"] if s.live_notes else []) + (["vision"] if s.describe_slides else [])
         return [m for m, _r in role_models(s, roles) if m]
@@ -782,9 +958,10 @@ class SettingsTab(QWidget):
             return
         hw = self.hw or {}
         rec = perf.recommend(hw)[0] if hw else ""
-        cur = perf.current(self.s, hw) if hw else (getattr(self.s, "hw_profile", "") or "")
+        cur = current_profile(self.s, hw) if hw else (getattr(self.s, "hw_profile", "") or "")
+        mode = ai_mode(self.s)
         for k, c in self.profile_cards.items():
-            gb = perf.download_gb(k, hw, with_libs=False)
+            gb = self.rep["models"][mode][k] if self.rep else perf.download_gb(k, hw, with_libs=False)
             c.set_state(selected=k == cur, recommended=k == rec, size_text=tr("Do pobrania ok. {fmt_gb}", fmt_gb=perf.fmt_gb(gb)))
         if self._pulling_many:
             return
@@ -804,9 +981,11 @@ class SettingsTab(QWidget):
             tot = sum(g for _n, g in todo)
             parts.append(tr("Do pobrania: {items} – ok. {size}.", items=", ".join(n for n, _g in todo),
                             size=perf.fmt_gb(tot)))
-        elif self._ollama_up and ai_mode(self.s) != "cloud":
+        elif self._ollama_up and mode == "ollama":
             parts.append(tr("Wszystkie modele są pobrane."))
-        if not self._ollama_up and ai_mode(self.s) == "ollama":
+        if mode == "cloud":
+            parts.append(tr("W trybie chmury profil dotyczy tylko rozpoznawania mowy."))
+        if not self._ollama_up and mode == "ollama":
             parts.append(tr("Ollama nie działa – modele AI pobiorą się, gdy ją uruchomisz."))
         self.perf_row.subtitle.setTextFormat(Qt.TextFormat.RichText)
         self.perf_row.subtitle.setText(" ".join(parts))
@@ -817,8 +996,9 @@ class SettingsTab(QWidget):
             return
         if not self.hw:
             self.hw = perf.hardware(self.s)
-        perf.apply(self.s, key, self.hw)
+        apply_profile(self.s, key, self.hw)
         self.s.save()
+        self.builtin_panel.refresh()
         self._load_widgets()
         self.saved.emit()
         self._whisper_ok = True
@@ -936,9 +1116,11 @@ class SettingsTab(QWidget):
         vm = self.vision_model.itemData(vi) if vi >= 0 else vt.split()[0] if vt else ""
         if vm:
             s.vision_model = vm
-        s.hw_profile = perf.current(s, self.hw)
+        s.hw_profile = current_profile(s, self.hw)
         s.save()
         self.saved.emit()
         self._update_profiles()
+        if self.sender() in (self.live_notes, self.describe):        # inne potrzebne modele
+            self.builtin_panel.refresh()
         if self.sender() in (self.model, self.live_model, self.url) and ai_mode(s) == "ollama":
             self._on_ollama_status("up" if self.ai_dot.kind != "red" else "down", getattr(self, "_installed", []))

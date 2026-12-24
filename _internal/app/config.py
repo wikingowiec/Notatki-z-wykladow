@@ -100,6 +100,8 @@ class Settings:
     last_subject: str = ""
     last_rec: dict = field(default_factory=dict)  # „nagraj jak ostatnio”: rodzaj, dźwięk, ekran, obszar slajdu
     daily_goal: int = 20                     # cel dzienny fiszek
+    seen_ai_news: bool = False               # karta „Nowość: AI wbudowane albo w chmurze” (po aktualizacji z 2.3)
+    seen_chatgpt_notice: bool = False        # okienko „You're using your ChatGPT plan” po pierwszym logowaniu
 
     @classmethod
     def path(cls) -> Path:

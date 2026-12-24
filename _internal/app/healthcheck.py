@@ -39,21 +39,30 @@ class Problem:
     title: str                        # „Transkrypcja nie działa”
     desc: str                         # krótko, dlaczego i co z tego wynika
     steps: list[str] = field(default_factory=list)      # kroki naprawy po kolei
-    action: str = ""                  # akcja naprawy: start_ollama / install_ollama / pull:<model> / cpu /
-                                      # whisper:<model> / pick_audio / pick_video ("" = brak)
+    action: str = ""                  # akcja naprawy: start_ollama / install_ollama / pull:<model,…> / cpu /
+                                      # whisper:<model> / pick_audio / pick_video / builtin_retry / url:<adres> /
+                                      # ai_settings[:<tryb>] ("" = brak)
     action_label: str = ""            # napis na przycisku, np. „Uruchom Ollamę”
     critical: bool = False            # True = coś nie zadziała; False = zadziała gorzej (ostrzeżenie)
     area: str = "ai"                  # "ai" / "audio" / "slides" / "disk"
+    action2: str = ""                 # druga możliwość, np. „Przełącz na chmurę” (te same akcje co wyżej)
+    action2_label: str = ""
 
 
 # ---------------------------------------------------------------------------------------------- pomocnicze
 def _short(model: str) -> str:
-    """„SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M” → „bielik-11b-v3.0-instruct”."""
+    """„SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M” → „bielik-11b-v3.0-instruct”; model wbudowany → „Bielik 11B v3”."""
+    from .ai.catalog import MODELS
+    if model in MODELS:
+        return MODELS[model].title
     return model.split("/")[-1].split(":")[0] or model
 
 
 def model_gb(model: str) -> float:
+    from .ai.catalog import MODELS
     from .perf import MODEL_GB
+    if model in MODELS:
+        return MODELS[model].size / 1e9
     low = model.lower()
     return next((v for k, v in MODEL_GB.items() if k in low), 5.0)
 
@@ -194,33 +203,122 @@ def ai_up(settings) -> bool:
         return False
 
 
-def ai_down_problem(why: str) -> Problem:
-    return Problem("ai_down", tr("AI niedostępne"), why,
-                   [tr("Sprawdź, jak działa AI: Ustawienia → Notatki AI."),
-                    tr("Nagrywać możesz i bez AI – notatki zrobią się później.")], "", "", True, "ai")
+RECORD_STEP = tr("Nagrywać możesz i bez AI – notatki zrobią się później.")
+
+
+def ai_problem(key: str, title: str, desc: str, steps: list[str], action: str = "", label: str = "", action2: str = "",
+               label2: str = "", critical: bool = True) -> Problem:
+    """Problem z AI – zawsze z przypomnieniem, że nagrywać można mimo to."""
+    return Problem(key, title, desc, steps + [RECORD_STEP], action, label, critical, "ai", action2, label2)
+
+
+def builtin_problem(settings, models: list[tuple[str, str]]) -> Optional[Problem]:
+    """AI wbudowane: brak silnika albo modeli (z przyciskiem „Pobierz”), silnik nie startuje. Bez sieci."""
+    from .ai import catalog, engine
+    from .perf import has_nvidia
+    missing = [m for m, _r in models if m and not engine.has_model(m)]
+    if missing or not engine.installed():
+        size = sum(model_gb(m) for m in missing)
+        if not engine.installed():        # wariant silnika zna dopiero pobieranie (nvidia-smi) – tu wystarczy „ok.”
+            e = "cuda13" if has_nvidia(getattr(settings, "hw_info", None) or {}) else "metal" if IS_MAC else "vulkan"
+            size += catalog.ENGINES[e].size / 1e9
+        need = missing or [models[0][0]]
+        roles = dict(models)
+        if missing and engine.installed() and all(roles[m] in ("live", "vision") for m in missing):
+            p = model_problem(missing[0], roles[missing[0]])          # notatki powstaną, tylko uboższe
+            p.action = "pull:" + ",".join(missing)
+            return p
+        return ai_problem("builtin_missing", tr("AI na tym komputerze nie jest jeszcze pobrane"),
+                          tr("Bez niego nie powstaną notatki ani odpowiedzi na pytania. Do pobrania ok. {gb} GB.",
+                             gb=i18n_gb(size)),
+                          [tr("Kliknij „Pobierz” – pobieranie idzie w tle, także w trakcie nagrywania.")],
+                          "pull:" + ",".join(need), tr("Pobierz"), "ai_settings:cloud", tr("Przełącz na chmurę"))
+    err = "" if engine.server.alive else engine.server.recent_error()
+    if err:
+        return ai_problem("builtin_error", tr("Silnik AI się nie uruchomił"), err,
+                          [tr("Zamknij inne duże programy i kliknij „Spróbuj ponownie”."),
+                           tr("Jeśli to nie pomoże, przełącz się na AI w chmurze.")],
+                          "builtin_retry", tr("Spróbuj ponownie"), "ai_settings:cloud", tr("Przełącz na chmurę"))
+    return None
+
+
+def cloud_problem(settings, b, err: Optional[Exception] = None, why: str = "") -> Problem:
+    """Problem z chmurą po ludzku, z właściwym przyciskiem. err – CloudError / LLMOffline; why – sam opis."""
+    if err is None and getattr(settings, "cloud_provider", "") == "chatgpt":
+        from .ai import cloud_chatgpt
+        acc = cloud_chatgpt.account()
+        if acc is not None and not acc["plan_ok"]:
+            err = cloud_chatgpt.plan_off()
+    code, url = getattr(err, "code", ""), getattr(err, "url", "")
+    name, text = b.label, str(err or why)
+    fix, fix_label = "ai_settings", tr("Otwórz ustawienia AI")
+    if not getattr(settings, "cloud_consent", ""):
+        return ai_problem("cloud_consent", tr("AI w chmurze czeka na Twoją zgodę"),
+                          tr("Nic nie zostanie wysłane, dopóki nie dokończysz ustawień."),
+                          [tr("Otwórz ustawienia AI, zaloguj się i przeczytaj, co jest wysyłane.")], fix, fix_label)
+    if code == "offline":
+        return Problem("cloud_offline", tr("Brak internetu – nagrywać możesz, notatki zrobią się później"),
+                       tr("AI w chmurze potrzebuje internetu. Nagranie i transkrypcja działają bez niego."), [], "", "",
+                       False, "ai")
+    if code == "plan_limit":                 # „Manage usage” – napis wymagany przez OpenAI
+        return ai_problem("cloud_limit", tr("Limit planu ChatGPT został wykorzystany"),
+                          tr("Notatki powstaną, gdy limit się odnowi albo wybierzesz inne AI."),
+                          [tr("Sprawdź w ustawieniach ChatGPT, kiedy limit się odnowi (Manage usage).")],
+                          "url:" + url, "Manage usage", fix, tr("Zmień AI"))
+    if code == "funds":
+        return ai_problem("cloud_funds", tr("Skończyły się środki na koncie {name}", name=name), text,
+                          [tr("Doładuj konto albo zmień limit na stronie dostawcy.")],
+                          "url:" + url if url else fix, tr("Otwórz stronę konta") if url else fix_label,
+                          fix if url else "", tr("Zmień AI") if url else "")
+    if code in ("rate", "server"):
+        return ai_problem("cloud_" + code, tr("{name} chwilowo nie odpowiada", name=name), text,
+                          [tr("Nic nie musisz robić – spróbuj ponownie za kilka minut.")], critical=False)
+    if code == "plan_off":
+        return ai_problem("cloud_plan", tr("ChatGPT nie pozwala jeszcze użyć Twojego planu"), text,
+                          [tr("Otwórz ustawienia AI i kliknij „Pozwól na użycie planu”.")], fix, fix_label)
+    missing = b.credentials_problem()
+    if code == "auth" or missing:
+        return ai_problem("cloud_auth", tr("AI w chmurze nie jest połączone z kontem"), missing or text,
+                          [tr("Otwórz ustawienia AI i zaloguj się albo wklej klucz.")], fix, fix_label)
+    return ai_problem("cloud_other", tr("AI w chmurze nie działa"), text, [tr("Sprawdź ustawienia AI.")], fix, fix_label)
+
+
+def ai_state(settings, models: list[tuple[str, str]]) -> Optional[Problem]:
+    """Problem z AI wbudowanym albo w chmurze (tryb Ollama: check_ollama) albo None. Najwyżej ok. 2 s."""
+    from .ai import LLMError, ai_mode, backend_for, role_models
+    if ai_mode(settings) == "builtin":
+        return builtin_problem(settings, models)
+    try:
+        b = backend_for(settings)
+    except LLMError as e:
+        return ai_problem("ai_down", tr("AI w chmurze nie działa"), str(e), [tr("Sprawdź ustawienia AI.")], "ai_settings",
+                          tr("Otwórz ustawienia AI"))
+    ok, why = b.status()
+    err = b.problem() if hasattr(b, "problem") else None        # także błąd ostatniego zapytania (np. limit planu)
+    if not ok or err is not None:
+        return cloud_problem(settings, b, err, why)
+    # dopiero teraz znamy listę modeli konta – od niej zależy, co oznacza „Zalecany”
+    missing = [m for m, _r in role_models(settings, [r for _m, r in models]) if m and not b.has_model(m)]
+    if missing:
+        return ai_problem("cloud_model", tr("Model {name} nie jest dostępny", name=_short(missing[0])),
+                          tr("Dostawca nie udostępnia tego modelu na Twoim koncie."),
+                          [tr("Otwórz ustawienia AI i wybierz model „Zalecany” albo inny z listy.")], "ai_settings",
+                          tr("Otwórz ustawienia AI"))
+    return None
 
 
 def check_ai(settings, live_notes: bool, slides: bool, warm: bool = True) -> list[Problem]:
     """AI wybrane w ustawieniach: czy działa i czy ma potrzebne modele."""
-    from .ai import LLMError, ai_mode, backend_for
+    from .ai import ai_mode
     if ai_mode(settings) == "ollama":
         return check_ollama(settings, live_notes, slides, warm)
     models = needed_models(settings, live_notes, slides)
     if not models:
         return []
-    try:
-        b = backend_for(settings)
-        ok, why = b.status()
-    except LLMError as e:
-        ok, why = False, str(e)
-    if not ok:
-        return [ai_down_problem(why)]
-    missing = [(m, r) for m, r in models if m and not b.has_model(m)]
-    if missing and not b.is_local:            # w chmurze nie ma czego pobierać – trzeba wybrać inny model
-        return [ai_down_problem(tr("Model {name} nie jest dostępny.", name=_short(missing[0][0])))]
-    if warm and live_notes and b.is_local and "live" not in [r for _m, r in missing]:
+    p = ai_state(settings, models)
+    if p is None and warm and live_notes and ai_mode(settings) == "builtin":
         warm_up(settings)
-    return [model_problem(m, r) for m, r in missing]
+    return [p] if p else []
 
 
 def check_ollama(settings, live_notes: bool, slides: bool, warm: bool = True) -> list[Problem]:

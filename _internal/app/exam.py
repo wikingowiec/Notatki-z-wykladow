@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
+from . import timing
+from .ai_tasks import Meter, context, first_stop, is_cloud, run_parallel, workers
 from .notes_doc import Chunk, chunks
 from .ai.base import Cancelled
 from .qa import _norm, verify_quote
@@ -90,7 +92,30 @@ FRAG_BUDGET = 9000           # znaków fragmentów w partii (~3 tys. tokenów)
 FRAG_MAX = 4000              # dłuższy fragment – w partii tylko jego kawałek
 PER_BATCH = 8                # pytań z jednej partii
 TOK_PER_Q = 190              # limit odpowiedzi: tyle tokenów na pytanie (+ zapas)
+CLOUD_PER_BATCH = 12         # chmura: większe partie i kilka naraz (dłuższe odpowiedzi trwają zbyt długo)
+CLOUD_TOK_PER_Q = 320
 QUOTE_MATCH = 0.8            # cytat przybliżony: tyle jego słów musi być w jednym miejscu fragmentu
+
+
+@dataclass(frozen=True)
+class Batch:
+    """Rozmiar jednego zapytania. Wartości domyślne – modele lokalne."""
+    frags: int = MAX_FRAGS
+    budget: int = FRAG_BUDGET
+    frag_max: int = FRAG_MAX
+    questions: int = PER_BATCH
+    tokens: int = TOK_PER_Q
+
+
+def batch_size(llm, model: str) -> Batch:
+    """Lokalnie stałe, sprawdzone rozmiary; w chmurze zależne od kontekstu modelu (najwyżej dwa razy większe – więcej
+    notatek w zapytaniu to tylko większy koszt, bo pytania i tak powstają z kilku fragmentów)."""
+    if not is_cloud(llm):
+        return Batch()
+    k = max(1, min(2, context(llm, model, EXAM_CTX) // EXAM_CTX))
+    return Batch(MAX_FRAGS * k, FRAG_BUDGET * k, FRAG_MAX * k, CLOUD_PER_BATCH if k > 1 else PER_BATCH, CLOUD_TOK_PER_Q)
+
+
 # i18n: nie – nazwy powodów odrzucenia do logu
 REJECT = {"format": "zły format", "no_quote": "brak cytatu", "quote": "cytat niepotwierdzony",
           "duplicate": "duplikat", "extra": "nadmiar"}
@@ -256,28 +281,28 @@ def match_quote(quote: str, texts: list[str], hint: Optional[int] = None) -> tup
     return None, ""
 
 
-def _pick(parts: list[Chunk], weights: list[float], uses: list[int]) -> list[tuple[int, str]]:
-    """2–4 fragmenty do partii: najpierw najrzadziej użyte (ważne liczą się podwójnie/potrójnie), razem do
-    FRAG_BUDGET znaków. Za długi fragment – losowy kawałek od akapitu."""
+def _pick(parts: list[Chunk], weights: list[float], uses: list[int], size_: Batch = Batch()) -> list[tuple[int, str]]:
+    """2–4 fragmenty do partii (w chmurze więcej): najpierw najrzadziej użyte (ważne liczą się podwójnie/potrójnie),
+    razem do budget znaków. Za długi fragment – losowy kawałek od akapitu."""
     order = sorted(range(len(parts)), key=lambda i: (uses[i] + random.random()) / weights[i])
     out, size = [], 0
     for i in order:
         text = parts[i].text
-        if len(text) > FRAG_MAX:
+        if len(text) > size_.frag_max:
             paras = text.split("\n\n")
             k = random.randrange(len(paras))
             piece = []
-            while k < len(paras) and sum(len(p) + 2 for p in piece) + len(paras[k]) <= FRAG_MAX:
+            while k < len(paras) and sum(len(p) + 2 for p in piece) + len(paras[k]) <= size_.frag_max:
                 piece.append(paras[k])
                 k += 1
-            text = "\n\n".join(piece) or text[:FRAG_MAX]
+            text = "\n\n".join(piece) or text[:size_.frag_max]
         L = len(text) + len(parts[i].title) + 20
-        if size + L > FRAG_BUDGET and out:
+        if size + L > size_.budget and out:
             continue
         out.append((i, text))
         size += L
         uses[i] += 1
-        if len(out) >= MAX_FRAGS:
+        if len(out) >= size_.frags:
             break
     return sorted(out)
 
@@ -320,9 +345,11 @@ def generate_exam(library: Path, spec: ExamSpec, llm, model: str, num_ctx: int =
     if not parts:
         raise RuntimeError(tr("Notatki są puste."))
     num_ctx = min(num_ctx, EXAM_CTX)
+    llm = Meter(llm)
+    cloud, size = is_cloud(llm), batch_size(llm, model)
     t_start = time.monotonic()
     dl = _Deadline(cancel, t_start + budget_s)
-    if prepare:
+    if prepare and not cloud:            # w chmurze nie ma czego zwalniać ani ładować
         prog(tr("Zwalniam pamięć po innych modelach i ładuję model AI…"), -1)
         freed = llm.unload_others(model) if hasattr(llm, "unload_others") else []
         load_s = llm.preload(model, num_ctx, KEEP_ALIVE) if hasattr(llm, "preload") else 0.0
@@ -339,8 +366,60 @@ def generate_exam(library: Path, spec: ExamSpec, llm, model: str, num_ctx: int =
     batch_s: list[float] = []
     gen_s = 0.0               # czas zakończonych partii (do szacunku)
     timed_out = False
+    broken: Optional[BaseException] = None       # chmura: sieć albo limit w trakcie
+
+    def build(k: int, chosen: list[tuple[int, str]], avoid: str = "") -> str:
+        frags = "\n\n".join(f"[{j}] ({parts[i].title})\n{text}" for j, (i, text) in enumerate(chosen, 1))
+        # i18n: nie – prompt
+        return PROMPT.format(
+            k=k, types=", ".join(TYPES[t] for t in types), level=LEVELS.get(spec.level, LEVELS["medium"]),
+            instructions=(f"Dodatkowe wskazówki studenta: {spec.instructions.strip()}\n" if spec.instructions.strip() else ""),
+            exam_info=(("Informacje o egzaminie podane przez prowadzącego (uwzględnij je):\n- " + "\n- ".join(info[:15]) + "\n")
+                       if spec.use_exam_info and info else "") + avoid,
+            fragments=frags)
+
+    def accept(raw: str, chosen: list[tuple[int, str]]) -> tuple[int, int, int, dict]:
+        """Sprawdź pytania z odpowiedzi i dołóż dobre. Zwraca (ile przyszło, przyjęte, cytat przybliżony, odrzucone)."""
+        texts = [parts[i].title + "\n" + text for i, text in chosen]
+        items = _parse_questions(raw)
+        b_rej = dict.fromkeys(rej, 0)
+        b_ok = b_approx = 0
+        for q in items:
+            if len(questions) >= spec.n:
+                b_rej["extra"] += 1
+                continue
+            nq = _normalize(q, types)
+            if not nq:
+                b_rej["format"] += 1
+                continue
+            if not nq["quote"]:
+                b_rej["no_quote"] += 1
+                continue
+            j, how = match_quote(nq["quote"], texts, nq.pop("hint", None))
+            if j is None:
+                b_rej["quote"] += 1        # brak potwierdzenia w notatce – pytanie odrzucone
+                continue
+            key = re.sub(r"\W+", "", nq["q"].lower())[:80]
+            if key in seen or (cloud and _repeats(nq, questions)):
+                b_rej["duplicate"] += 1
+                continue
+            seen.add(key)
+            b_approx += how == "approx"
+            gi = chosen[j][0]
+            nq["source"] = {"folder": src[gi][0], "anchor": src[gi][1], "title": parts[gi].title}
+            questions.append(nq)
+            b_ok += 1
+        for r_, v in b_rej.items():
+            rej[r_] += v
+        total["calls"] += 1
+        total["returned"] += len(items)
+        total["approx"] += b_approx
+        return len(items), b_ok, b_approx, b_rej
+    if cloud:
+        timed_out, broken = _cloud_rounds(llm, model, num_ctx, spec.n, size, questions, dl, prog, total,
+                                          lambda: _pick(parts, weights, uses, size), build, accept)
     max_batches = -(-spec.n // 4) + 4
-    while len(questions) < spec.n and len(batch_s) < max_batches:
+    while not cloud and len(questions) < spec.n and len(batch_s) < max_batches:
         if dl.user():
             break
         if dl.left() <= 0 or (batch_s and dl.left() < 0.5 * (sum(batch_s) / len(batch_s))):
@@ -348,14 +427,7 @@ def generate_exam(library: Path, spec: ExamSpec, llm, model: str, num_ctx: int =
             break
         chosen = _pick(parts, weights, uses)
         k = min(PER_BATCH, spec.n - len(questions) + 2)
-        frags = "\n\n".join(f"[{j}] ({parts[i].title})\n{text}" for j, (i, text) in enumerate(chosen, 1))
-        # i18n: nie – prompt
-        prompt = PROMPT.format(
-            k=k, types=", ".join(TYPES[t] for t in types), level=LEVELS.get(spec.level, LEVELS["medium"]),
-            instructions=(f"Dodatkowe wskazówki studenta: {spec.instructions.strip()}\n" if spec.instructions.strip() else ""),
-            exam_info=(("Informacje o egzaminie podane przez prowadzącego (uwzględnij je):\n- " + "\n- ".join(info[:15]) + "\n")
-                       if spec.use_exam_info and info else ""),
-            fragments=frags)
+        prompt = build(k, chosen)
         done_q = len(questions)
         per_q = gen_s / done_q if done_q else None
         t_b = time.monotonic()
@@ -385,43 +457,10 @@ def generate_exam(library: Path, spec: ExamSpec, llm, model: str, num_ctx: int =
             raw = "".join(got)        # koniec czasu w trakcie partii – bierzemy pełne pytania, które już przyszły
         dt = time.monotonic() - t_b
         batch_s.append(dt)
-        texts = [parts[i].title + "\n" + text for i, text in chosen]
-        items = _parse_questions(raw)
-        b_rej = dict.fromkeys(rej, 0)
-        b_ok = b_approx = 0
-        for q in items:
-            if len(questions) >= spec.n:
-                b_rej["extra"] += 1
-                continue
-            nq = _normalize(q, types)
-            if not nq:
-                b_rej["format"] += 1
-                continue
-            if not nq["quote"]:
-                b_rej["no_quote"] += 1
-                continue
-            j, how = match_quote(nq["quote"], texts, nq.pop("hint", None))
-            if j is None:
-                b_rej["quote"] += 1        # brak potwierdzenia w notatce – pytanie odrzucone
-                continue
-            key = re.sub(r"\W+", "", nq["q"].lower())[:80]
-            if key in seen:
-                b_rej["duplicate"] += 1
-                continue
-            seen.add(key)
-            b_approx += how == "approx"
-            gi = chosen[j][0]
-            nq["source"] = {"folder": src[gi][0], "anchor": src[gi][1], "title": parts[gi].title}
-            questions.append(nq)
-            b_ok += 1
+        n_items, b_ok, b_approx, b_rej = accept(raw, chosen)
         if not timed_out:
             gen_s += dt
-        for r_, v in b_rej.items():
-            rej[r_] += v
-        total["calls"] += 1
         total["chars"] += len(prompt)
-        total["returned"] += len(items)
-        total["approx"] += b_approx
         st = getattr(llm, "last_stats", None) or {}
         log.info("Egzamin partia %d: %d fragm., prompt %d znaków (~%d tok., prompt_eval %s tok. w %s s), "
                  "num_ctx %d, k %d, odpowiedź %s tok. w %s s (pierwszy token po %s s, ładowanie %s s, %s), "
@@ -430,7 +469,7 @@ def generate_exam(library: Path, spec: ExamSpec, llm, model: str, num_ctx: int =
                  _f(st.get("prompt_eval_s")), num_ctx, k, st.get("eval_count", st.get("chunks", "?")),
                  _f(st.get("eval_s")), _f(st.get("first_s")), _f(st.get("load_s")),
                  "przerwane po JSON" if st.get("stopped_json") else st.get("done_reason", "?"),
-                 dt, len(items), b_ok, b_approx, ", ".join(f"{REJECT[r_]} {v}" for r_, v in b_rej.items() if v) or "0")
+                 dt, n_items, b_ok, b_approx, ", ".join(f"{REJECT[r_]} {v}" for r_, v in b_rej.items() if v) or "0")
         if timed_out:
             break
     elapsed = time.monotonic() - t_start
@@ -438,6 +477,8 @@ def generate_exam(library: Path, spec: ExamSpec, llm, model: str, num_ctx: int =
              "odrzucone %d (%s)%s", len(questions), spec.n, elapsed, total["calls"], total["chars"],
              total["returned"], sum(rej.values()), ", ".join(f"{REJECT[r_]} {v}" for r_, v in rej.items() if v) or "0",
              " – koniec czasu" if timed_out else "")
+    if broken is not None and not questions:
+        raise broken
     if not questions:
         if timed_out:
             raise RuntimeError(tr("W wyznaczonym czasie nie udało się ułożyć żadnego pytania. "
@@ -448,8 +489,97 @@ def generate_exam(library: Path, spec: ExamSpec, llm, model: str, num_ctx: int =
     return {"id": time.strftime("%Y%m%d-%H%M%S"), "title": title, "scope": spec.scope, "value": spec.value,
             "created": time.strftime("%Y-%m-%d %H:%M"), "spec": spec.__dict__, "questions": questions,
             "results": [], "model": model, "wanted": spec.n, "timed_out": timed_out and len(questions) < spec.n,
+            "stopped": str(broken) if broken is not None and len(questions) < spec.n else "", "ai_usage": llm.usage(),
             "stats": {"seconds": round(elapsed), "calls": total["calls"], "prompt_chars": total["chars"],
                       "returned": total["returned"], "rejected": rej, "approx_quotes": total["approx"]}}
+
+
+def _repeats(nq: dict, questions: list[dict]) -> bool:
+    """Prawie to samo pytanie (chmura: partie powstają równolegle i nie wiedzą o sobie)."""
+    a = {_stem(w) for w in _norm(nq["q"]).split() if len(w) >= 4 or any(ch.isdigit() for ch in w)}
+    for q in questions:
+        b = {_stem(w) for w in _norm(q["q"]).split() if len(w) >= 4 or any(ch.isdigit() for ch in w)}
+        if len(a) >= 4 and len(a & b) / len(a | b) >= 0.85:
+            return True
+    return False
+
+
+def _cloud_rounds(llm, model: str, num_ctx: int, n: int, size: Batch, questions: list[dict], dl: _Deadline,
+                  prog: Callable[[str, float], None], total: dict, pick: Callable, build: Callable,
+                  accept: Callable) -> tuple[bool, Optional[BaseException]]:
+    """Układanie w chmurze: partie równolegle, a po każdej kolejce dogrywka na brakujące pytania (część odpada przy
+    sprawdzaniu cytatów). Zwraca (koniec czasu, błąd przerywający pracę) – pytania, które już są, zostają."""
+    par = workers(llm)
+    eta = timing.Eta(n, timing.cloud_batches_s(n, size.questions, par, timing.CLOUD_EXAM_Q_S))
+
+    def show() -> None:
+        done = min(len(questions), n)
+        prog(_eta_text(done, n, min(eta.left(done), max(0.0, dl.left()))), done / max(1, n))
+    empty = 0
+    for round_no in range(5):
+        missing = n - len(questions)
+        if missing <= 0 or empty >= 2 or dl.is_set():
+            break
+        want = missing + max(1, missing // 8)             # zapas na odrzucone
+        sizes = [min(size.questions, want - x) for x in range(0, want, size.questions)]
+        avoid = ""
+        if questions:
+            # i18n: nie – prompt
+            avoid = ("Te pytania już są – nie powtarzaj ich, zapytaj o coś innego:\n- "
+                     + "\n- ".join(q["q"][:150] for q in questions[-60:]) + "\n")
+        jobs = [(k, chosen, build(k, chosen, avoid)) for k, chosen in ((k, pick()) for k in sizes)]
+        before = len(questions)
+
+        def ask(job) -> str:
+            k, _chosen, prompt = job
+            got: list[str] = []
+            try:
+                return llm.chat(model, [{"role": "user", "content": prompt}], num_ctx=num_ctx, temperature=0.5,
+                                json_mode=True, cancel=dl, on_token=got.append, num_predict=size.tokens * k + 200,
+                                stop_json=True)
+            except Cancelled:
+                if dl.user() or not got:
+                    raise
+                return "".join(got)                       # koniec czasu – pełne pytania, które już przyszły
+
+        def done(i: int, r) -> None:
+            if r.error is None:
+                total["chars"] += len(jobs[i][2])
+                came, ok, approx, bad = accept(r.value, jobs[i][1])
+                log.info("Egzamin (chmura) kolejka %d, partia %d/%d: przyszło %d, przyjęte %d (cytat przybliżony %d), "
+                         "odrzucone: %s", round_no + 1, i + 1, len(jobs), came, ok, approx,
+                         ", ".join(f"{REJECT[k]} {v}" for k, v in bad.items() if v) or "0")
+                show()
+            elif not isinstance(r.error, Cancelled):
+                log.warning("Egzamin, partia %d: %s", i + 1, r.error)
+        show()
+        results = run_parallel(jobs, ask, par, dl, done)
+        if dl.user():
+            raise Cancelled()
+        stop = first_stop(results)
+        if stop is not None:
+            return False, stop
+        errors = [r.error for r in results if r.error is not None and not isinstance(r.error, Cancelled)]
+        if len(errors) == len(results):                   # wszystkie partie odrzucone – powtórka nic nie da
+            return False, errors[0]
+        empty = empty + 1 if len(questions) == before else 0
+    if dl.user():
+        raise Cancelled()
+    return dl.left() <= 0 and len(questions) < n, None
+
+
+def estimate_tokens(settings, spec: ExamSpec) -> int:
+    """Szacunek zużycia chmury dla egzaminu (wejście + odpowiedzi), bez wczytywania notatek – z rozmiaru plików."""
+    size = Batch(MAX_FRAGS * 2, FRAG_BUDGET * 2, FRAG_MAX * 2, CLOUD_PER_BATCH, CLOUD_TOK_PER_Q)
+    chars = 0
+    for lec in scope_lectures(settings.library_path(), spec):
+        try:
+            chars += lec.notes_path.stat().st_size
+        except OSError:
+            pass
+    want = spec.n + max(1, spec.n // 8)
+    calls = -(-want // size.questions)
+    return int(calls * (min(size.budget, chars) + len(PROMPT) + 600) / 3.2 + want * TOK_PER_Q + calls * 400)
 
 
 def _f(x) -> str:

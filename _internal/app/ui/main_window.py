@@ -359,7 +359,13 @@ class MainWindow(QMainWindow):
         cl.setContentsMargins(0, 0, 0, 0)
         cl.setSpacing(0)
         cl.addWidget(side)
-        cl.addWidget(self.pages, 1)
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(0)
+        self.news = self._ai_news()
+        right.addWidget(self.news)
+        right.addWidget(self.pages, 1)
+        cl.addLayout(right, 1)
         self.setCentralWidget(central)
 
         # ---------------- sygnały ----------------
@@ -412,9 +418,67 @@ class MainWindow(QMainWindow):
         # aktualizacje: sprawdzanie w tle po starcie, znaczek przy „Ustawieniach”
         self.settings_tab.busy_fn = self._busy_reason
         self.settings_tab.uninstall_busy_fn = self._busy_uninstall
+        self.settings_tab.ai_busy_fn = self._busy_ai
+        self.record._watch.open_settings.connect(self.open_ai_settings)
         self.settings_tab.updates.update_available.connect(self._update_badge)
         self.settings_tab.updates.restart_requested.connect(self._restart_after_update)
         QTimer.singleShot(6000, lambda: self.settings_tab.updates.check(silent=True))
+
+    # ------------------------------------------------------------------ AI (2.4)
+    def _ai_news(self) -> QWidget:
+        """Jednorazowa karta po aktualizacji z 2.3 (tryb Ollama): jest AI wbudowane i w chmurze."""
+        from PySide6.QtWidgets import QPushButton
+        from .controls import AdaptiveBox, show_if
+        host = QWidget()
+        host.setObjectName("page")
+        hl = QVBoxLayout(host)
+        hl.setContentsMargins(16, 14, 16, 0)
+        card = QFrame()
+        card.setObjectName("banner")
+        box = AdaptiveBox(threshold=760, spacing=14, vspacing=10)
+        texts = QWidget()
+        tl = QVBoxLayout(texts)
+        tl.setContentsMargins(0, 0, 0, 0)
+        tl.setSpacing(2)
+        tl.addWidget(label(tr("Nowość: AI wbudowane w aplikację albo w chmurze"), "headline", wrap=True))
+        tl.addWidget(label(tr("Notatki mogą powstawać bez programu Ollama – na tym komputerze albo przez Twoje konto, "
+                              "np. ChatGPT. Obecne ustawienia dalej działają."), "footnote", wrap=True))
+        go = QPushButton(tr("Zobacz opcje"))
+        go.setObjectName("primary")
+        go.clicked.connect(lambda: (self._news_seen(), self.open_ai_settings()))
+        stay = QPushButton(tr("Zostaję przy obecnym"))
+        stay.setObjectName("plain")
+        stay.clicked.connect(self._news_seen)
+        btns = QWidget()
+        bl = QHBoxLayout(btns)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.addWidget(go)
+        bl.addWidget(stay)
+        box.add(texts, 1)
+        box.add(btns, 0, align_v=Qt.AlignmentFlag.AlignLeft)
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(16, 12, 14, 12)
+        cl.addWidget(box)
+        hl.addWidget(card)
+        show_if(host, self.settings.ai_mode == "ollama" and not self.settings.seen_ai_news)
+        return host
+
+    def _news_seen(self):
+        self.settings.seen_ai_news = True
+        self.settings.save()
+        self.news.hide()
+
+    def open_ai_settings(self, view: str = ""):
+        self._select_key(("settings", None))
+        self.settings_tab.show_ai(view)
+
+    def _busy_ai(self) -> str:
+        """Zmiana AI w trakcie pracy przerwałaby notatki w połowie."""
+        if self.record.is_recording():
+            return tr("Trwa nagrywanie – zmień AI po jego zakończeniu. Nagranie jest bezpieczne.")
+        if self.runner.busy:
+            return tr("Trwa: {name}. Zmień AI, gdy się skończy.", name=self.runner.name)
+        return ""
 
     # ------------------------------------------------------------------ nawigacja
     def rebuild_nav(self):
@@ -795,6 +859,9 @@ class MainWindow(QMainWindow):
         self.study.set_scope_lecture(lecture)
 
     def _settings_saved(self):
+        self.record._update_ai_badge()
+        if self.settings.seen_ai_news:
+            self.news.hide()
         if not self.record.is_recording():
             self.record.live_notes_cb.setChecked(self.settings.live_notes)
         if self.settings.notes_language != self._notes_lang:      # nowy domyślny język notatek → formularz

@@ -9,10 +9,11 @@ import time
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QToolButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QScrollArea,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from ..config import APP_NAME
+from ..ui.controls import label
 from ..ui.theme import DISPLAY_FAMILY, T, UI_FAMILY, icon_pixmap, logo_pixmap, mix, qcolor
 from ..i18n import tr
 
@@ -369,29 +370,189 @@ class NotebookView(QWidget):
                    Qt.AlignmentFlag.AlignCenter, APP_NAME)
 
 
-class ProfileChooser(QWidget):
-    """Przed pobieraniem: na jaki sprzęt przygotować aplikację. Profil polecany po sprawdzeniu sprzętu
-    jest zaznaczony od razu – wystarczy kliknąć „Zainstaluj”."""
-    chosen = Signal(str, dict)
-    hw_ready = Signal(dict)
+def _scroll(w: QWidget) -> QScrollArea:
+    sc = QScrollArea()
+    sc.setWidgetResizable(True)
+    sc.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    sc.setWidget(w)
+    # tło okna rysuje NotebookWindow – strona ma być przezroczysta
+    sc.viewport().setAutoFillBackground(False)
+    w.setAutoFillBackground(False)
+    return sc
+
+
+class _Page(QWidget):
+    """Strona wyboru przed instalacją: tytuł, przewijana treść, na dole uwaga i przyciski."""
+    back = Signal()
+
+    def __init__(self, title: str, back: bool):
+        super().__init__()
+        self.body = QWidget()
+        self.col = QVBoxLayout(self.body)
+        self.col.setContentsMargins(0, 0, 0, 4)
+        self.col.setSpacing(12)
+        self.note = QLabel("")
+        self.note.setObjectName("footnote")
+        self.note.setWordWrap(True)
+        self.btn_back = QPushButton(tr("Wstecz"))
+        self.btn_back.clicked.connect(self.back.emit)
+        self.btn_back.setVisible(False)
+        self._back = back
+        self.btn = QPushButton(tr("Dalej"))
+        self.btn.setObjectName("primary")
+        self.row = QHBoxLayout()
+        self.row.setSpacing(8)
+        self.row.addWidget(self.note, 1)
+        self.row.addSpacing(8)
+        for b in (self.btn_back, self.btn):
+            self.row.addWidget(b, 0, Qt.AlignmentFlag.AlignBottom)
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 6, 0, 0)
+        v.setSpacing(10)
+        v.addWidget(label(title, "title2", wrap=True))
+        self.sub = QLabel("")
+        self.sub.setObjectName("secondary")
+        self.sub.setWordWrap(True)
+        self.sub.setTextFormat(Qt.TextFormat.RichText)
+        v.addWidget(self.sub)
+        v.addWidget(_scroll(self.body), 1)
+        v.addLayout(self.row)
+
+    def set_back(self, on: bool):
+        self.btn_back.setVisible(on and self._back)
+
+
+class ModePage(_Page):
+    """„Jak ma działać AI?” – pierwszy krok. Polecany tryb jest zaznaczony po sprawdzeniu sprzętu."""
+    chosen = Signal(str)
+
+    def __init__(self):
+        super().__init__(tr("Jak ma działać AI?"), False)
+        from ..ui.ai_setup import AiModeChooser
+        self.sub.setText(tr("AI pisze notatki, fiszki i odpowiada na pytania. Wybór zmienisz później w Ustawieniach."))
+        self.cards = AiModeChooser()
+        self.cards.chosen.connect(self._pick)
+        self.col.addWidget(self.cards)
+        self.col.addStretch(1)
+        self.rep: dict = {}
+        self._touched = False
+        self.btn.setMinimumWidth(130)
+        self.btn.setEnabled(False)
+        self.btn.clicked.connect(lambda: self.chosen.emit(self.cards.mode))
+
+    def set_report(self, rep: dict):
+        self.rep = rep
+        self.cards.set_report(rep, installer=True)
+        if not self._touched:
+            self.cards.set_mode(self.cards.recommended())
+        self._pick(self.cards.mode, user=False)
+
+    def _pick(self, mode: str, user: bool = True):
+        self._touched = self._touched or user
+        self.btn.setEnabled(bool(mode and self.rep))
+        if not self.rep:
+            return
+        if mode == "cloud" and self.rep["level"] != "no":
+            self.note.setText(saved_text(self.rep))
+        elif mode == "builtin" and self.rep["level"] in ("slow", "weak"):
+            self.note.setText(tr("Na tym komputerze notatki z wykładu mogą powstawać nawet godzinę albo dłużej."))
+        else:
+            self.note.setText("")
+
+
+def saved_text(rep: dict) -> str:
+    """Ile miejsca i czasu oszczędza wybór chmury."""
+    from .. import perf
+    gb = rep["models"]["builtin"][rep["key"]] - rep["models"]["cloud"][rep["key"]]
+    return tr("Silnik i modele AI się nie pobiorą: oszczędzasz ok. {gb} na dysku i ok. {min} min pobierania (łącze "
+              "50 Mb/s).", gb=perf.fmt_gb(gb), min=max(1, round(gb * 8000 / 50 / 60 / 5) * 5))
+
+
+class CloudPage(_Page):
+    """Dostawca, logowanie i zgoda. Można przejść dalej bez logowania."""
+    done = Signal()
+    prepared = Signal(object)          # None = gotowe, tekst = błąd
 
     def __init__(self, settings):
-        super().__init__()
+        super().__init__(tr("Połącz AI w chmurze"), True)
+        self.settings = settings
+        self.panel = None
+        self.sub.setText(tr("Wybierz firmę i zaloguj się. Bez logowania aplikacja nagrywa i robi transkrypcję, a notatki "
+                            "poczekają."))
+        self.wait = QLabel(tr("Przygotowuję logowanie…"))
+        self.wait.setObjectName("secondary")
+        self.wait.setWordWrap(True)
+        self.btn_retry = QPushButton(tr("Spróbuj ponownie"))
+        self.btn_retry.clicked.connect(self.prepare)
+        self.btn_retry.hide()
+        self.col.addWidget(self.wait)
+        self.col.addWidget(self.btn_retry, 0, Qt.AlignmentFlag.AlignLeft)
+        self.col.addStretch(1)
+        self.btn_later = QPushButton(tr("Zaloguję się później"))
+        self.row.insertWidget(self.row.count() - 1, self.btn_later, 0, Qt.AlignmentFlag.AlignBottom)
+        self.btn_later.clicked.connect(self._leave)
+        self.btn.setMinimumWidth(110)
+        self.btn.clicked.connect(self._leave)
+        self.prepared.connect(self._prepared)
+
+    def prepare(self):
+        """Świeża instalacja nie ma jeszcze biblioteki do połączeń – najpierw ją pobierz (w tle)."""
+        self.btn_retry.hide()
+        self._buttons()
+        if self.panel is not None:
+            return
+        self.wait.setText(tr("Przygotowuję logowanie…"))
+        self.wait.show()
+        import threading
+
+        def work():
+            from .installer import ensure_requests
+            try:
+                ensure_requests()
+                self.prepared.emit(None)
+            except Exception as e:  # noqa: BLE001
+                self.prepared.emit(str(e))
+        threading.Thread(target=work, name="chmura-przygotowanie", daemon=True).start()
+
+    def _prepared(self, err):
+        if err:
+            self.wait.setText(err)
+            self.btn_retry.show()
+            return
+        if self.panel is None:
+            from ..ui.ai_setup import CloudPanel
+            self.wait.hide()
+            self.panel = CloudPanel(self.settings, setup=True)
+            self.panel.changed.connect(self._buttons)
+            self.panel.ready.connect(self._buttons)
+            self.col.insertWidget(0, self.panel)
+        self._buttons()
+
+    def _buttons(self):
+        ok = self.panel is not None and self.panel.is_ready()
+        self.btn.setVisible(ok)
+        self.btn_later.setVisible(not ok)
+
+    def _leave(self):
+        if self.panel is not None:
+            self.panel.cancel_login()
+        self.done.emit()
+
+
+class ProfileChooser(_Page):
+    """Przed pobieraniem: na jaki sprzęt przygotować aplikację. Profil polecany po sprawdzeniu sprzętu
+    jest zaznaczony od razu – wystarczy kliknąć „Zainstaluj”. W trybie chmury dotyczy tylko rozpoznawania mowy."""
+    chosen = Signal(str, dict)
+
+    def __init__(self):
+        super().__init__(tr("Na jaki komputer przygotować aplikację?"), True)
         from .. import perf
         from ..ui.controls import AdaptiveBox
         from ..ui.profile_card import ProfileCard
-        self.settings = settings
         self.hw: dict = {}
         self.key = ""
-        head = QLabel(tr("Na jaki komputer przygotować aplikację?"))
-        f = QFont(DISPLAY_FAMILY)
-        f.setPointSizeF(15)
-        f.setWeight(QFont.Weight.DemiBold)
-        head.setFont(f)
-        self.hw_text = QLabel(tr("Sprawdzam procesor, pamięć i kartę graficzną…"))
-        self.hw_text.setObjectName("secondary")
-        self.hw_text.setWordWrap(True)
-        self.hw_text.setTextFormat(Qt.TextFormat.RichText)
+        self.mode = "ollama"
+        self.sub.setText(tr("Sprawdzam procesor, pamięć i kartę graficzną…"))
         self.cards = {}
         box = AdaptiveBox(threshold=600, spacing=12)
         for k in perf.ORDER:
@@ -400,63 +561,44 @@ class ProfileChooser(QWidget):
             c.setEnabled(False)
             box.add(c, 1)
             self.cards[k] = c
-        self.note = QLabel("")
-        self.note.setObjectName("footnote")
-        self.note.setWordWrap(True)
-        self.btn = QPushButton(tr("Zainstaluj"))
-        self.btn.setObjectName("primary")
+        self.col.addWidget(box)
+        self.col.addStretch(1)
+        self.btn.setText(tr("Zainstaluj"))
         self.btn.setEnabled(False)
         self.btn.setMinimumWidth(170)
         self.btn.clicked.connect(lambda: self.chosen.emit(self.key, self.hw))
-        row = QHBoxLayout()
-        row.addWidget(self.note, 1)
-        row.addSpacing(16)
-        row.addWidget(self.btn, 0, Qt.AlignmentFlag.AlignBottom)
-        v = QVBoxLayout(self)
-        v.setContentsMargins(0, 6, 0, 0)
-        v.setSpacing(10)
-        v.addWidget(head)
-        v.addWidget(self.hw_text)
-        v.addSpacing(8)
-        v.addWidget(box)
-        v.addStretch(1)
-        v.addLayout(row)
-        self.hw_ready.connect(self._on_hw)
 
-    def detect(self):
-        import threading
+    def set_report(self, rep: dict, mode: str):
         from .. import perf
-
-        def work():
-            try:
-                hw = perf.hardware(self.settings, refresh=True)
-            except Exception:  # noqa: BLE001
-                hw = {"cpu": "", "threads": 4, "ram_gb": 0, "gpus": []}
-            self.hw_ready.emit(hw)
-        threading.Thread(target=work, daemon=True).start()
-
-    def _on_hw(self, hw: dict):
-        from .. import perf
-        self.hw = hw
-        key, why = perf.recommend(hw)
-        self.rec, self.why = key, why
-        self.hw_text.setText(f"{perf.describe(hw)}<br>{why}")
+        from ..ui.ai_setup import set_profile_mode
+        self.hw, self.mode = rep["hw"], mode
+        self.rec, self.why = rep["key"], rep["why"]
+        self.sizes = rep["setup"][mode]
+        text = f"{perf.describe(self.hw)}<br>"
+        self.sub.setText(text + (tr("Notatki pisze AI w chmurze – profil dotyczy tylko rozpoznawania mowy.")
+                                 if mode == "cloud" else self.why))
         for k, c in self.cards.items():
             c.setEnabled(True)
-            c.set_state(recommended=k == key, size_text=tr("Do pobrania ok. {fmt_gb}", fmt_gb=perf.fmt_gb(perf.download_gb(k, hw))))
+            set_profile_mode(c, mode)
+            c.set_state(recommended=k == self.rec,
+                        size_text=tr("Do pobrania ok. {fmt_gb}", fmt_gb=perf.fmt_gb(self.sizes[k])))
         self.btn.setEnabled(True)
-        self._pick(key)
+        self._pick(self.key or self.rec)
 
     def _pick(self, key: str):
         from .. import perf
         self.key = key
         for k, c in self.cards.items():
             c.set_state(selected=k == key)
-        gb = perf.fmt_gb(perf.download_gb(key, self.hw))
+        gb = perf.fmt_gb(self.sizes[key])
         if key == self.rec:
             msg = tr("Wybrano automatycznie po sprawdzeniu sprzętu.")
         elif perf.ORDER.index(key) > perf.ORDER.index(self.rec):
-            msg = tr("Ten profil może być za ciężki dla tego komputera – notatki będą powstawać wolno.")
+            msg = tr("Ten profil może być za ciężki dla tego komputera – tekst może nie nadążać za wykładem.") \
+                if self.mode == "cloud" else \
+                tr("Ten profil może być za ciężki dla tego komputera – notatki będą powstawać wolno.")
+        elif self.mode == "cloud":
+            msg = tr("Lżejszy niż polecany – szybciej, ale tekst może mieć trochę więcej pomyłek.")
         else:
             msg = tr("Lżejszy niż polecany – szybciej, ale notatki mogą być trochę mniej dokładne.")
         self.note.setText(tr("{msg} Pobierze się ok. {gb}. Profil zmienisz później w Ustawieniach → Wydajność.", msg=msg, gb=gb))
@@ -474,7 +616,7 @@ class NotebookWindow(QWidget):
     def _place(self):
         scr = QApplication.primaryScreen().availableGeometry()
         w = int(min(1180, max(700, scr.width() * 0.5)))
-        h = int(min(760, max(500, scr.height() * 0.52)))
+        h = int(min(760, max(560, scr.height() * 0.52)))
         self.setGeometry(scr.left() + (scr.width() - w) // 2, scr.top() + (scr.height() - h) // 2, w, h)
 
     def _header(self, sub: str, on_close) -> tuple[QHBoxLayout, QLabel, QToolButton]:
@@ -539,8 +681,9 @@ class NotebookWindow(QWidget):
 
 
 class SetupWindow(NotebookWindow):
-    """Przygotowanie aplikacji: nagłówek, notes, pasek postępu."""
+    """Przygotowanie aplikacji: wybór AI → (chmura: konto) → profil wydajności → notes z postępem."""
     finished = Signal()
+    report = Signal(dict)
 
     def __init__(self, settings):
         super().__init__()
@@ -549,8 +692,13 @@ class SetupWindow(NotebookWindow):
         from .installer import Installer
         self.inst = Installer(settings)
         first = not (self.inst.marker.get("complete"))
-        # przy pierwszej instalacji: najpierw wybór profilu sprzętu (o ile nie wybrano go wcześniej)
+        # Pierwsza instalacja: tryb AI, potem profil sprzętu – każde pytanie tylko raz (wybór trybu zapisuje znacznik
+        # w setup.json). Tryb „ollama” bez znacznika = ustawienia sprzed 2.4: o tryb nie pytamy (karta w oknie głównym).
         self.choose = first and not getattr(settings, "hw_profile", "")
+        self.mode_known = bool(self.inst.marker.get("ai_choice")) or settings.ai_mode == "ollama"
+        if not self.choose and first and not self.mode_known:       # profil bez trybu – np. przywrócone ustawienia
+            self.choose = True
+        self.rep: dict = {}
 
         head, self.sub, b_close = self._header(tr("Przygotowuję wszystko do pierwszego wykładu") if first else
                                                tr("Doinstalowuję nowości po aktualizacji"), self._ask_close)
@@ -562,9 +710,8 @@ class SetupWindow(NotebookWindow):
         self.bar = QProgressBar()
         self.bar.setRange(0, 1000)
         self.bar.setTextVisible(False)
-        self.hint = QLabel(tr("Przy pierwszym uruchomieniu pobiera się ok. 20 GB (biblioteki i lokalne modele AI) – "
-                           "to może potrwać od kilkunastu minut do godziny. Możesz w tym czasie korzystać z komputera.")
-                           if first else tr("To zajmie chwilę."))
+        self.hint = QLabel(tr("Pobieranie może potrwać od kilkunastu minut do godziny. Możesz w tym czasie korzystać "
+                              "z komputera.") if first else tr("To zajmie chwilę."))
         self.hint.setObjectName("footnote")
         self.hint.setWordWrap(True)
         self.btn_retry = QPushButton(tr("Spróbuj ponownie"))
@@ -579,22 +726,43 @@ class SetupWindow(NotebookWindow):
         er.addWidget(self.btn_quit)
         er.addWidget(self.btn_retry)
         self.err_row.hide()
+        # AI wbudowane: modele można dociągnąć później, a gdy coś się nie pobrało – powiedzieć o tym przed startem
+        self.btn_skip = QPushButton(tr("Dokończ później"))
+        self.btn_skip.setToolTip(tr("Otwórz aplikację już teraz. Modele AI pobierzesz jednym kliknięciem w aplikacji."))
+        self.btn_skip.clicked.connect(self._skip_ai)
+        self.btn_open = QPushButton(tr("Otwórz aplikację"))
+        self.btn_open.setObjectName("primary")
+        self.btn_open.clicked.connect(self._open_app)
+        for b in (self.btn_skip, self.btn_open):
+            b.hide()
+        hint_row = QHBoxLayout()
+        hint_row.setSpacing(14)
+        hint_row.addWidget(self.hint, 1)
+        hint_row.addWidget(self.btn_skip)
+        hint_row.addWidget(self.btn_open)
 
         v = QVBoxLayout(self)
         v.setContentsMargins(40, 34, 40, 34)
         v.setSpacing(14)
         v.addLayout(head)
-        self.chooser = ProfileChooser(settings)
+        self.mode_page = ModePage()
+        self.cloud_page = CloudPage(settings)
+        self.chooser = ProfileChooser()
+        self.pages = (self.mode_page, self.cloud_page, self.chooser)
+        self.mode_page.chosen.connect(self._mode_chosen)
+        self.cloud_page.done.connect(lambda: self._show_page(self.chooser))
+        self.cloud_page.back.connect(lambda: self._show_page(self.mode_page))
+        self.chooser.back.connect(self._profile_back)
         self.chooser.chosen.connect(self._profile_chosen)
-        v.addWidget(self.chooser, 1)
+        self.report.connect(self._on_report)
+        for p in self.pages:
+            v.addWidget(p, 1)
         v.addWidget(self.book, 1)
         v.addWidget(self.bar)
-        v.addWidget(self.hint)
+        v.addLayout(hint_row)
         v.addWidget(self.err_row)
-        for w in ((self.book, self.bar, self.hint) if self.choose else (self.chooser,)):
-            w.setVisible(False)
-        if self.choose:
-            self.sub.setText(tr("Najpierw dopasujmy aplikację do Twojego komputera"))
+        self._show_page(None if not self.choose else self.mode_page if not self.mode_known else
+                        self.cloud_page if settings.ai_mode == "cloud" else self.chooser)
 
         self._connect()
         self._place()
@@ -609,30 +777,81 @@ class SetupWindow(NotebookWindow):
     def start(self):
         self.show()
         if self.choose:
-            self.chooser.detect()
+            self._detect()
         else:
             self.inst.start()
+
+    # ------------------------------------------------------------------ strony wyboru
+    def _show_page(self, page):
+        """None = notes z postępem."""
+        for p in self.pages:
+            p.setVisible(p is page)
+        for w in (self.book, self.bar, self.hint):
+            w.setVisible(page is None)
+        if page is not None:
+            page.set_back(not self.mode_known)          # wrócić można tylko do pytania, które padło w tym oknie
+            self.sub.setText(tr("Najpierw dopasujmy aplikację do Twojego komputera"))
+        if page is self.cloud_page:
+            page.prepare()
+            page.note.setText(saved_text(self.rep) if self.rep and self.rep["level"] != "no" else "")
+        elif page is self.chooser and self.rep:
+            page.set_report(self.rep, self.settings.ai_mode)
+
+    def _detect(self):
+        import threading
+        s = self.settings
+
+        def work():
+            from ..ui.ai_setup import hw_report
+            self.report.emit(hw_report(s, refresh=True))
+        threading.Thread(target=work, name="sprzet", daemon=True).start()
+
+    def _on_report(self, rep: dict):
+        self.rep = rep
+        self.mode_page.set_report(rep)
+        if not self.chooser.isHidden():
+            self.chooser.set_report(rep, self.settings.ai_mode)
+
+    def _mode_chosen(self, mode: str):
+        from . import state
+        self.settings.ai_mode = mode
+        self.settings.seen_ai_news = True           # wybór już padł – karta „Nowość” niepotrzebna
+        self.settings.save()
+        state.save_marker(ai_choice=mode)
+        self._show_page(self.cloud_page if mode == "cloud" else self.chooser)
+
+    def _profile_back(self):
+        self._show_page(self.cloud_page if self.settings.ai_mode == "cloud" else self.mode_page)
 
     def _profile_chosen(self, key: str, hw: dict):
         from .. import perf
         from .installer import Installer
         perf.apply(self.settings, key, hw)
+        mode = self.settings.ai_mode
+        if mode == "cloud":                           # AI nie obciąża komputera – pełne możliwości także w „Lekkim”
+            self.settings.live_notes = self.settings.describe_slides = True
         self.settings.save()
         self.inst = Installer(self.settings)          # kroki i rozmiary według wybranego profilu
         self._connect()
         self.book.steps = [[st.title, "pending"] for st in self.inst.steps]
-        self.hint.setText(tr("Pobiera się ok. {fmt_gb} (biblioteki i lokalne modele AI) – to może potrwać od kilkunastu "
-                             "minut do godziny. Możesz w tym czasie korzystać z komputera.", fmt_gb=perf.fmt_gb(perf.download_gb(key, hw))))
+        size = perf.fmt_gb(self.rep["setup"][mode][key])
+        self.hint.setText(tr("Pobiera się ok. {fmt_gb} (biblioteki i model mowy) – zwykle kilka–kilkanaście minut. Możesz "
+                             "w tym czasie korzystać z komputera.", fmt_gb=size) if mode == "cloud" else
+                          tr("Pobiera się ok. {fmt_gb} (biblioteki i lokalne modele AI) – to może potrwać od kilkunastu "
+                             "minut do godziny. Możesz w tym czasie korzystać z komputera.", fmt_gb=size))
+        self._show_page(None)
         self.sub.setText(tr("Przygotowuję wszystko do pierwszego wykładu"))
-        self.chooser.hide()
-        for w in (self.book, self.bar, self.hint):
-            w.show()
         self.book.t0 = time.monotonic() - FLIP_TIME      # bez przewracania kartki w pierwszej chwili
         self.inst.start()
 
     def _step(self, i: int, st: str):
         if 0 <= i < len(self.book.steps):
             self.book.steps[i][1] = st
+        self.btn_skip.setVisible(st == "active" and self.inst.steps[i].key == "builtin")
+
+    def _skip_ai(self):
+        self.btn_skip.setEnabled(False)
+        self.inst.skip_ai.set()
 
     def _progress(self, frac: float, detail: str):
         self.book.percent = frac
@@ -657,7 +876,19 @@ class SetupWindow(NotebookWindow):
         self.book.percent = 1.0
         self.book.detail = tr("Gotowe! Otwieram aplikację…")
         self.bar.setValue(1000)
-        QTimer.singleShot(700, self.book.start_closing)
+        ai = dict(self.inst.problems()).get("builtin")
+        if ai is None:
+            QTimer.singleShot(700, self.book.start_closing)
+            return
+        # brak modeli AI nie blokuje startu, ale użytkownik ma o nim wiedzieć
+        self.book.detail = tr("Aplikacja jest gotowa, brakuje tylko modeli AI.")
+        self.hint.setText(ai + " " + tr("Możesz już nagrywać. Modele AI pobierzesz jednym kliknięciem na ekranie „Nowa "
+                                        "notatka” albo w Ustawieniach → AI."))
+        self.btn_open.show()
+
+    def _open_app(self):
+        self.btn_open.setEnabled(False)
+        self.book.start_closing()
 
     def _closed(self):
         self.finished.emit()          # okno aplikacji się buduje i pojawia
@@ -671,7 +902,9 @@ class SetupWindow(NotebookWindow):
         self._fade = a
 
     def _ask_close(self):
-        if self.chooser.isVisible():
+        if any(not p.isHidden() for p in self.pages):
+            if self.cloud_page.panel is not None:
+                self.cloud_page.panel.cancel_login()
             QApplication.quit()
             return
         if self.book.phase != "working":

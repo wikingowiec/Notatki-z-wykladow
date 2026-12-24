@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (QHBoxLayout, QMessageBox, QPlainTextEdit, QProgre
                                QPushButton, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import exam as EX
+from ..ai import ai_mode
+from ..ai_tasks import check_ready, cloud_note, tokens_text
 from ..mathrender import text_to_html
 from ..storage import list_lectures
 from .controls import show_if, GroupSection, SegmentedControl, ToggleSwitch, hbox, label, set_icon
@@ -22,7 +24,10 @@ SPEEDS = ["fast", "accurate"]
 
 
 def default_speed(settings) -> str:
-    """Profil Lekki albo komputer bez karty NVIDIA (poza Makiem – tam model liczy GPU) → „Szybciej”."""
+    """Profil Lekki albo komputer bez karty NVIDIA (poza Makiem – tam model liczy GPU) → „Szybciej”.
+    W chmurze sprzęt nie ma znaczenia."""
+    if ai_mode(settings) == "cloud":
+        return "accurate"
     if settings.hw_profile == "lekki":
         return "fast"
     hw = getattr(settings, "hw_info", None) or {}
@@ -35,10 +40,8 @@ def default_speed(settings) -> str:
 
 def exam_llm(settings, speed: str, role: str = "exam"):
     """AI (LLMChoice) do egzaminu / testu (role: exam / solver): „Szybciej” – mniejszy model, gdy jest pobrany."""
-    from ..ai import LLMError, backend_for, get_llm
-    ok, why = backend_for(settings).status()
-    if not ok:
-        raise LLMError(why)
+    from ..ai import backend_for, get_llm
+    check_ready(backend_for(settings), settings)
     return get_llm(settings, "exam_fast" if speed == "fast" else role)
 
 
@@ -164,6 +167,11 @@ class ExamTab(QWidget):
         self.make_bar.setTextVisible(False)
         self.make_bar.hide()
         self.make_status = label("", "footnote", wrap=True)
+        self.make_cost = label("", "footnote", wrap=True)      # chmura: szacunek tokenów przed startem
+        self.make_cost.hide()
+        self.n.valueChanged.connect(lambda _n: self._update_cost())
+        self.scope.currentIndexChanged.connect(lambda _i: self._update_cost())
+        v.addWidget(self.make_cost)
         v.addWidget(hbox(self.btn_make, "stretch"))
         v.addWidget(self.make_bar)
         v.addWidget(self.make_status)
@@ -183,6 +191,14 @@ class ExamTab(QWidget):
 
     def _default_speed(self) -> str:
         return default_speed(self.settings)
+
+    def _update_cost(self):
+        data = self.scope.currentData()
+        cloud = bool(data) and ai_mode(self.settings) == "cloud"
+        if cloud:
+            spec = EX.ExamSpec(scope=data[0], value=data[1], n=self.n.value())
+            self.make_cost.setText(tokens_text(EX.estimate_tokens(self.settings, spec)))
+        show_if(self.make_cost, cloud)
 
     def preselect(self, folder: str):
         """Zakres = jeden wykład (przycisk „Przygotuj egzamin” w bibliotece)."""
@@ -209,6 +225,7 @@ class ExamTab(QWidget):
         self.btn_make.setEnabled(self.scope.count() > 0 and not self.runner.busy)
         if not self.scope.count():
             self.make_status.setText(tr("Najpierw potrzebne są wykłady z gotowymi notatkami."))
+        self._update_cost()
         self._fill_history()
 
     def _fill_history(self):
@@ -283,7 +300,11 @@ class ExamTab(QWidget):
             self._fill_history()
             ex = self._created
             self.start(ex)
-            if ex.get("timed_out"):
+            if ex.get("stopped"):               # chmura: sieć albo limit w trakcie – egzamin z tego, co już jest
+                self.take_note.setText(tr("Udało się ułożyć {n} z {n2} pytań. {why}", n=len(ex["questions"]),
+                                          n2=ex.get("wanted", len(ex["questions"])), why=ex["stopped"]))
+                show_if(self.take_note, True)
+            elif ex.get("timed_out"):
                 self.take_note.setText(tr("Udało się ułożyć {n} z {n2} pytań w wyznaczonym czasie.",
                                           n=len(ex["questions"]), n2=ex.get("wanted", len(ex["questions"]))))
                 show_if(self.take_note, True)
@@ -563,6 +584,9 @@ class ExamTab(QWidget):
         self.res_sub.setText(tr("Odpowiedziałeś na {n} z {n2} pytań. ", n=len(answered), n2=len(self.order))
                              + (tr("Świetnie – wszystko dobrze!") if not self.wrong else
                                 tr("Do powtórki: {n}. Kliknij temat, żeby otworzyć ten fragment notatki.", n=len(self.wrong))))
+        used = cloud_note(self.exam.get("ai_usage"))
+        if used:
+            self.res_sub.setText(f"{self.res_sub.text()}\n{used}")
         rows = []
         self._res_src = {}
         for k, i in enumerate(self.wrong):

@@ -1,4 +1,7 @@
-"""Generowanie notatek, podsumowania i fiszek z transkrypcji + slajdów przez lokalny model (Ollama).
+"""Generowanie notatek, podsumowania i fiszek z transkrypcji + slajdów przez AI (na tym komputerze albo w chmurze).
+
+Modele lokalne dostają po jednym fragmencie, jedno zapytanie naraz. W chmurze kilka fragmentów idzie w jednym
+zapytaniu (note_batches), a niezależne zapytania – równolegle. Format wyniku jest ten sam.
 
 Kroki:
   1. Podział transkrypcji na sekcje według zmian slajdów (albo co ~1200 słów, gdy slajdów brak).
@@ -24,7 +27,15 @@ log = logging.getLogger(__name__)
 MIN_WORDS = 60
 MAX_WORDS = 1400
 NOSLIDE_WORDS = 1100
+OCR_CHARS = 3000             # tekstu slajdów w zapytaniu o jeden fragment (modele lokalne)
+# chmura: kilka fragmentów w jednym zapytaniu (mniej powtórzonych poleceń, a tematy w notatce zostają te same)
+CLOUD_BATCH_WORDS = 3000     # słów transkrypcji w zapytaniu – dłuższe odpowiedzi trwają dłużej i bywają pobieżne
+CLOUD_BATCH_SECTIONS = 6
+CLOUD_OCR_CHARS = 8000
 
+from . import timing
+from .ai_tasks import (ONE_REQUEST, SUMMARY_CTX, Result, code_of, context, first_stop, is_cloud, run_parallel, stops,
+                       workers)
 from .prompts import EXAM_PATTERNS, mark_names, texts
 from .i18n import tr
 
@@ -262,23 +273,30 @@ def lang_key(lang: str, src: str = "") -> str:
     return f"{src}>{lang}" if src and src != lang else lang
 
 
-def section_prompt(sec: Section, i: int, n: int, title: str, subject: str, lang: str = "pl", src: str = "") -> str:
-    T = texts(lang, src)
+def section_prompt(sec: Section, i: int, n: int, title: str, subject: str, lang: str = "pl", src: str = "",
+                   cloud: bool = False) -> str:
+    T = texts(lang, src, cloud)
+    parts = [f"{T.subject}: {subject or '—'}", f"{T.lecture}: {title}"]
+    parts += _material(T, sec, i, n, lang, CLOUD_OCR_CHARS if cloud else OCR_CHARS)
+    parts += T.section_task
+    return "\n".join(parts)
+
+
+def _material(T, sec: Section, i: int, n: int, lang: str, ocr_chars: int) -> list[str]:
+    """Numer i czas fragmentu, zaznaczenia, tekst i obrazy slajdów, transkrypcja."""
     frag = (f"{T.fragment_of} {i}/{n}" if n else f"{T.fragment_of} {i}")
-    parts = [f"{T.subject}: {subject or '—'}", f"{T.lecture}: {title}",
-             f"{frag} ({T.time} {fmt_time(sec.start)}–{fmt_time(sec.end)}).", ""]
+    parts = [f"{frag} ({T.time} {fmt_time(sec.start)}–{fmt_time(sec.end)}).", ""]
     if sec.marks:
         names = mark_names(lang)
         parts += [T.marked_hint.format(kinds=", ".join(names.get(k, k) for k in sec.marks)), ""]
     if sec.ocr:
-        parts += [f"{T.slide_ocr}:", '"""', sec.ocr[:3000], '"""', ""]
+        parts += [f"{T.slide_ocr}:", '"""', sec.ocr[:ocr_chars], '"""', ""]
     if sec.visuals:
         parts += [f"{T.slide_visuals}:"] + [f"- {it.get('kind') or '?'}: {it.get('desc', '')}" for _i, it in sec.visuals]
         parts += [""]
     if sec.text:
         parts += [f"{T.transcript}:", '"""', sec.text, '"""', ""]
-    parts += T.section_task
-    return "\n".join(parts)
+    return parts
 
 
 def flashcards_prompt(notes: str, k: int, lang: str = "pl", src: str = "", avoid: Optional[list] = None) -> str:
@@ -384,13 +402,107 @@ def save_cache(lecture: Lecture, cache: dict) -> None:
 
 def section_note(llm, model: str, sec: Section, i: int, n: int, title: str, subject: str, num_ctx: int,
                  cancel=None, on_token=None, keep_alive: str = "10m", lang: str = "pl", src: str = "") -> str:
-    if sec.words < 15 and not sec.ocr:
+    if is_blank(sec):
         return ""
-    raw = llm.chat(model, [{"role": "system", "content": texts(lang, src).system},
-                           {"role": "user", "content": section_prompt(sec, i, n, title, subject, lang, src)}],
+    cloud = is_cloud(llm)
+    raw = llm.chat(model, [{"role": "system", "content": texts(lang, src, cloud).system},
+                           {"role": "user", "content": section_prompt(sec, i, n, title, subject, lang, src, cloud)}],
                    num_ctx=num_ctx, cancel=cancel, on_token=on_token, keep_alive=keep_alive)
+    return _finish_note(raw, lang, src)
+
+
+def is_blank(sec: Section) -> bool:
+    """Fragment bez treści – nie ma o co pytać modelu."""
+    return sec.words < 15 and not sec.ocr
+
+
+def _finish_note(raw: str, lang: str, src: str) -> str:
     note = tidy_note(raw)
     return localize_labels(note, lang) if src and src != lang else note
+
+
+# ---------------------------------------------------------------------------
+# Kilka fragmentów w jednym zapytaniu (tylko chmura)
+# ---------------------------------------------------------------------------
+def note_batches(todo: list[tuple[int, Section]], ctx: int) -> list[list[tuple[int, Section]]]:
+    """Kolejne fragmenty [(numer, fragment)] zgrupowane w zapytania. Połowa kontekstu zostaje na odpowiedź."""
+    out: list[list[tuple[int, Section]]] = []
+    words = tokens = 0
+    for i, sec in todo:
+        t = _est_tokens(sec.text) + _est_tokens(sec.ocr[:CLOUD_OCR_CHARS])
+        if not out or len(out[-1]) >= CLOUD_BATCH_SECTIONS or words + sec.words > CLOUD_BATCH_WORDS \
+                or tokens + t > ctx // 2:
+            out.append([])
+            words = tokens = 0
+        out[-1].append((i, sec))
+        words, tokens = words + sec.words, tokens + t
+    return out
+
+
+_PART_LINE = re.compile(r"^[ \t]*[#*]*[ \t]*={2,}[ \t]*(?:FRAGMENT|PART)[ \t]+(\d+)[ \t]*={2,}[ \t]*\**[ \t]*$",
+                        re.MULTILINE | re.IGNORECASE)
+
+
+def split_notes(raw: str, numbers: list[int]) -> dict[int, str]:
+    """Odpowiedź z kilkoma notatkami → {numer fragmentu: notatka}. Bez brakujących, powtórzonych i pustych."""
+    ms = list(_PART_LINE.finditer(raw))
+    found = [int(m.group(1)) for m in ms]
+    out = {}
+    for k, m in enumerate(ms):
+        body = raw[m.end():ms[k + 1].start() if k + 1 < len(ms) else len(raw)].strip()
+        if found[k] in numbers and found.count(found[k]) == 1 and len(body.split()) >= 5:
+            out[found[k]] = body
+    return out
+
+
+def section_notes(llm, model: str, batch: list[tuple[int, Section]], n: int, title: str, subject: str, num_ctx: int,
+                  cancel=None, lang: str = "pl", src: str = "",
+                  keep_alive: str = "10m") -> tuple[dict[int, str], Optional[Exception]]:
+    """Notatki do grupy fragmentów jednym zapytaniem (chmura). Fragmenty, których model nie oddał osobno, albo cała
+    grupa, której nie przyjął (za długa, filtr treści), idą jeszcze raz pojedynczo.
+    Zwraca ({numer: notatka}, błąd odmowy) – brakuje tylko fragmentów, których opracowania model odmówił."""
+    def one(i, sec):
+        return section_note(llm, model, sec, i, n, title, subject, num_ctx, cancel, None, keep_alive, lang, src)
+    from .prompts import many_parts_task
+    T = texts(lang, src, cloud=True)
+    parts = [f"{T.subject}: {subject or '—'}", f"{T.lecture}: {title}", ""]
+    for i, sec in batch:
+        parts += _material(T, sec, i, n, lang, CLOUD_OCR_CHARS)
+    numbers = [i for i, _s in batch]
+    parts += many_parts_task(T, numbers)
+    found: dict[int, str] = {}
+    try:
+        if len(batch) > 1:                     # jeden fragment – zwykłe polecenie (niżej)
+            raw = llm.chat(model, [{"role": "system", "content": T.system},
+                                   {"role": "user", "content": "\n".join(parts)}],
+                           num_ctx=num_ctx, cancel=cancel, keep_alive=keep_alive)
+            found = split_notes(raw, numbers)
+            if found and (getattr(llm, "last_stats", None) or {}).get("done_reason") == "length":
+                found.pop(max(found))          # ostatnia notatka jest urwana
+    except Exception as e:  # noqa: BLE001
+        if code_of(e) not in ONE_REQUEST:
+            raise
+        log.warning("Notatki: fragmenty %s razem nieudane (%s) – pojedynczo", numbers, code_of(e))
+    if 1 < len(batch) != len(found):
+        log.info("Notatki: osobno jeszcze raz fragmenty %s", [i for i in numbers if i not in found])
+    out, refusal = {}, None
+    for i, sec in batch:
+        if i in found:
+            out[i] = _finish_note(found[i], lang, src)
+            continue
+        try:
+            out[i] = one(i, sec)
+        except Exception as e:  # noqa: BLE001
+            if code_of(e) != "refusal":
+                raise
+            refusal = e                        # filtr dostawcy na jednym fragmencie – reszta wykładu ma sens
+            log.warning("Notatki: fragment %d odrzucony przez filtr treści", i)
+    return out, refusal
+
+
+# w miejscu fragmentu, którego model w chmurze odmówił; i18n: nie – treść notatki
+REFUSED = {"pl": "*(AI odmówiło opracowania tego fragmentu – zadziałał filtr treści dostawcy. Zobacz transkrypcję.)*",
+           "en": "*(The AI refused to process this part – the provider's content filter. See the transcript.)*"}
 
 
 # etykiety ramek w języku notatek (wykład w innym języku – model czasem bierze etykiety z oryginału); i18n: nie
@@ -627,25 +739,20 @@ def generate_flashcards(lecture: Lecture, settings=None, progress: Optional[Call
         target = max(8, target // 2)
     n = len(sources)
     new: list[dict] = []
-    for i, s in enumerate(sources, 1):
-        prog(tr("Fiszki: fragment {i}/{n}", i=i, n=n), (i - 1) / n)
-        if cancel is not None and cancel.is_set():
-            break
-        if not s.note:
-            continue
+
+    def request(s: CardSource) -> tuple[str, int]:
+        """(polecenie, liczba fiszek) dla jednego tematu."""
         share = max(s.words, 60) / total_words
         k = max(1, min(cards_per_section, round(target * share))) + (1 if s.marks else 0)
         avoid = [c.get("q", "") for c in old_cards
                  if c.get("section") == s.num or (s.topic and c.get("topic") == s.topic)][:15] if more else None
-        prompt = flashcards_prompt(s.note, k, lang, src, avoid)
-        try:
-            raw = llm.chat(model, [{"role": "system", "content": T.system}, {"role": "user", "content": prompt}],
-                           num_ctx=num_ctx, cancel=cancel, json_mode=True, temperature=0.5 if more else 0.2)
-        except Exception as e:  # noqa: BLE001
-            if cancel is not None and cancel.is_set():
-                raise
-            log.warning("fiszki %d: %s", i, e)
-            continue
+        return flashcards_prompt(s.note, k, lang, src, avoid), k
+
+    def ask(prompt: str) -> str:
+        return llm.chat(model, [{"role": "system", "content": T.system}, {"role": "user", "content": prompt}],
+                        num_ctx=num_ctx, cancel=cancel, json_mode=True, temperature=0.5 if more else 0.2)
+
+    def add(s: CardSource, raw: str, k: int) -> None:
         for c in parse_flashcards(raw)[:k + 1]:
             if similar(c["q"]):
                 continue
@@ -654,9 +761,47 @@ def generate_flashcards(lecture: Lecture, settings=None, progress: Optional[Call
             if s.marks:
                 c["marks"] = list(s.marks)
             new.append(c)
+
+    broken: Optional[BaseException] = None        # chmura: sieć albo limit w trakcie
+    if is_cloud(llm):
+        todo = [(s, *request(s)) for s in sources if s.note]
+        ready = 0
+
+        def done(_i: int, r: Result) -> None:
+            nonlocal ready
+            ready += r.error is None
+            prog(tr("Fiszki: {i}/{n}", i=ready, n=len(todo)), ready / max(1, len(todo)))
+        prog(tr("Fiszki: {i}/{n}", i=0, n=len(todo)), 0.0)
+        results = run_parallel(todo, lambda x: ask(x[1]), workers(llm), cancel, done)
+        broken = first_stop(results)
+        for (s, _p, k), r in zip(todo, results):              # w kolejności tematów – powtórki odpadają jak lokalnie
+            if r.error is None:
+                add(s, r.value, k)
+            elif not stops(r.error):
+                log.warning("fiszki %d: %s", s.num, r.error)
+    else:
+        for i, s in enumerate(sources, 1):
+            prog(tr("Fiszki: fragment {i}/{n}", i=i, n=n), (i - 1) / n)
+            if cancel is not None and cancel.is_set():
+                break
+            if not s.note:
+                continue
+            prompt, k = request(s)
+            try:
+                raw = ask(prompt)
+            except Exception as e:  # noqa: BLE001
+                if cancel is not None and cancel.is_set():
+                    raise
+                log.warning("fiszki %d: %s", i, e)
+                continue
+            add(s, raw, k)
     if cancel is not None and cancel.is_set():
         from .ai import Cancelled
         raise Cancelled()
+    if broken is not None:
+        if new and save and not replace:          # na życzenie: te, które już są, zostają
+            lecture.save_flashcards(old_cards + new)
+        raise broken
     if replace:
         # zachowaj postęp nauki fiszek, które się powtarzają (np. po ponownym generowaniu)
         old = {_qkey(c.get("q", "")): c for c in old_cards}
@@ -678,6 +823,71 @@ def generate_flashcards(lecture: Lecture, settings=None, progress: Optional[Call
 # ---------------------------------------------------------------------------
 # 5. całość
 # ---------------------------------------------------------------------------
+def _check(cancel, results: list[Result]) -> None:
+    """Po pracy równoległej: przerwij, gdy użytkownik anulował albo zawiodła sieć / konto / limit."""
+    if cancel is not None and cancel.is_set():
+        from .ai import Cancelled
+        raise Cancelled()
+    e = first_stop(results)
+    if e is not None:
+        raise e
+
+
+def _cloud_spans(lecture: Lecture, llm, segments: list[dict], ctx: int, vision_model, make_cards: bool,
+                 titles: bool) -> dict:
+    slides = lecture.load_slides()
+    secs = [x for x in build_sections(segments, slides, lecture.meta.duration) if not is_blank(x)]
+    marks = [m for m in lecture.load_marks() if m.get("kind")]
+    return timing.cloud_notes(workers(llm), len(slides.get("slides", [])) if vision_model else 0,
+                              len(note_batches(list(enumerate(secs, 1)), ctx)), sum(x.words for x in secs), len(marks),
+                              titles, len(secs) if make_cards else 0)
+
+
+def _cloud_notes(llm, model: str, sections: list[Section], cached: Callable, keep: Callable, title: str, subject: str,
+                 ctx: int, lang: str, src: str, prog: Callable[[str, float], None], on_token, cancel) -> list[str]:
+    """Notatki fragmentów w chmurze: grupami i równolegle. Każda gotowa grupa od razu trafia do pamięci podręcznej,
+    więc po przerwie (sieć, limit) dolicza się tylko reszta."""
+    n = len(sections)
+    notes: list[Optional[str]] = [cached(sec) for sec in sections]
+    todo = []
+    for i, sec in enumerate(sections, 1):
+        if notes[i - 1] is None and is_blank(sec):
+            notes[i - 1] = ""
+        elif notes[i - 1] is None:
+            todo.append((i, sec))
+    batches = note_batches(todo, ctx)
+    log.info("Notatki w chmurze: %d fragmentów, %d z pamięci, %d zapytań (naraz %d)", n, n - len(todo), len(batches),
+             workers(llm))
+    ready = n - len(todo)
+
+    def show() -> None:
+        prog(tr("Notatki: {i} z {n} fragmentów", i=ready, n=n), ready / n)
+
+    def done(k: int, r: Result) -> None:
+        nonlocal ready
+        if r.error is not None:
+            return
+        found, _refusal = r.value
+        for i, note in found.items():
+            notes[i - 1] = note
+            keep(sections[i - 1], note)
+            if on_token:                       # kilka odpowiedzi naraz – podgląd dostaje całe gotowe notatki
+                on_token(f"\n\n— fragment {i}/{n} —\n{note}")
+        ready += len(batches[k])
+        show()
+    show()
+    results = run_parallel(batches, lambda b: section_notes(llm, model, b, n, title, subject, ctx, cancel, lang, src),
+                           workers(llm), cancel, done)
+    _check(cancel, results)
+    error = next((r.error for r in results if r.error is not None), None)
+    if error is not None:
+        raise error
+    refusal = next((r.value[1] for r in results if r.value[1] is not None), None)
+    if refusal is not None and not any(notes):
+        raise refusal
+    return [REFUSED.get(lang, REFUSED["en"]) if x is None else x for x in notes]
+
+
 def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_section: int = 4,
              progress: Optional[Callable[[str, float], None]] = None,
              on_token: Optional[Callable[[str], None]] = None,
@@ -687,12 +897,23 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
     """reuse_models: modele, których fragmenty (np. napisane na żywo lżejszym modelem) zostają w notatce.
     make_flashcards: robić fiszki (None = jak w meta wykładu, meta.make_flashcards)."""
     make_cards = bool(lecture.meta.make_flashcards if make_flashcards is None else make_flashcards)
+    cloud = is_cloud(llm)
+    spans = timing.LOCAL_NOTES           # część paska każdego kroku; w chmurze policzona niżej z rozmiaru wykładu
+
+    def at(step: str, x: float = 0.0) -> float:
+        a, b = spans[step]
+        return a + (b - a) * x
 
     def prog(msg, frac):
         if progress:
-            if not make_cards and frac >= 0:     # bez fiszek ich część paska (0,60–0,85) znika, reszta się rozciąga
+            if not cloud and not make_cards and frac >= 0:
+                # bez fiszek ich część paska (0,60–0,85) znika, reszta się rozciąga
                 frac = (frac if frac < 0.60 else max(0.60, frac - 0.25)) / 0.75
             progress(msg, min(1.0, frac))
+
+    def give_up(e: Exception) -> bool:
+        """Anulowano albo chmura nie odpowie też na następne zapytania – nie ma sensu iść dalej."""
+        return (cancel is not None and cancel.is_set()) or stops(e)
 
     title, subject = lecture.meta.title, lecture.meta.subject
     src, lang = lecture_lang(lecture), notes_lang(lecture)     # język wykładu i język notatek
@@ -700,17 +921,19 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
     T = texts(lang, src)
     names = mark_names(lang)
     segments = lecture.load_segments()
+    if cloud:
+        spans = _cloud_spans(lecture, llm, segments, context(llm, model, num_ctx), vision_model, make_cards, src != lang)
     # --- opisy slajdów (obrazy, schematy, wykresy) modelem widzącym obrazy ---
     if vision_model and lecture.load_slides().get("slides"):
         from .vision import describe_slides
         try:
             describe_slides(lecture, llm, vision_model, lang, src=src,
-                            progress=lambda m, f: prog(m, 0.01 + 0.14 * max(0.0, f)), cancel=cancel)
+                            progress=lambda m, f: prog(m, at("slides", max(0.0, f))), cancel=cancel)
         except Exception as e:  # noqa: BLE001
-            if cancel is not None and cancel.is_set():
+            if give_up(e):
                 raise
             log.warning("opisy slajdów pominięte: %s", e)
-            prog(tr("Opisy slajdów pominięte ({x}) – notatki z tekstu slajdów.", x=str(e)[:80]), 0.15)
+            prog(tr("Opisy slajdów pominięte ({x}) – notatki z tekstu slajdów.", x=str(e)[:80]), at("notes"))
     slides_data = lecture.load_slides()
     marks = lecture.load_marks()
     sections = build_sections(segments, slides_data, lecture.meta.duration)
@@ -726,63 +949,93 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
     # --- notatki do sekcji (fragmenty zrobione już tym samym modelem bierzemy z pamięci podręcznej) ---
     cache = load_cache(lecture) if use_cache else {}
     new_cache: dict = dict(load_cache(lecture))
-    notes: list[str] = []
-    for i, sec in enumerate(sections, 1):
+
+    def cached(sec: Section) -> Optional[str]:
         key = section_key(sec, model, lk)
         if key in cache:
-            notes.append(cache[key])
-            continue
-        alt = next((cache[k] for k in (section_key(sec, m, lk) for m in (reuse_models or []) if m != model)
-                    if k in cache), None)
-        if alt:
-            notes.append(alt)
-            continue
-        prog(tr("Notatki: fragment {i}/{n}", i=i, n=n), 0.15 + 0.40 * (i - 1) / n)
-        if on_token:
-            on_token(f"\n\n— fragment {i}/{n} —\n")
-        note = section_note(llm, model, sec, i, n, title, subject, num_ctx, cancel, on_token, lang=lang, src=src)
-        notes.append(note)
-        new_cache[key] = note
+            return cache[key]
+        return next((cache[k] for k in (section_key(sec, m, lk) for m in (reuse_models or []) if m != model)
+                     if cache.get(k)), None)
+
+    def keep(sec: Section, note: str) -> None:
+        new_cache[section_key(sec, model, lk)] = note
         try:
             save_cache(lecture, new_cache)
         except OSError:
             pass
 
+    if cloud:
+        notes = _cloud_notes(llm, model, sections, cached, keep, title, subject, context(llm, model, num_ctx), lang, src,
+                             lambda msg, x: prog(msg, at("notes", x)), on_token, cancel)
+    else:
+        notes = []
+        for i, sec in enumerate(sections, 1):
+            note = cached(sec)
+            if note is None:
+                prog(tr("Notatki: fragment {i}/{n}", i=i, n=n), at("notes", (i - 1) / n))
+                if on_token:
+                    on_token(f"\n\n— fragment {i}/{n} —\n")
+                note = section_note(llm, model, sec, i, n, title, subject, num_ctx, cancel, on_token, lang=lang, src=src)
+                keep(sec, note)
+            notes.append(note)
+
     # --- wykład w innym języku: nagłówki tematów, które model zostawił w oryginale, w języku notatek ---
     if src != lang:
-        prog(tr("Nagłówki tematów w języku notatek…"), 0.555)
+        prog(tr("Nagłówki tematów w języku notatek…"), at("titles"))
         try:
             notes = translate_titles(llm, model, notes, lang, src, num_ctx, cancel)
         except Exception as e:  # noqa: BLE001
-            if cancel is not None and cancel.is_set():
+            if give_up(e):
                 raise
             log.warning("tłumaczenie nagłówków: %s", e)
 
-    # --- zaznaczone fragmenty ---
-    marked_notes: list[tuple[dict, str]] = []
-    for j, m in enumerate(sorted(marks, key=lambda x: x.get("start", 0)), 1):
-        prog(tr("Zaznaczone fragmenty: {j}/{n}", j=j, n=len(marks)), 0.56)
-        txt = text_between(segments, m["start"] - 5, m.get("end", m["start"]) + 5)
-        if len(txt.split()) < 8:
-            continue
+    # --- zaznaczone fragmenty i informacje o egzaminie ---
+    def mark_note(m: dict, txt: str) -> str:
         tm = f"{fmt_time(m['start'])}–{fmt_time(m.get('end', m['start']))}"
-        try:
-            marked_notes.append((m, tidy_note(chat(T.mark_note.format(
-                kind=names.get(m.get("kind"), m.get("kind")), time=tm, text=txt)))))
-        except Exception as e:  # noqa: BLE001
-            if cancel is not None and cancel.is_set():
-                raise
-            log.warning("zaznaczenie: %s", e)
+        return tidy_note(chat(T.mark_note.format(kind=names.get(m.get("kind"), m.get("kind")), time=tm, text=txt)))
 
-    # --- informacje o egzaminie ---
-    prog(tr("Szukam informacji o egzaminie…"), 0.58)
-    try:
-        exam_items = extract_exam_info(llm, model, segments, marks, lang, num_ctx, cancel, src=src)
-    except Exception as e:  # noqa: BLE001
-        if cancel is not None and cancel.is_set():
-            raise
-        log.warning("egzamin: %s", e)
-        exam_items = []
+    def exam_info() -> list[str]:
+        return extract_exam_info(llm, model, segments, marks, lang, num_ctx, cancel, src=src)
+
+    marked_notes: list[tuple[dict, str]] = []
+    exam_items: list[str] = []
+    todo_marks = []
+    for m in sorted(marks, key=lambda x: x.get("start", 0)):
+        txt = text_between(segments, m["start"] - 5, m.get("end", m["start"]) + 5)
+        todo_marks.append((m, txt if len(txt.split()) >= 8 else ""))
+    if cloud:
+        # zaznaczenia i informacje o egzaminie są od siebie niezależne – razem
+        todo_marks = [x for x in todo_marks if x[1]]
+        prog(tr("Zaznaczone fragmenty i informacje o egzaminie…"), at("marks"))
+        *res, ex = run_parallel([*todo_marks, None], lambda x: mark_note(*x) if x else exam_info(), workers(llm), cancel)
+        _check(cancel, [*res, ex])
+        for (m, _t), r in zip(todo_marks, res):
+            if r.error is None:
+                marked_notes.append((m, r.value))
+            else:
+                log.warning("zaznaczenie: %s", r.error)
+        if ex.error is None:
+            exam_items = ex.value
+        else:
+            log.warning("egzamin: %s", ex.error)
+    else:
+        for j, (m, txt) in enumerate(todo_marks, 1):
+            prog(tr("Zaznaczone fragmenty: {j}/{n}", j=j, n=len(marks)), at("marks"))
+            if not txt:
+                continue
+            try:
+                marked_notes.append((m, mark_note(m, txt)))
+            except Exception as e:  # noqa: BLE001
+                if give_up(e):
+                    raise
+                log.warning("zaznaczenie: %s", e)
+        prog(tr("Szukam informacji o egzaminie…"), at("exam"))
+        try:
+            exam_items = exam_info()
+        except Exception as e:  # noqa: BLE001
+            if give_up(e):
+                raise
+            log.warning("egzamin: %s", e)
     (lecture.folder / "exam_info.json").write_text(json.dumps({"items": exam_items}, ensure_ascii=False, indent=2),
                                                    encoding="utf-8")
 
@@ -792,12 +1045,12 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
     for i, note in enumerate(notes, 1):
         mm = re.match(r"^\s*###\s+(.+?)\s*(?:\n|$)", note or "")
         titles.append((i, clean_title(mm.group(1)) if mm else T.fragment))
-    prog(tr("Porządkuję tematy w kategorie…"), 0.59)
+    prog(tr("Porządkuję tematy w kategorie…"), at("topics"))
     cats: list = []
     try:
         cats = llm_categories(llm, model, titles, lang, num_ctx, cancel)
     except Exception as e:  # noqa: BLE001
-        if cancel is not None and cancel.is_set():
+        if give_up(e):
             raise
         log.warning("kategorie: %s", e)
     if not cats:
@@ -809,19 +1062,20 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
     cat_of = {n: c["name"] for c in cats for n in c["sections"]}
     title_of = dict(titles)
 
+    refused = set(REFUSED.values())        # to komunikaty, nie treść – bez fiszek i bez podsumowania
     # --- fiszki (tylko gdy użytkownik ich chce; obecne fiszki wykładu zostają nietknięte) ---
     cards: Optional[list[dict]] = None
     if make_cards:
-        sources = [CardSource(i, note, sec.words, sec.start, list(sec.marks), cat_of.get(i, ""), title_of.get(i, ""))
+        sources = [CardSource(i, "" if note in refused else note, sec.words, sec.start, list(sec.marks), cat_of.get(i, ""), title_of.get(i, ""))
                    for i, (sec, note) in enumerate(zip(sections, notes), 1)]
         cards = generate_flashcards(lecture, progress=prog, cancel=cancel, llm=llm, model=model, num_ctx=num_ctx,
                                     cards_per_section=cards_per_section, sources=sources, replace=True,
-                                    span=(0.60, 0.85), save=False)
+                                    span=spans["cards"], save=False)
 
     # --- podsumowanie ---
-    prog(tr("Podsumowanie wykładu…"), 0.86)
-    all_notes = "\n\n".join(x for x in notes if x)
-    budget = int(num_ctx * 0.55)
+    prog(tr("Podsumowanie wykładu…"), at("summary"))
+    all_notes = "\n\n".join(x for x in notes if x and x not in refused)
+    budget = int(context(llm, model, num_ctx, SUMMARY_CTX) * 0.55)
     level = 0
     while _est_tokens(all_notes) > budget and level < 3:
         level += 1
@@ -835,7 +1089,8 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
             chunks.append(cur)
         condensed = []
         for j, ch in enumerate(chunks, 1):
-            prog(tr("Podsumowanie: skracanie części {j}/{n}", j=j, n=len(chunks)), 0.86 + 0.06 * j / len(chunks))
+            prog(tr("Podsumowanie: skracanie części {j}/{n}", j=j, n=len(chunks)),
+                 at("summary", j / len(chunks) * (0.5 if cloud else 1.0)))
             condensed.append(chat(condense_prompt(ch, lang)))
         all_notes = "\n\n".join(condensed)
     summary = chat(summary_prompt(all_notes, title, subject, lang, src), on_token=on_token)
@@ -844,7 +1099,7 @@ def generate(lecture: Lecture, llm, model: str, num_ctx: int = 16384, cards_per_
     summary = re.sub(r"^###\s+", "## ", summary, flags=re.MULTILINE)
 
     # --- złożenie plików ---
-    prog(tr("Zapisywanie…"), 0.97)
+    prog(tr("Zapisywanie…"), at("save"))
     lecture.summary_path.write_text(summary + "\n", encoding="utf-8")
     if cards is not None:
         lecture.save_flashcards(cards)

@@ -1,7 +1,8 @@
 """Odinstalowanie: usuwa to, co zainstalowała aplikacja (Ustawienia → Odinstaluj).
 
 Co jest „nasze”, zapisuje setup.json (installer, pobieranie modeli, perf.ollama_env): ollama_installed_by_app,
-ollama_models, whisper_models, env_set. Starsze instalacje nie mają tych wpisów – wtedy Ollama jest nasza tylko,
+ollama_models, whisper_models, env_set. AI wbudowane (2.4) ma własny folder – usuwamy go w całości, a logowania i klucze
+chmury czyścimy z magazynu haseł systemu. Starsze instalacje nie mają tych wpisów – wtedy Ollama jest nasza tylko,
 gdy pojawiła się po pierwszym starcie aplikacji (folder Ollamy młodszy niż runtime), a modele Ollamy to tylko
 domyślne (Bielik 11B/4.5B, qwen3-vl 4B/8B). Cudzych rzeczy nie ruszamy.
 
@@ -47,13 +48,15 @@ WHISPER_REPOS = {          # zapas, gdy nie ma faster_whisper (te same nazwy co 
     "base": "Systran/faster-whisper-base", "tiny": "Systran/faster-whisper-tiny"}
 REGISTRY = "registry.ollama.ai"
 # kolejność wykonywania (okno potwierdzenia pokazuje pozycje w kolejności ORDER_DIALOG)
-ORDER = ("ollama_models", "ollama", "whisper", "library", "shortcuts", "settings", "runtime", "program")
-ORDER_DIALOG = ("runtime", "whisper", "ollama_models", "ollama", "settings", "shortcuts", "program", "library")
+ORDER = ("builtin", "ollama_models", "ollama", "whisper", "accounts", "library", "shortcuts", "settings", "runtime",
+         "program")
+ORDER_DIALOG = ("runtime", "whisper", "builtin", "ollama_models", "ollama", "accounts", "settings", "shortcuts", "program", "library")
 
 
 def short_title(key: str) -> str:
     """Krótka nazwa kroku na ekranie postępu (lista w notesie)."""
-    return {"runtime": tr("Python i biblioteki"), "whisper": tr("Modele mowy (Whisper)"),
+    return {"builtin": tr("AI na tym komputerze"), "accounts": tr("Logowania i klucze AI"),
+            "runtime": tr("Python i biblioteki"), "whisper": tr("Modele mowy (Whisper)"),
             "ollama_models": tr("Modele AI (Ollama)"), "ollama": tr("Ollama"), "settings": tr("Ustawienia i log"),
             "shortcuts": tr("Skróty"), "program": tr("Pliki programu"),
             "library": tr("Notatki i nagrania")}.get(key, key)
@@ -254,6 +257,21 @@ def ollama_is_ours(marker: dict) -> bool:
     return bool(t_ollama and t_app and t_ollama > t_app)
 
 
+# ---------------------------------------------------------------------------------------------- AI wbudowane i chmura
+def ai_dir() -> Path:
+    from .ai import engine
+    return engine.ai_dir()
+
+
+def has_accounts() -> bool:
+    """Czy w magazynie haseł jest logowanie albo klucz. Gdy nie da się sprawdzić – tak (usuwanie nie zaszkodzi)."""
+    from .ai import secrets
+    try:
+        return any(secrets.get_secret(n) for n in secrets.NAMES)
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def _api(url: str, path: str, data: Optional[dict] = None, timeout: float = 5):
     body = json.dumps(data).encode() if data is not None else None
     req = urllib.request.Request(url.rstrip("/") + path, data=body, headers={"Content-Type": "application/json"})
@@ -285,16 +303,18 @@ class Plan:
         if legacy:
             names += list(DEFAULT_OLLAMA)
         from .ai.registry import ai_mode
-        use_ollama = ai_mode(settings) == "ollama"      # inne tryby AI: Ollamy i jej modeli nie ruszamy
-        inst = installed_ollama() if use_ollama else {}
+        inst = installed_ollama()               # niezależnie od trybu: Ollama mogła zostać po zmianie AI
         self.ollama_models = [m for m in dict.fromkeys(names) if canon(m) in inst]
         # modele Whispera: zapisane + (starsze instalacje) ten z instalatora i z ustawień
         wn = list(self.marker.get("whisper_models") or [])
         if legacy:
             wn += [self.marker.get("whisper") or "", getattr(settings, "whisper_model", "")]
         self.whisper = [w for w in dict.fromkeys(wn) if w and whisper_cached(w)]
-        self.ollama_dir = ollama_install_dir() if use_ollama else None
+        self.ollama_dir = ollama_install_dir()
         self.ollama_ours = self.ollama_dir is not None and ollama_is_ours(self.marker)
+        if not self.ollama_ours and ai_mode(settings) != "ollama":
+            self.ollama_dir = None              # cudza i nieużywana – nie ma o czym wspominać
+        self.accounts = has_accounts()
         self.root = state.BASE.parent
         self.bundle = app_bundle()
         self.lib = Path(settings.library_dir)
@@ -312,6 +332,12 @@ class Plan:
                                   tr("Pobrane przy pierwszym uruchomieniu (folder runtime)."))
         if self.whisper:
             out["whisper"] = Item("whisper", tr("Modele rozpoznawania mowy (Whisper)"), ", ".join(self.whisper))
+        if ai_dir().is_dir():
+            out["builtin"] = Item("builtin", tr("AI na tym komputerze (silnik i modele)"),
+                                  tr("Pobrane przez aplikację do jej własnego folderu."))
+        if self.accounts:
+            out["accounts"] = Item("accounts", tr("Logowania i klucze do AI w chmurze"),
+                                   tr("Zapisane w magazynie haseł systemu. Samego konta u dostawcy to nie usuwa."), size=0)
         if self.ollama_models:
             out["ollama_models"] = Item("ollama_models", tr("Modele AI pobrane przez aplikację (Ollama)"),
                                         ", ".join(m.split("/")[-1] for m in self.ollama_models))
@@ -370,8 +396,9 @@ class Plan:
         out = []
         try:
             d = data_dir()
+            skip = {state.RUNTIME.resolve(), ai_dir().resolve()}       # osobne pozycje (na Macu w tym samym folderze)
             for p in d.iterdir():
-                if p.resolve() != state.RUNTIME.resolve():
+                if p.resolve() not in skip:
                     out.append(p)
         except OSError:
             pass
@@ -393,6 +420,9 @@ class Plan:
     def measure(self, key: str) -> int:
         if key == "runtime":
             return dir_size(state.RUNTIME)
+        if key == "builtin":
+            from .ai import builtin
+            return builtin.disk_usage()
         if key == "whisper":
             return sum(dir_size(f) for f in (whisper_folder(w) for w in self.whisper) if f is not None)
         if key == "ollama_models":
@@ -629,6 +659,33 @@ class Uninstaller(QObject):
             pass
 
     # ------------------------------------------------------------------ kroki
+    def _do_builtin(self, st: Step):
+        d, detail = ai_dir(), tr("Usuwam AI z tego komputera…")
+        if DRY:
+            self._dry(d, detail, st.size)
+            return "done"
+        from .ai import builtin
+        self.progress.emit(min(1.0, self.done / self.total), detail)
+        if not builtin.remove_all():            # coś jeszcze trzyma plik – reszta po zamknięciu aplikacji
+            self.later.append(d)
+        self.rmdir_later.append(d.parent)       # %LOCALAPPDATA%/WykladyAI – tylko gdy zostanie pusty
+        self._advance(st.size, detail)
+        self.freed += st.size
+        return "done"
+
+    def _do_accounts(self, st: Step):
+        if DRY:
+            log.info("[PRÓBA] usunąłbym zapisane logowania i klucze AI w chmurze")
+            return "done"
+        try:
+            from .ai import cloud
+        except ImportError:                     # bez biblioteki requests – wystarczy sam magazyn haseł
+            from .ai import secrets
+            secrets.delete_all()
+        else:
+            cloud.forget_all()
+        return "done"
+
     def _do_ollama_models(self, st: Step):
         self.progress.emit(min(1.0, self.done / self.total), tr("Zatrzymuję Ollamę i zwalniam modele…"))
         self._stop_ollama()

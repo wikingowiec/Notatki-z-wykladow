@@ -47,7 +47,7 @@ class LectureMeta:
     duration: float = 0.0
     audio_source: str = ""
     video_source: str = ""
-    status: str = "nowy"         # nagrywanie / nagrany / przetwarzanie / gotowy / błąd
+    status: str = "nowy"         # nagrywanie / nagrany / przetwarzanie / gotowy / błąd / czeka na AI (ai_tasks.WAITING)
     notes_model: str = ""
     error: str = ""
     parts: list = field(default_factory=list)   # [{"file","offset","duration"}] – kolejne części jednego wykładu
@@ -59,6 +59,9 @@ class LectureMeta:
     phone_pdf: str = ""          # gdzie leży PDF wysłany na telefon (folder chmury)
     # zmiany źródeł w trakcie nagrywania: [{"t", "kind": "audio"/"video", "from", "to", "gap", …}]
     switches: list = field(default_factory=list)
+    ai_wait: str = ""            # „czeka na AI”: rodzaj przeszkody (offline / plan_limit / auth / …), opis jest w error
+    # zużycie AI: [{"mode", "provider", "model", "calls", "prompt_eval_count", "eval_count", "cost_usd"}] – suma
+    ai_usage: list = field(default_factory=list)
 
 
 MARK_KINDS = {
