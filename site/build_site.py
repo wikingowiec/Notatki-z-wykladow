@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 # ============================================================ ustawienia
 BASE = "https://wikingowiec.github.io/Notatki-z-wykladow/"   # JEDYNE miejsce z adresem strony (albo --base)
-STORE_PRIMARY = True      # True: główny przycisk na Windowsie = Microsoft Store; False: plik .zip z GitHuba
+STORE_PRIMARY = False     # True: główny przycisk na Windowsie = Microsoft Store; False: plik .zip z GitHuba
 UPDATED = "2026-12-24"    # data ostatniej zmiany treści (sitemap, dane strukturalne)
 REPO = "wikingowiec/Notatki-z-wykladow"
 STORE = "https://apps.microsoft.com/detail/9MWK9Z8V2V7W"
