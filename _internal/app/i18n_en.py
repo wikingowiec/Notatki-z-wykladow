@@ -232,7 +232,6 @@ EN: dict[str, str] = {
     "Nie sprawdzono": "Not checked",
     "Sprawdź": "Check",
     "Działa – transkrypcja na karcie graficznej.": "Works – transcription runs on the graphics card.",
-    "Brak bibliotek CUDA – uruchom ponownie install.bat.": "CUDA libraries missing – run install.bat again.",
     "Nie wykryto karty NVIDIA – użyty zostanie procesor.": "No NVIDIA card detected – the processor will be used.",
     "Błąd: {e}": "Error: {e}",
     "Wykrywanie slajdów": "Slide detection",
@@ -267,8 +266,6 @@ EN: dict[str, str] = {
     "16 tys. tokenów": "16K tokens",
     "32 tys. tokenów": "32K tokens",
     "Notatki AI": "AI notes",
-    "Notatki tworzy lokalny model w programie Ollama – bez internetu i bez opłat. Polecane: ":
-        "Notes are written by a local model in Ollama – no internet, no fees. Recommended: ",
     "Bielik 11B – polski model (polecany), ~7 GB": "Bielik 11B – Polish model (recommended), ~7 GB",
     "Gemma 3 12B – bardzo dobry polski, ~8 GB": "Gemma 3 12B – very good multilingual, ~8 GB",
     "Qwen3 14B – mocny, ~9 GB": "Qwen3 14B – strong, ~9 GB",
@@ -278,9 +275,6 @@ EN: dict[str, str] = {
     "Gemma 3 12B – dobry polski, ~8 GB": "Gemma 3 12B – good multilingual, ~8 GB",
     "Qwen3-VL 4B – szybszy, słabsze karty, ~3 GB": "Qwen3-VL 4B – faster, weaker GPUs, ~3 GB",
     "Stan": "Status",
-    "Ollama nie działa. Zainstaluj ją (<a href='https://ollama.com/download'>ollama.com</a>) albo uruchom "
-    "install.bat.":
-        "Ollama isn't running. Install it (<a href='https://ollama.com/download'>ollama.com</a>) or run install.bat.",
     "Gotowe – oba modele są pobrane.": "Ready – both models are downloaded.",
     "Ollama działa, ale brakuje modelu: ": "Ollama is running, but a model is missing: ",
     "(do pobrania)": "(to download)",
@@ -1153,7 +1147,6 @@ EN: dict[str, str] = {
     "Przygotowanie": "Setup",
     "Przygotowuję wszystko do pierwszego wykładu": "Getting everything ready for your first lecture",
     "Doinstalowuję nowości po aktualizacji": "Installing what's new after the update",
-    "Najpierw dopasujmy aplikację do Twojego komputera": "First, let's match the app to your computer",
     "Na jaki komputer przygotować aplikację?": "What kind of computer should the app be set up for?",
     "Sprawdzam procesor, pamięć i kartę graficzną…": "Checking the processor, memory and graphics card…",
     "Wybrano automatycznie po sprawdzeniu sprzętu.": "Chosen automatically after checking your hardware.",
@@ -1166,10 +1159,6 @@ EN: dict[str, str] = {
     "Zainstaluj": "Install",
     "Zainstaluj · {x}": "Install · {x}",
     "Zminimalizuj": "Minimize",
-    "Pobiera się ok. {fmt_gb} (biblioteki i lokalne modele AI) – to może potrwać od kilkunastu minut do godziny. "
-    "Możesz w tym czasie korzystać z komputera.":
-        "Downloading about {fmt_gb} (libraries and local AI models) – this can take from 15 minutes to an hour. You "
-        "can keep using your computer meanwhile.",
     "To zajmie chwilę.": "This will take a moment.",
     "Coś poszło nie tak": "Something went wrong",
     "Spróbuj ponownie": "Try again",
@@ -1179,7 +1168,6 @@ EN: dict[str, str] = {
         "Stop the setup? It will continue the next time you open the app.",
     "Biblioteki aplikacji": "App libraries",
     "Model rozpoznawania mowy": "Speech recognition model",
-    "Ollama – lokalne AI": "Ollama – local AI",
     "Modele AI do notatek": "AI models for notes",
     "Skrót na pulpicie": "Desktop shortcut",
     "Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.":
@@ -1207,7 +1195,6 @@ EN: dict[str, str] = {
     "Nie pobrano: {models} – pobiorą się przy pierwszych notatkach.":
         "Not downloaded: {models} – they'll download with your first notes.",
     "W tym pliku nie ma ścieżki dźwiękowej.": "This file has no audio track.",
-    "Szczegóły w logu (Ustawienia → Otwórz log).": "Details in the log (Settings → Open log).",
 
     # ------------------------------------------------------------------ aktualizator (wersja z GitHuba)
     "Nie ustawiono repozytorium na GitHubie (np. „uzytkownik/wyklady”).": "No GitHub repository set (e.g. “user/lectures”).",
@@ -1489,10 +1476,6 @@ EN: dict[str, str] = {
     "Nagrywanie się nie rozpoczęło. Napraw problem i spróbuj jeszcze raz.":
         "Recording didn’t start. Fix the problem and try again.",
     "To potrwa kilka sekund.": "This takes a few seconds.",
-    "Nagranie wykładu jest najważniejsze – „Nagrywaj mimo to” nagra dźwięk i slajdy, a transkrypcja i notatki zrobią "
-    "się później, gdy AI zadziała.":
-        "Recording the lecture comes first – “Record anyway” records audio and slides, and the transcript and notes "
-        "will be made later, once AI works.",
     "Bez naprawy nagranie może być niepełne. Napraw problem albo nagrywaj mimo to.":
         "Without a fix the recording may be incomplete. Fix the problem or record anyway.",
     "Dźwięk już się nagrywa w tle – nic nie tracisz, gdy czytasz ten komunikat.":
@@ -1509,12 +1492,9 @@ EN: dict[str, str] = {
     "Ollama nie działa – notatki i odpowiedzi na pytania nie powstaną":
         "Ollama isn’t running – no notes and no answers to questions",
     "Kliknij „Uruchom Ollamę” albo otwórz ją z {where}.": "Click “Start Ollama” or open it from {where}.",
-    "Nagrywać możesz i bez niej – notatki zrobią się później.": "You can record without it – notes will be made later.",
     "Bez nich część notatek nie powstanie.": "Without them, some notes won’t be made.",
     "Do pobrania ok. {gb} GB.": "About {gb} GB to download.",
     "NIE UDAŁO SIĘ ROZPOCZĄĆ": "COULD NOT START",
-    "Nagrywanie trwa – transkrypcja i notatki zrobią się po zakończeniu, gdy AI zadziała.":
-        "Recording – the transcript and notes will be made after it ends, once AI works.",
     "Wybierz źródło dźwięku, które teraz działa.": "Choose an audio source that works right now.",
     "Wybierz ekran albo okno, które jest teraz widoczne.": "Choose a screen or window that is visible right now.",
     "Nie udało się uruchomić Ollamy – otwórz ją z {where}.": "Could not start Ollama – open it from {where}.",
@@ -1764,10 +1744,7 @@ EN: dict[str, str] = {
     "AI: na tym komputerze": "AI: on this computer",
     "AI: chmura ({name})": "AI: cloud ({name})",
     "własny adres": "custom address",
-    "AI wbudowane w aplikację nie jest jeszcze dostępne w tej wersji.":
-        "Built-in AI is not available in this version yet.",
     "AI w chmurze nie jest jeszcze dostępne w tej wersji.": "Cloud AI is not available in this version yet.",
-    "Nagrywać możesz i bez AI – notatki zrobią się później.": "You can record without AI – notes will be made later.",
     "Notatki na żywo wyłączone: {why} Notatki powstaną po zakończeniu.":
         "Live notes are off: {why} Notes will be made after recording.",
 
@@ -1783,13 +1760,10 @@ EN: dict[str, str] = {
         "Sign in with your ChatGPT account and the app uses your plan.",
     "Wymaga planu ChatGPT Plus albo Pro. Bez dodatkowych opłat, w ramach limitów planu.":
         "Requires ChatGPT Plus or Pro. No extra charge, within your plan’s limits.",
-    "Kontynuuj z ChatGPT": "Continue with ChatGPT",
     "Zaloguj przez OpenRouter": "Sign in with OpenRouter",
     "Jedno konto i wiele modeli: GPT, Claude, Gemini i inne.": "One account, many models: GPT, Claude, Gemini and more.",
     "Płatne za użycie – doładowujesz konto dowolną kwotą.": "Pay as you go – top up your account with any amount.",
     "Klucz z Google AI Studio, gotowy w minutę.": "A key from Google AI Studio, ready in a minute.",
-    "Ma darmowy próg. W darmowym progu Google może używać wysłanych treści do ulepszania usług.":
-        "Has a free tier. On the free tier, Google may use what you send to improve its products.",
     "Klucz API OpenAI (osobny od planu ChatGPT).": "An OpenAI API key (separate from a ChatGPT plan).",
     "Klucz API Anthropic (osobny od planu Claude).": "An Anthropic API key (separate from a Claude plan).",
     "Płatne za użycie.": "Pay as you go.",
@@ -1883,7 +1857,6 @@ EN: dict[str, str] = {
         "Couldn’t use the system password store. Unlock it and try again.",
 
     # --- AI wbudowane (ai/builtin.py, engine.py, download.py)
-    "Wbudowane AI": "Built-in AI",
     "Silnik AI": "AI engine",
     "Model {name}": "Model {name}",
     "{what}: {done} z {total}": "{what}: {done} of {total}",
@@ -1903,8 +1876,6 @@ EN: dict[str, str] = {
         "Download interrupted – check your internet connection and try again. It will resume where it stopped.",
     "Serwer odmówił pobrania pliku {name} (błąd {code}).":
         "The server refused to provide the file {name} (error {code}).",
-    "AI wbudowane działa tylko na Macach z układem Apple (M1 lub nowszy). Wybierz AI w chmurze.":
-        "Built-in AI only works on Macs with Apple silicon (M1 or later). Choose cloud AI.",
     "Silnik AI nie uruchomił się. Spróbuj ponownie albo wybierz mniejszy model w Ustawieniach.":
         "The AI engine didn’t start. Try again or choose a smaller model in Settings.",
     "Pobrana paczka silnika AI jest nieprawidłowa.": "The downloaded AI engine package is invalid.",
@@ -1930,10 +1901,7 @@ EN: dict[str, str] = {
     "brak dostępu w planie": "not included in plan",
     "brak zgody": "no consent",
     "awaria dostawcy": "provider outage",
-    "niedostępny model": "model unavailable",
     "Notatki na żywo: wznowione.": "Live notes: resumed.",
-    "Notatki na żywo wstrzymane: {why} Nagranie trwa dalej, notatki wrócą same.":
-        "Live notes paused: {why} Recording continues, notes will resume on their own.",
     "Fiszki: {i}/{n}": "Flashcards: {i}/{n}",
     "Notatki: {i} z {n} fragmentów": "Notes: {i} of {n} parts",
     "Zaznaczone fragmenty i informacje o egzaminie…": "Marked parts and exam information…",
@@ -1968,13 +1936,7 @@ EN: dict[str, str] = {
     "Silnik AI się nie uruchomił": "The AI engine didn't start",
     "AI w chmurze czeka na Twoją zgodę": "Cloud AI is waiting for your consent",
     "Nic nie zostanie wysłane, dopóki nie dokończysz ustawień.": "Nothing is sent until you finish the setup.",
-    "Brak internetu – nagrywać możesz, notatki zrobią się później":
-        "No internet – you can record, notes will be made later",
-    "AI w chmurze potrzebuje internetu. Nagranie i transkrypcja działają bez niego.":
-        "Cloud AI needs the internet. Recording and transcription work without it.",
     "Limit planu ChatGPT został wykorzystany": "ChatGPT usage limit reached",
-    "Notatki powstaną, gdy limit się odnowi albo wybierzesz inne AI.":
-        "Notes will be made when the limit resets or you choose another AI.",
     "Zmień AI": "Change AI",
     "Skończyły się środki na koncie {name}": "Your {name} account is out of credit",
     "{name} chwilowo nie odpowiada": "{name} isn't responding right now",
@@ -1993,7 +1955,6 @@ EN: dict[str, str] = {
         "Check in ChatGPT settings when the limit resets (Manage usage).",
     "Doładuj konto albo zmień limit na stronie dostawcy.": "Top up or change the limit on the provider's website.",
     "Otwórz stronę konta": "Open account page",
-    "Nic nie musisz robić – spróbuj ponownie za kilka minut.": "Nothing to do – try again in a few minutes.",
     "Otwórz ustawienia AI i kliknij „Pozwól na użycie planu”.": "Open the AI settings and click “Allow plan use”.",
     "Otwórz ustawienia AI i zaloguj się albo wklej klucz.": "Open the AI settings and sign in or paste a key.",
     "Otwórz ustawienia AI i wybierz model „Zalecany” albo inny z listy.":
@@ -2011,9 +1972,6 @@ EN: dict[str, str] = {
     "Jak ma działać AI?": "How should AI work?",
     "AI pisze notatki, fiszki i odpowiada na pytania. Wybór zmienisz później w Ustawieniach.":
         "AI writes notes and flashcards and answers questions. You can change this later in Settings.",
-    "Połącz AI w chmurze": "Connect cloud AI",
-    "Wybierz firmę i zaloguj się. Bez logowania aplikacja nagrywa i robi transkrypcję, a notatki poczekają.":
-        "Choose a company and sign in. Without it the app still records and transcribes, and notes will wait.",
     "Przygotowuję logowanie…": "Preparing sign-in…",
     "Zaloguję się później": "I'll sign in later",
     "Dokończ później": "Finish later",
@@ -2030,8 +1988,6 @@ EN: dict[str, str] = {
         "You can already record. Download the AI models with one click on the “New note” screen or in Settings → AI.",
     "Na tym komputerze notatki z wykładu mogą powstawać nawet godzinę albo dłużej.":
         "On this computer, notes from one lecture may take an hour or more.",
-    "Notatki pisze AI w chmurze – profil dotyczy tylko rozpoznawania mowy.":
-        "Cloud AI writes the notes – the profile only affects speech recognition.",
     "Ten profil może być za ciężki dla tego komputera – tekst może nie nadążać za wykładem.":
         "This profile may be too heavy for this computer – the text may not keep up with the lecture.",
     "Lżejszy niż polecany – szybciej, ale tekst może mieć trochę więcej pomyłek.":
@@ -2061,19 +2017,12 @@ EN: dict[str, str] = {
     "Wklej adres z przeglądarki": "Paste the address from the browser",
     "Wklej klucz API": "Paste the API key",
     "Pokaż": "Show",
-    "Lekki model mowy – nie obciąża komputera podczas wykładu.":
-        "A light speech model that doesn't strain the computer during a lecture.",
-    "Dokładniejszy model mowy, który nadąża za wykładem na lepszym komputerze.":
-        "A more accurate speech model that keeps up with the lecture on a better computer.",
-    "Najdokładniejsze rozpoznawanie mowy – dla mocnego komputera.":
-        "The most accurate speech recognition – for a powerful computer.",
     "Na tym komputerze": "On this computer",
     "Prywatnie, bez internetu i za darmo. Notatki i slajdy nie opuszczają komputera.":
         "Private, offline and free. Notes and slides never leave the computer.",
     "W chmurze": "In the cloud",
     "Szybko na każdym komputerze. Wymaga internetu i konta u dostawcy AI.":
         "Fast on any computer. Needs the internet and an account with an AI provider.",
-    "Tekst notatek i slajdy są wysyłane do wybranej firmy.": "Note text and slides are sent to the company you choose.",
     "Nagranie dźwięku zostaje na komputerze.": "The audio recording stays on your computer.",
     "Nie udało się pobrać AI. Sprawdź internet i spróbuj ponownie.":
         "Couldn't download the AI. Check your internet and try again.",
@@ -2104,10 +2053,6 @@ EN: dict[str, str] = {
         "Usage is billed by the provider, not by this app. The key is stored only in the system password store.",
     "Twój komputer: {pc} – da radę.": "Your computer: {pc} – good enough.",
     "Twój komputer: {pc} – da radę, ale wolno.": "Your computer: {pc} – it will work, but slowly.",
-    "Twój komputer: {pc} – za słaby na lokalne AI, wybierz chmurę.":
-        "Your computer: {pc} – too weak for local AI, choose the cloud.",
-    "Ten Mac nie obsłuży lokalnego AI (potrzebny układ Apple M1 lub nowszy) – wybierz chmurę.":
-        "This Mac can't run local AI (it needs an Apple M1 chip or newer) – choose the cloud.",
     "Nie udało się zalogować. Spróbuj ponownie.": "Couldn't sign in. Try again.",
     "Adres musi zaczynać się od https:// albo http://.": "The address must start with https:// or http://.",
     "Wklej klucz API.": "Paste the API key.",
@@ -2132,7 +2077,7 @@ EN: dict[str, str] = {
     "pobrany": "downloaded",
     "Pozwól na użycie planu": "Allow plan use",
     "Zużycie i opłaty": "Usage and billing",
-    "Pobieranie idzie w tle i można je przerwać.": "It downloads in the background and can be paused.",
+    "Pobieranie idzie w tle i można je przerwać.": "It downloads in the background and can be stopped.",
     "Gotowe – silnik i modele są pobrane.": "Ready – the engine and models are downloaded.",
     "Do pobrania: {items}.": "To download: {items}.",
     "serwer pod Twoim adresem": "the server at your address",
@@ -2151,8 +2096,6 @@ EN: dict[str, str] = {
     "Nagranie dźwięku zostaje na komputerze. Mowę zamienia na tekst Twój komputer.":
         "The audio recording stays on your computer. Your computer turns speech into text.",
     "Praca w tle": "Working in the background",
-    "W każdej chwili możesz wrócić do AI na komputerze: Ustawienia → AI.":
-        "You can go back to AI on your computer at any time: Settings → AI.",
     "Notatki, fiszki i odpowiedzi na pytania korzystają teraz z Twojego planu ChatGPT i z jego limitów. Zużycie "
     "sprawdzisz w ustawieniach ChatGPT – link „Manage usage” jest też w Ustawieniach aplikacji.":
         "Notes, flashcards and answers now use your ChatGPT plan and its limits. You can check usage in ChatGPT settings "
@@ -2163,8 +2106,6 @@ EN: dict[str, str] = {
     "po nagraniu.":
         "The app also sends data when you aren't clicking anything: live notes while recording and automatic notes after "
         "a recording.",
-    "W darmowym planie Google może używać wysłanych treści do ulepszania usług.":
-        "On the free tier, Google may use the content you send to improve its services.",
     "Zużywają one limit Twojego planu ChatGPT.": "They count towards your ChatGPT plan limit.",
     "Zobacz opcje": "See options",
     "Zostaję przy obecnym": "Keep current setup",
@@ -2172,10 +2113,6 @@ EN: dict[str, str] = {
         "Recording in progress – change AI when it's finished. The recording is safe.",
     "Trwa: {name}. Zmień AI, gdy się skończy.": "In progress: {name}. Change AI when it's done.",
     "Nowość: AI wbudowane w aplikację albo w chmurze": "New: AI built into the app or in the cloud",
-    "Notatki mogą powstawać bez programu Ollama – na tym komputerze albo przez Twoje konto, np. ChatGPT. Obecne "
-    "ustawienia dalej działają.":
-        "Notes can now be made without the Ollama program – on this computer or with your account, e.g. ChatGPT. Your "
-        "current setup keeps working.",
     "Jak działa AI – kliknij, żeby zmienić": "How AI works – click to change",
     "Notatki powstają w trakcie nagrywania, a pytania można zadawać od razu.":
         "Notes are written while you record, and you can ask questions right away.",
@@ -2190,16 +2127,10 @@ EN: dict[str, str] = {
     "Przełącz teraz": "Switch now",
     "AI pisze notatki, fiszki i egzaminy i odpowiada na pytania. Mowę zamienia na tekst zawsze Twój komputer.":
         "AI writes notes, flashcards and exams and answers questions. Speech is always turned into text on your computer.",
-    "Teraz działa – {mode}.": "Currently in use – {mode}.",
-    "Nagrania zostają na Twoim komputerze. Tekst notatek i slajdy trafiają do wybranej firmy AI.":
-        "Recordings stay on your computer. Note text and slides are sent to the AI company you chose.",
     "Wszystko działa lokalnie: nagrania, notatki i fiszki nie opuszczają Twojego komputera.":
         "Everything runs locally: recordings, notes and flashcards never leave your computer.",
     "Zmiana AI": "Change AI",
     "W trybie chmury profil dotyczy tylko rozpoznawania mowy.": "In cloud mode the profile only affects speech recognition.",
-    "AI na tym komputerze trzeba najpierw pobrać ({size}). Pobrać teraz w tle? Do tego czasu notatki poczekają.":
-        "AI on this computer has to be downloaded first ({size}). Download now in the background? Notes will wait until "
-        "then.",
     "Zmiany zapisują się od razu.": "Changes are saved right away.",
     "Notatki pisze AI w chmurze, reszta działa na tym komputerze.":
         "Cloud AI writes the notes, everything else runs on this computer.",
@@ -2218,6 +2149,157 @@ EN: dict[str, str] = {
     "Zapisane w magazynie haseł systemu. Samego konta u dostawcy to nie usuwa.":
         "Stored in the system password store. This doesn't delete your account with the provider.",
     "Ollama – wybrana": "Ollama – selected",
+    "Szczegóły w logu (Ustawienia → Otwórz log).": "Details in the log (Settings → Open log).",
+    # --- poprawki po przeglądzie 2.4
+    "Logowanie kontem ChatGPT nie jest dostępne w tej wersji aplikacji. Wybierz innego dostawcę AI w "
+    "Ustawieniach.":
+        "Signing in with ChatGPT is not available in this version of the app. Choose another AI provider "
+        "in Settings.",
+    "Ma darmową wersję. W darmowej wersji Google może używać wysłanych treści do ulepszania usług.":
+        "Has a free version. In the free version, Google may use what you send to improve its services.",
+    "W darmowej wersji Google może używać wysłanych treści do ulepszania usług.":
+        "In the free version, Google may use what you send to improve its services.",
+    "Połączenie z tym adresem jest nieszyfrowane, więc nic nie zostało wysłane. Potwierdź adres w "
+    "Ustawieniach → AI albo użyj https://.":
+        "The connection to this address is not encrypted, so nothing was sent. Confirm the address in "
+        "Settings → AI or use https://.",
+    "AI na tym komputerze działa tylko na Macach z układem Apple (M1 lub nowszy). Wybierz AI w chmurze.":
+        "AI on this computer only works on Macs with Apple silicon (M1 or later). Choose cloud AI.",
+    "AI na tym komputerze nie jest jeszcze dostępne w tej wersji.":
+        "AI on this computer is not available in this version yet.",
+    "AI nie odpowiada": "AI is not responding",
+    "Nieznany błąd ({x}). Szczegóły są w logu.": "Unknown error ({x}). See the log for details.",
+    "Nagrywać możesz i bez AI – notatki zrobisz później w bibliotece.":
+        "You can record without AI – make the notes later in the library.",
+    "Brak internetu – nagrywać możesz, notatki zrobisz później":
+        "No internet – you can record now and make the notes later",
+    "Nagranie i transkrypcja działają bez internetu. Czekają tylko notatki i inne funkcje AI: gdy internet "
+    "wróci, otwórz wykład w bibliotece i kliknij „Spróbuj ponownie”.":
+        "Recording and transcription work without internet. Only notes and other AI features have to wait: "
+        "when you are back online, open the lecture in the library and click “Try again”.",
+    "Gdy limit się odnowi albo wybierzesz inne AI, otwórz wykład i kliknij „Spróbuj ponownie”.":
+        "When the limit resets or you choose another AI, open the lecture and click “Try again”.",
+    "Spróbuj ponownie za kilka minut.": "Try again in a few minutes.",
+    "Notatki na żywo wstrzymane do końca nagrania: {why} Nagranie i transkrypcja trwają dalej, a notatki "
+    "zrobisz po wykładzie.":
+        "Live notes are off until the end of this recording: {why} Recording and transcription continue; "
+        "make the notes after the lecture.",
+    "Notatki na żywo: AI nie odpowiada, próbuję ponownie. Nagranie trwa dalej.":
+        "Live notes: AI is not responding, trying again. Recording continues.",
+    "Notatki na żywo wstrzymane: {why} Nagranie trwa dalej, a notatki na żywo wrócą, gdy AI znów odpowie.":
+        "Live notes paused: {why} Recording continues, and live notes will resume when AI responds again.",
+    "Program Ollama": "The Ollama program",
+    "Pokaż więcej": "Show more",
+    "{app} – przygotowanie": "{app} – setup",
+    "Bez konta też nagrasz wykład i zrobisz transkrypcję – notatki zrobisz po zalogowaniu.":
+        "You can record and transcribe without an account – make notes once you sign in.",
+    "Wybierz firmę i zaloguj się": "Choose a company and sign in",
+    "AI w chmurze jest połączone": "Cloud AI is connected",
+    "Możesz przejść dalej. Konto i opcje zmienisz też później w Ustawieniach → AI.":
+        "You can continue. You can change the account and options later in Settings → AI.",
+    "Jak dokładnie zapisywać mowę?": "How accurate should speech recognition be?",
+    "Najpierw wybierz, jak ma działać AI": "First, choose how AI should work",
+    "Pobiera się ok. {fmt_gb} (biblioteki i modele AI) – to może potrwać od kilkunastu minut do godziny. "
+    "Możesz w tym czasie korzystać z komputera.":
+        "Downloading about {fmt_gb} (libraries and AI models) – this can take from 15 minutes to an hour. "
+        "You can keep using your computer.",
+    "Notatki pisze AI w chmurze. Mowę zamienia na tekst Twój komputer – profil dotyczy tylko tego.":
+        "Cloud AI writes the notes. Your computer turns speech into text – the profile only affects that.",
+    "Konto AI jest gotowe": "Your AI account is ready",
+    "Teraz połącz konto AI": "Now connect your AI account",
+    "Na koniec wybierz dokładność rozpoznawania mowy": "Finally, choose how accurate speech recognition should be",
+    "Na koniec dopasuj aplikację do komputera": "Finally, match the app to your computer",
+    "Połączenie nieszyfrowane": "Unencrypted connection",
+    "Każdy po drodze (np. w tej samej sieci Wi-Fi) może odczytać wysyłane notatki i klucz. Jeśli serwer to "
+    "obsługuje, użyj adresu https://.":
+        "Anyone along the way (for example on the same Wi-Fi) can read the notes and the key you send. If "
+        "the server supports it, use an https:// address.",
+    "Zapisz mimo to": "Save anyway",
+    "Połączenie nieszyfrowane – klucz i tekst mogą zostać podejrzane.":
+        "Unencrypted connection – the key and text can be seen by others.",
+    "Najszybszy tekst": "Fastest text",
+    "Dokładniej i nadal na bieżąco": "More accurate and still keeps up",
+    "Najdokładniejszy tekst": "Most accurate text",
+    "Nie obciąża komputera podczas wykładu. Może być trochę więcej pomyłek w tekście.":
+        "Light on your computer during the lecture. The text may have a few more mistakes.",
+    "Do wybranej firmy trafiają: transkrypcja, notatki, pytania i – jeśli pozwolisz – obrazy slajdów.":
+        "The company you choose receives the transcript, notes, questions and – if you allow it – slide images.",
+    "Twój komputer: {pc} – za słaby, wybierz AI w chmurze.": "Your computer: {pc} – too weak, choose cloud AI.",
+    "AI na tym komputerze potrzebuje Maca z układem Apple M1 lub nowszym – wybierz chmurę.":
+        "AI on this computer needs a Mac with an Apple M1 chip or newer – choose the cloud.",
+    "Ten sam model mowy co „Lekki”, ale sprawdza każde zdanie dokładniej.":
+        "The same speech model as “Light”, but it checks each sentence more carefully.",
+    "Większy model mowy: mniej pomyłek w tekście. Dobry na nowszy komputer.":
+        "A larger speech model: fewer mistakes in the text. Good for a newer computer.",
+    "Ten sam model mowy co „Zrównoważony”, ale sprawdza każde zdanie najdokładniej – pracuje dłużej, więc "
+    "potrzebuje mocnego komputera.":
+        "The same speech model as “Balanced”, but it checks each sentence most carefully – it takes "
+        "longer, so it needs a powerful computer.",
+    "Największy model mowy i najmniej pomyłek. Potrzebuje mocnej karty NVIDIA.":
+        "The largest speech model and the fewest mistakes. Needs a powerful NVIDIA card.",
+    "Nie udało się uruchomić silnika AI. Spróbuj ponownie albo zobacz szczegóły w logu.":
+        "The AI engine couldn't be started. Try again or see the log for details.",
+    "W każdej chwili możesz wrócić do AI na tym komputerze: Ustawienia → AI.":
+        "You can go back to AI on this computer at any time: Settings → AI.",
+    "Nagranie wykładu jest najważniejsze – „Nagrywaj mimo to” nagra dźwięk i slajdy. Transkrypcję i "
+    "notatki zrobisz później w bibliotece.":
+        "The recording matters most – “Record anyway” records sound and slides. Make the transcript and "
+        "notes later in the library.",
+    "Nagranie wykładu jest najważniejsze – „Nagrywaj mimo to” nagra dźwięk i slajdy i zrobi transkrypcję. "
+    "Notatki zrobisz później w bibliotece.":
+        "The recording matters most – “Record anyway” records sound and slides and makes the transcript. "
+        "Make the notes later in the library.",
+    "Możesz nagrywać od razu – dźwięk, slajdy i transkrypcja działają.":
+        "You can record right away – sound, slides and transcription work.",
+    "Nagrywać możesz i bez niej – notatki zrobisz później w bibliotece.":
+        "You can record without it – make the notes later in the library.",
+    "AI pracuje": "AI is working",
+    "Ten wykład nie ma jeszcze transkrypcji. Użyj „Więcej → Transkrybuj ponownie z nagrania”.":
+        "This lecture has no transcript yet. Use “More → Re-transcribe from the recording”.",
+    "Nie udało się": "That didn't work",
+    "Notatki mogą powstawać bez programu Ollama – na tym komputerze albo przez Twoje konto, np. {name}. "
+    "Obecne ustawienia dalej działają.":
+        "Notes can be made without the Ollama program – on this computer or through your account, e.g. "
+        "{name}. Your current settings still work.",
+    "Przerwane nagranie": "Interrupted recording",
+    "Nagranie „{title}” zostało przerwane i nie udało się go w pełni odczytać.\n\n{message}":
+        "The recording “{title}” was interrupted and could not be read completely.\n\n{message}",
+    "Podgląd": "Preview",
+    "Nie udało się zrobić zrzutu tego źródła.": "Couldn't capture this source.",
+    "Nagrywanie trwa. Transkrypcję i notatki zrobisz później w bibliotece.":
+        "Recording. Make the transcript and notes later in the library.",
+    "Nagrywanie trwa. Jeśli AI nie zadziała do końca wykładu, notatki zrobisz później w bibliotece.":
+        "Recording. If AI isn't working by the end of the lecture, make the notes later in the library.",
+    "Nagrania zostają na Twoim komputerze. Do wybranej firmy AI trafiają: transkrypcja, notatki, pytania i "
+    "– jeśli pozwalasz – obrazy slajdów.":
+        "Recordings stay on your computer. The AI company you chose receives the transcript, notes, "
+        "questions and – if you allow it – slide images.",
+    "Ollama nie działa. Uruchom ją (np. przyciskiem „Uruchom Ollamę” na ekranie „Nowa notatka”) albo "
+    "zainstaluj ze strony <a href='https://ollama.com/download'>ollama.com</a>.":
+        "Ollama isn't running. Start it (e.g. with “Start Ollama” on the “New note” screen) or install it "
+        "from <a href='https://ollama.com/download'>ollama.com</a>.",
+    "Pobieranie modelu": "Model download",
+    "Notatki tworzy model w programie Ollama na tym komputerze – bez internetu i bez opłat. Polecane: ":
+        "Notes are made by a model in the Ollama program on this computer – no internet, no fees. Recommended: ",
+    "AI na tym komputerze trzeba najpierw pobrać ({size}). Pobrać teraz w tle? Do tego czasu nowe notatki "
+    "nie powstaną.":
+        "AI on this computer has to be downloaded first ({size}). Download now in the background? New "
+        "notes can't be made until then.",
+    "Teraz notatki pisze AI na tym komputerze.": "For now, AI on this computer writes your notes.",
+    "Teraz notatki pisze Ollama.": "For now, Ollama writes your notes.",
+    "Teraz notatki pisze AI w chmurze ({name}).": "For now, cloud AI ({name}) writes your notes.",
+    "Brakuje bibliotek karty graficznej (CUDA). Odinstaluj aplikację i zainstaluj ją ponownie z Microsoft "
+    "Store.":
+        "Graphics card libraries (CUDA) are missing. Uninstall the app and install it again from the "
+        "Microsoft Store.",
+    "Brakuje bibliotek karty graficznej (CUDA). Zamknij aplikację i uruchom „Wykłady.exe --setup” – "
+    "instalator je dogra.":
+        "Graphics card libraries (CUDA) are missing. Close the app and run “Wykłady.exe --setup” – the "
+        "installer will add them.",
+    " Wybierz rodzaj notatki.": " Choose the type of note.",
+    "Transkrypcja zrobi się w tle, a notatki zrobisz później w bibliotece.":
+        "The transcript is made in the background; make the notes later in the library.",
+    "Nie udało się zaktualizować:\n\n{err}": "The update didn't work:\n\n{err}",
 }
 
 # liczba mnoga: pierwsza polska forma z tn(...) → (1 sztuka, wiele)

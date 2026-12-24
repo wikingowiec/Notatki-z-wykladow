@@ -6,7 +6,8 @@ po prostu się nie liczy – lepiej nic nie pokazać niż straszyć fałszywym a
 (a nie sprawdzanej rzeczy) trafia tylko do logu.
 
 Zasada: nagranie wykładu jest najważniejsze. Problem z AI (Whisper, notatki) ma area="ai" – „Nagrywaj mimo to”
-nagrywa dźwięk i slajdy, a transkrypcja i notatki zrobią się później."""
+nagrywa dźwięk i slajdy, a notatki (i transkrypcję, gdy zawiódł Whisper) użytkownik robi później w bibliotece. Nic nie
+wznawia się samo, więc teksty nie mogą tego obiecywać. Transkrypcja jest lokalna: brak internetu jej nie zatrzymuje."""
 from __future__ import annotations
 
 import json
@@ -203,7 +204,7 @@ def ai_up(settings) -> bool:
         return False
 
 
-RECORD_STEP = tr("Nagrywać możesz i bez AI – notatki zrobią się później.")
+RECORD_STEP = tr("Nagrywać możesz i bez AI – notatki zrobisz później w bibliotece.")
 
 
 def ai_problem(key: str, title: str, desc: str, steps: list[str], action: str = "", label: str = "", action2: str = "",
@@ -257,12 +258,13 @@ def cloud_problem(settings, b, err: Optional[Exception] = None, why: str = "") -
                           tr("Nic nie zostanie wysłane, dopóki nie dokończysz ustawień."),
                           [tr("Otwórz ustawienia AI, zaloguj się i przeczytaj, co jest wysyłane.")], fix, fix_label)
     if code == "offline":
-        return Problem("cloud_offline", tr("Brak internetu – nagrywać możesz, notatki zrobią się później"),
-                       tr("AI w chmurze potrzebuje internetu. Nagranie i transkrypcja działają bez niego."), [], "", "",
+        return Problem("cloud_offline", tr("Brak internetu – nagrywać możesz, notatki zrobisz później"),
+                       tr("Nagranie i transkrypcja działają bez internetu. Czekają tylko notatki i inne funkcje AI: gdy "
+                          "internet wróci, otwórz wykład w bibliotece i kliknij „Spróbuj ponownie”."), [], "", "",
                        False, "ai")
     if code == "plan_limit":                 # „Manage usage” – napis wymagany przez OpenAI
         return ai_problem("cloud_limit", tr("Limit planu ChatGPT został wykorzystany"),
-                          tr("Notatki powstaną, gdy limit się odnowi albo wybierzesz inne AI."),
+                          tr("Gdy limit się odnowi albo wybierzesz inne AI, otwórz wykład i kliknij „Spróbuj ponownie”."),
                           [tr("Sprawdź w ustawieniach ChatGPT, kiedy limit się odnowi (Manage usage).")],
                           "url:" + url, "Manage usage", fix, tr("Zmień AI"))
     if code == "funds":
@@ -272,7 +274,7 @@ def cloud_problem(settings, b, err: Optional[Exception] = None, why: str = "") -
                           fix if url else "", tr("Zmień AI") if url else "")
     if code in ("rate", "server"):
         return ai_problem("cloud_" + code, tr("{name} chwilowo nie odpowiada", name=name), text,
-                          [tr("Nic nie musisz robić – spróbuj ponownie za kilka minut.")], critical=False)
+                          [tr("Spróbuj ponownie za kilka minut.")], critical=False)
     if code == "plan_off":
         return ai_problem("cloud_plan", tr("ChatGPT nie pozwala jeszcze użyć Twojego planu"), text,
                           [tr("Otwórz ustawienia AI i kliknij „Pozwól na użycie planu”.")], fix, fix_label)
@@ -515,6 +517,11 @@ def run_checks(settings, audio, video, live_notes: bool, timeout: float = CHECK_
 
 def ai_only(problems: list[Problem]) -> bool:
     return bool(problems) and all(p.area == "ai" for p in problems)
+
+
+def speech_down(problems: list[Problem]) -> bool:
+    """Czy któryś problem zatrzymuje transkrypcję (Whisper). Karta graficzna ("cuda") tylko ją spowalnia."""
+    return any(p.key.startswith("whisper") for p in problems)
 
 
 # ---------------------------------------------------------------------------------------------- naprawy

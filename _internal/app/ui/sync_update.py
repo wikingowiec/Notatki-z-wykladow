@@ -321,7 +321,7 @@ class UpdateSection(GroupSection):
         self.btn.setEnabled(True)
         if err:
             self._status(tr("Aktualizacja nie powiodła się: {err}", err=err))
-            QMessageBox.warning(self, "Aktualizacja", f"Nie udało się zaktualizować:\n\n{err}")
+            QMessageBox.warning(self, tr("Aktualizacja"), tr("Nie udało się zaktualizować:\n\n{err}", err=err))
             return
         self._status(tr("Zaktualizowano – uruchamiam ponownie…"))
         QTimer.singleShot(400, self.restart_requested.emit)

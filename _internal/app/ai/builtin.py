@@ -187,7 +187,7 @@ class BuiltinBackend(LLMBackend):
 
     def __init__(self, settings):
         self.settings = settings
-        self.label = tr("Wbudowane AI")
+        self.label = tr("AI na tym komputerze")
 
     # -- możliwości
     def max_ctx(self, model: str) -> int:

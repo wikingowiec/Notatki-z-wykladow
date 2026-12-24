@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable, Optional
 
 from .storage import Lecture, list_lectures
 from .i18n import tr
@@ -97,10 +98,22 @@ def repair(lec: Lecture) -> Recovered:
     return rec
 
 
-def find_and_repair(library: Path) -> list[Recovered]:
+RUNNING = ("nagrywanie", "przetwarzanie")     # i18n: nie – stany, które przy starcie aplikacji oznaczają przerwaną pracę
+
+
+def interrupted(library: Path) -> list[str]:
+    """Foldery wykładów przerwanych w poprzednim uruchomieniu. Wołaj przy starcie, zanim ruszy nowe zadanie."""
+    return [str(lec.folder) for lec in list_lectures(library) if lec.meta.status in RUNNING]
+
+
+def find_and_repair(library: Path, folders: Optional[list[str]] = None,
+                    in_use: Callable[[str], bool] = lambda _folder: False) -> list[Recovered]:
+    """Napraw przerwane wykłady. folders – tylko te (z interrupted()); in_use(folder) – nad tym wykładem aplikacja
+    pracuje teraz, więc zostaw go w spokoju."""
     out = []
     for lec in list_lectures(library):
-        if lec.meta.status in ("nagrywanie", "przetwarzanie"):
+        folder = str(lec.folder)
+        if lec.meta.status in RUNNING and (folders is None or folder in folders) and not in_use(folder):
             try:
                 out.append(repair(lec))
             except Exception as e:  # noqa: BLE001

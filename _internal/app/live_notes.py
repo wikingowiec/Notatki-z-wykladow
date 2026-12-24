@@ -18,7 +18,7 @@ from .notes_pipeline import (MIN_WORDS, assemble_markdown, attach_marks, build_s
                              lecture_lang, load_cache, note_batches, notes_lang, save_cache, section_key, section_note,
                              section_notes)
 from .prompts import texts
-from .ai_tasks import Meter, code_of, context, is_cloud, merge_usage
+from .ai_tasks import Meter, check_ready, code_of, context, error_text, is_cloud, merge_usage
 from .storage import Lecture
 from .i18n import tr
 
@@ -31,6 +31,7 @@ CLOUD_MAX_WAIT = 600.0       # …albo gdy najstarszy fragment czeka tyle sekund
 PAUSE_S, PAUSE_MAX_S = 30.0, 300.0     # przerwy między próbami, gdy chmura nie odpowiada
 # tych błędów nie naprawi czekanie w trakcie wykładu – notatki powstaną po nagraniu
 GIVE_UP = ("auth", "funds", "plan_limit", "plan_off", "consent", "region", "model")
+MAX_FAILS = 3                # tyle nieudanych prób tego samego zapytania (poza brakiem internetu) i koniec na to nagranie
 
 LIVE_HEADING = "Na żywo – ostatnie minuty (transkrypcja)"   # i18n: nie – nagłówek w treści notatki
 
@@ -61,6 +62,7 @@ class LiveNotes:
         self._lock = threading.Lock()
         self._usage0 = list(lecture.meta.ai_usage or [])      # zużycie sprzed tego nagrania
         self._skip: set[str] = set()     # fragmenty odrzucone przez filtr treści (chmura) – nie pytaj znowu
+        self._request = ""               # klucz pierwszego fragmentu wysyłanego teraz zapytania (chmura)
         self._pending_since = 0.0        # od kiedy czeka najstarszy fragment (chmura)
 
     def start(self):
@@ -108,38 +110,58 @@ class LiveNotes:
                 self.on_status(tr("Notatki na żywo: błąd ({e}) – spróbuję ponownie.", e=e))
 
     def _run_cloud(self):
-        """Chmura: pętla, która przeżywa brak internetu. Stan „wstrzymane” ogłasza raz, a nie przy każdej próbie."""
+        """Chmura: pętla, która przeżywa brak internetu. Stan „wstrzymane” ogłasza raz, a nie przy każdej próbie.
+        Inny błąd, który wraca przy tym samym zapytaniu, wyłącza notatki na żywo do końca nagrania."""
         pause, paused = 0.0, False
+        failed, fails = "", 0            # zapytanie, które się nie udaje, i liczba prób
         waiting = tr("Notatki na żywo: czekam na pierwszy pełny fragment (zmiana slajdu albo kilka minut mowy).")
         while True:
             try:
                 if not self.available:
                     ok, why = self.llm.status()
                     if not ok:
+                        check_ready(self.llm, self.s)          # brak zgody albo logowania – nie ma na co czekać
                         raise _Paused(why)
                     self.available = True
                     self.on_status(tr("Notatki na żywo: wznowione.") if paused else waiting)
+                self._request = ""
                 self.step_cloud()
-                pause, paused = 0.0, False
+                pause, paused, failed, fails = 0.0, False, "", 0
             except Exception as e:  # noqa: BLE001 – żaden błąd AI nie może ruszyć nagrywania
                 if self._stop.is_set():
                     return
                 code = code_of(e)
                 if code in GIVE_UP:
                     self.available = False
-                    self.on_status(tr("Notatki na żywo wyłączone: {why} Notatki powstaną po zakończeniu.", why=e))
+                    self._stopped(e)
                     return
                 if not code and not isinstance(e, _Paused):
                     log.exception("live notes")
+                lasting = code != "offline" and not isinstance(e, _Paused)
+                if lasting:
+                    fails = fails + 1 if fails and self._request == failed else 1
+                    failed = self._request
+                    log.warning("Notatki na żywo: błąd „%s”, próba %d z %d", code or type(e).__name__, fails, MAX_FAILS)
+                    if fails >= MAX_FAILS:
+                        self._stopped(e)
+                        return
                 self.available = False
                 pause = min(PAUSE_MAX_S, max(PAUSE_S, pause * 2))
                 if not paused:
-                    self.on_status(tr("Notatki na żywo wstrzymane: {why} Nagranie trwa dalej, notatki wrócą same.", why=e))
+                    self.on_status(tr("Notatki na żywo: AI nie odpowiada, próbuję ponownie. Nagranie trwa dalej.") if lasting
+                                   else tr("Notatki na żywo wstrzymane: {why} Nagranie trwa dalej, a notatki na żywo wrócą, "
+                                           "gdy AI znów odpowie.", why=error_text(e)))
                 paused = True
             finally:
                 self._count_usage()
             if self._stop.wait(pause or self.interval):
                 return
+
+    def _stopped(self, e: BaseException) -> None:
+        """Koniec notatek na żywo w tym nagraniu – jeden komunikat; nagranie i transkrypcja idą dalej."""
+        self.available = False
+        self.on_status(tr("Notatki na żywo wstrzymane do końca nagrania: {why} Nagranie i transkrypcja trwają dalej, "
+                          "a notatki zrobisz po wykładzie.", why=error_text(e)))
 
     def _count_usage(self) -> None:
         self.lecture.meta.ai_usage = merge_usage(self._usage0, self.llm.usage())   # meta.json zapisuje sesja
@@ -169,7 +191,7 @@ class LiveNotes:
         for batch in note_batches(todo, ctx):
             if self._stop.is_set():
                 break
-            self.busy = True
+            self.busy, self._request = True, keys[batch[0][0] - 1]
             self.on_status(tr("Notatki na żywo: piszę fragment {i}…", i=batch[0][0]))
             try:
                 found, _refusal = section_notes(self.llm, self.model, batch, 0, title, subject, ctx, self._stop, lang, src)

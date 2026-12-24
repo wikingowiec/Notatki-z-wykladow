@@ -10,8 +10,10 @@ pozwala tylko na użytek niekomercyjny):
   …/errors-and-recovery    kody subscription_sharing_*
 Nie wolno używać prywatnego backend-api ChatGPT.
 
-Magazyn haseł: "chatgpt_host" – identyfikator tej instalacji (stały), "chatgpt_client" – wydany client_id i konto
-(zostają po wylogowaniu, żeby nie rejestrować aplikacji od nowa), "chatgpt" – tokeny."""
+Magazyn haseł: "chatgpt_host" – identyfikator tej instalacji (stały), "chatgpt_client" – wydany client_id
+z identyfikatorem konta („sub”), którego dotyczy, a dopóki trwa logowanie – także nazwa i e-mail do pokazania, "chatgpt" –
+tokeny. Po wylogowaniu zostają tylko identyfikatory (…/profiles-and-sessions: „account/client mapping and this host's ID
+for a later sign-in”), żeby następne logowanie nie rejestrowało aplikacji od nowa."""
 from __future__ import annotations
 
 import base64
@@ -313,7 +315,8 @@ def _refresh(t: dict) -> dict:
 
 
 def logout() -> bool:
-    """Odwołaj sesję w OpenAI i usuń tokeny. client_id i identyfikator instalacji zostają. False = tokeny usunięte
+    """Odwołaj sesję w OpenAI, usuń tokeny oraz nazwę i e-mail konta. client_id (z „sub” konta) i identyfikator
+    instalacji zostają do następnego logowania. False = tokeny usunięte
     z komputera, ale OpenAI nie potwierdziło odwołania (użytkownik może odłączyć aplikację w ustawieniach ChatGPT)."""
     with _token_lock:
         t = _load("chatgpt", fresh=True)
@@ -332,6 +335,9 @@ def logout() -> bool:
                 pass
             time.sleep(0.3)
         secrets.delete_secret("chatgpt")
+        client = _load("chatgpt_client", fresh=True)
+        if client.keys() - {"client_id", "sub"}:
+            _save("chatgpt_client", {k: client[k] for k in ("client_id", "sub") if client.get(k)})
     return ok
 
 

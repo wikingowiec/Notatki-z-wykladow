@@ -35,6 +35,7 @@ NO_WINDOW = 0x08000000 if IS_WIN else 0        # CREATE_NO_WINDOW
 START_TIMEOUT = 420.0       # wczytanie 7 GB z wolnego dysku trwa kilka minut
 IDLE_CHECK = 5.0
 FAIL_MEMORY = 300.0         # tyle sekund pamiętamy nieudany start (status) i to, że karta nie dała rady
+PORT_TRIES = 4              # ile portów próbujemy, gdy wybrany zajmie w międzyczasie inny program
 ORPHAN_SLEEP = 3600         # serwer, który przeżył awarię aplikacji (Mac), sam zwalnia model po godzinie bezczynności
 
 
@@ -294,7 +295,7 @@ def install_for(settings, progress: Optional[Callable[[int, int], None]] = None,
 
 
 def unsupported() -> str:
-    return tr("AI wbudowane działa tylko na Macach z układem Apple (M1 lub nowszy). Wybierz AI w chmurze.")
+    return tr("AI na tym komputerze działa tylko na Macach z układem Apple (M1 lub nowszy). Wybierz AI w chmurze.")
 
 
 # -------------------------------------------------------------------------------------------- modele na dysku
@@ -513,13 +514,18 @@ class Server:
             first = 0
         first = min(first, len(levels) - 1)
         err: Optional[_StartFailed] = None
-        n = first
+        n, ports = first, 1
         while n < len(levels):
             try:
                 self._start(variant, levels[n], key, ctx, threads, cancel)
             except _StartFailed as e:
                 err = e
                 log.warning("Silnik AI: start „%s” nieudany (%s, %s)\n%s", levels[n], key, e.reason, e.tail)
+                if e.reason == "port":          # to nie wina karty – ten sam poziom na innym porcie
+                    ports += 1
+                    if ports <= PORT_TRIES:
+                        continue
+                    break
                 if e.reason in ("file", "program"):
                     break
                 # karta się zawiesiła (timeout) → od razu procesor, bez kolejnego długiego czekania
@@ -612,6 +618,12 @@ class Server:
                 if p.poll() is not None:
                     raise self._failure(p.returncode, logf)
                 if self._healthy():
+                    # port był wolny chwilę przed startem, ale mógł go zająć ktoś inny: zanim wyślemy treść zapytania,
+                    # sprawdź, że odpowiada nasz proces
+                    if not self._ours():
+                        raise _StartFailed("port", f"port {self.port}: odpowiada inny program")
+                    if p.poll() is not None:
+                        raise self._failure(p.returncode, logf)
                     break
                 if cancel is not None and cancel.is_set():
                     raise Cancelled()
@@ -631,15 +643,25 @@ class Server:
             log.warning("Silnik AI (%s): karta graficzna nie jest używana", variant)
             self.info["fallback"] = "no_gpu"
 
-    def _healthy(self) -> bool:
+    def _get(self, path: str, key: str = "") -> int:
+        """Kod odpowiedzi HTTP; 0 = brak odpowiedzi."""
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=2)
         try:
-            c.request("GET", "/health")
-            return c.getresponse().status == 200
+            c.request("GET", path, headers={"Authorization": "Bearer " + key} if key else {})
+            return c.getresponse().status
         except (OSError, http.client.HTTPException):
-            return False
+            return 0
         finally:
             c.close()
+
+    def _healthy(self) -> bool:
+        return self._get("/health") == 200
+
+    def _ours(self) -> bool:
+        """Na porcie jest serwer uruchomiony przez nas: /props (llama-server wymaga tam klucza) odmawia bez klucza
+        i z cudzym kluczem, a przyjmuje losowy klucz tego uruchomienia."""
+        return (self._get("/props") == 401 and self._get("/props", _random.token_hex(24)) == 401
+                and self._get("/props", self.key) == 200)
 
     @staticmethod
     def _failure(code: int, logf: Path) -> _StartFailed:
@@ -647,6 +669,9 @@ class Server:
         low = tail.lower()
         if code & 0xFFFFFFFF in (0xC0000135, 0xC0000139, 0xC000007B, 0xC000001D) or code in (126, 127):
             reason = "program"                 # brak biblioteki DLL / nieobsługiwany procesor
+        # i18n: nie – fragmenty logu serwera
+        elif re.search(r"couldn't bind|failed to bind|address already in use", low):
+            reason = "port"
         # i18n: nie – fragmenty logu serwera
         elif re.search(r"out of (device )?memory|outof\w*memory|failed to allocate|unable to allocate|bad_alloc|"
                        r"cannot allocate|failed to fit", low):

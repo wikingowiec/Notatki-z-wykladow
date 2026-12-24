@@ -3,14 +3,14 @@
 ## Instalacja
 1. **Windows:** pobierz plik `.zip` ze [strony pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/), rozpakuj go w stałym miejscu (np. `C:\Wykłady`) i uruchom **`Wykłady.exe`**. Przy komunikacie „System Windows ochronił ten komputer” kliknij **Więcej informacji → Uruchom mimo to**.
    **Mac (M1–M4):** otwórz plik `.dmg`, przeciągnij **Wykłady** do **Aplikacji**, a za pierwszym razem otwórz prawym przyciskiem → **Otwórz** (na macOS 15+: Ustawienia systemowe → Prywatność i ochrona → **Otwórz mimo to**).
-2. Na ekranie **„Jak ma działać AI?”** wybierz **Na tym komputerze** albo **W chmurze**. Aplikacja sprawdza sprzęt i oznacza polecaną opcję; przy każdej widać, ile się pobierze. Opis obu opcji jest [niżej](#ai-na-komputerze-albo-w-chmurze).
-3. Przy **chmurze**: wybierz dostawcę i zaloguj się albo wklej klucz. Możesz też kliknąć **„Zaloguję się później”** – aplikacja będzie nagrywać i robić transkrypcję, a notatki poczekają.
+2. Na ekranie **„Jak ma działać AI?”** wybierz **Na tym komputerze** albo **W chmurze**. Aplikacja sprawdza sprzęt i oznacza polecaną opcję; przy każdej widać, ile się pobierze. Opis obu opcji jest [niżej](#ai-na-tym-komputerze-albo-w-chmurze).
+3. Przy **chmurze**: wybierz dostawcę i zaloguj się albo wklej klucz. Możesz też kliknąć **„Zaloguję się później”** – aplikacja będzie nagrywać i robić transkrypcję, a notatki zrobisz po zalogowaniu.
 4. Wybierz **profil** (Lekki / Zrównoważony / Pełna moc) – polecany jest zaznaczony – i kliknij **Zainstaluj**.
-5. **Ekran z notesem** pobiera biblioteki, model mowy i (przy AI na komputerze) silnik i modele AI. To może potrwać od kilkunastu minut do godziny; w tym czasie możesz korzystać z komputera. Jeśli zabraknie miejsca albo internetu, kliknij **„Dokończ później”** / **„Otwórz aplikację”** – nagrywać możesz od razu, a modele AI pobierzesz jednym kliknięciem na ekranie „Nowa notatka” albo w Ustawienia → AI.
+5. **Ekran z notesem** pobiera biblioteki, model mowy i (przy AI na tym komputerze) silnik i modele AI. To może potrwać od kilkunastu minut do godziny; w tym czasie możesz korzystać z komputera. Jeśli zabraknie miejsca albo internetu, kliknij **„Dokończ później”** / **„Otwórz aplikację”** – nagrywać możesz od razu, a modele AI pobierzesz jednym kliknięciem na ekranie „Nowa notatka” albo w Ustawienia → AI.
 
 Niczego więcej nie instalujesz – osobny program Ollama nie jest już potrzebny.
 
-## AI na komputerze albo w chmurze
+## AI na tym komputerze albo w chmurze
 AI pisze notatki, fiszki i egzaminy i odpowiada na pytania. **Mowę na tekst zawsze zamienia Twój komputer**, a nagranie dźwięku nigdy go nie opuszcza. Wybór zmienisz w każdej chwili: **Ustawienia → AI** (albo kliknij plakietkę „AI: …” na ekranie „Nowa notatka”).
 
 ### Na tym komputerze
@@ -26,7 +26,7 @@ Notatki pisze AI firmy, którą wybierzesz. Dostawcy:
 |---|---|---|
 | **ChatGPT** | Przycisk „Continue with ChatGPT” otwiera stronę logowania w przeglądarce. | Wymaga planu ChatGPT Plus albo Pro; bez dodatkowych opłat, w ramach limitów planu. |
 | **OpenRouter** | Logowanie kontem OpenRouter w przeglądarce. Jedno konto, wiele modeli (GPT, Claude, Gemini i inne). | Płatne za użycie – doładowujesz konto dowolną kwotą. |
-| **Google Gemini** | Klucz z Google AI Studio. | Ma darmowy próg. W darmowym progu Google może używać wysłanych treści do ulepszania usług. |
+| **Google Gemini** | Klucz z Google AI Studio. | Ma darmową wersję. W darmowej wersji Google może używać wysłanych treści do ulepszania usług. |
 | **OpenAI** | Klucz API OpenAI (osobny od planu ChatGPT). | Płatne za użycie. |
 | **Claude (Anthropic)** | Klucz API Anthropic (osobny od planu Claude). | Płatne za użycie. |
 | **Własny adres** | Dowolny serwer zgodny z API OpenAI, np. w sieci uczelni. Klucz jest opcjonalny. | Zależy od serwera. |
@@ -38,13 +38,13 @@ Notatki pisze AI firmy, którą wybierzesz. Dostawcy:
 - **Zużycie i koszty** nalicza dostawca. Przy wykładzie zobaczysz, ile tokenów poszło na notatki; link do strony konta („Manage usage” przy ChatGPT) jest w Ustawienia → AI.
 - **Wylogowanie:** Ustawienia → AI → **Wyloguj** (przy kluczu: **Usuń**). Logowania i klucze są zapisane w magazynie haseł systemu, nie w plikach aplikacji.
 
-**Gdy nie ma internetu albo skończył się limit:** nagrywanie i transkrypcja działają normalnie. Na ekranie „Nowa notatka” pojawia się baner (np. „Brak internetu – nagrywać możesz, notatki zrobią się później”), a wykład w bibliotece dostaje stan **„Czeka na AI”** z powodem. Gdy przeszkoda zniknie, otwórz wykład i kliknij **Spróbuj ponownie** – gotowe części nie robią się drugi raz. Notatki na żywo wstrzymują się i wracają same.
+**Gdy nie ma internetu albo skończył się limit:** nagrywanie i transkrypcja działają normalnie. Na ekranie „Nowa notatka” pojawia się baner (np. „Brak internetu – nagrywać możesz, notatki zrobisz później”), a wykład w bibliotece dostaje stan **„Czeka na AI”** z powodem. Gdy przeszkoda zniknie, otwórz wykład i kliknij **Spróbuj ponownie** – gotowe części nie robią się drugi raz. Notatki nie zrobią się same. Tylko notatki na żywo w trwającym nagraniu wracają bez Twojego udziału, gdy wróci internet; przy innym powtarzającym się błędzie wyłączają się do końca nagrania.
 
 ### Ollama (dla zaawansowanych)
 Jeśli używasz aplikacji od wersji 2.3 lub starszej, po aktualizacji nic się nie zmienia – notatki dalej pisze Twoja Ollama, a u góry pojawi się karta **„Nowość: AI wbudowane w aplikację albo w chmurze”** z przyciskami „Zobacz opcje” i „Zostaję przy obecnym”. Przy nowej instalacji Ollamę wybierzesz przyciskiem **„Mam już Ollamę – użyj jej”** (w instalatorze widać go, gdy aplikacja wykryje Ollamę; jest też w Ustawienia → AI). Ollamę instalujesz i aktualizujesz wtedy samodzielnie ze strony ollama.com.
 
 ### Przełączanie
-W Ustawienia → AI kliknij drugą kartę. Dopóki nowy wybór nie jest gotowy (modele niepobrane albo brak logowania), aplikacja pracuje po staremu i pokazuje pasek „Teraz działa – …”; przełączy się sama, gdy wszystko będzie gotowe. Notatki zrobione wcześniej zostają bez zmian; **Generuj ponownie** tworzy je od nowa aktualnym AI.
+W Ustawienia → AI kliknij drugą kartę. Dopóki nowy wybór nie jest gotowy (modele niepobrane albo brak logowania), aplikacja pracuje po staremu i pokazuje pasek „Teraz notatki pisze …”; przełączy się sama, gdy wszystko będzie gotowe. Notatki zrobione wcześniej zostają bez zmian; **Generuj ponownie** tworzy je od nowa aktualnym AI.
 
 ## Okno aplikacji
 Po lewej jest pasek boczny:
@@ -65,7 +65,7 @@ Każdy temat wykładu ma ten sam, czytelny układ:
 - kolorowe ramki: **Definicja**, **Wzór**, **Przykład**, **Ważne** (to, co prowadzący podkreślał),
 - pod każdym slajdem podpis, a gdy na slajdzie jest zdjęcie, schemat, wykres albo tabela, ramka **Na slajdzie** z opisem, co przedstawia.
 
-Opisy slajdów robi model, który „widzi” obrazy. Przy AI na komputerze to Qwen3-VL (4B – ok. 3 GB, albo 8B – ok. 6 GB w profilu Pełna moc; pobiera się przy instalacji albo przyciskiem „Pobierz”). Przy AI w chmurze slajdy opisuje model dostawcy – tylko gdy włączona jest opcja „Wysyłaj obrazy slajdów”. Przy okazji model dokładniej odczytuje tekst i wzory ze slajdów. Lokalnie dodaje to kilka sekund na slajd po wykładzie. Wyłączysz to w Ustawienia → Notatki AI → „Opisuj obrazy na slajdach”.
+Opisy slajdów robi model, który „widzi” obrazy. Przy AI na tym komputerze to Qwen3-VL (4B – ok. 3 GB, albo 8B – ok. 6 GB w profilu Pełna moc; pobiera się przy instalacji albo przyciskiem „Pobierz”). Przy AI w chmurze slajdy opisuje model dostawcy – tylko gdy włączona jest opcja „Wysyłaj obrazy slajdów”. Przy okazji model dokładniej odczytuje tekst i wzory ze slajdów. Lokalnie dodaje to kilka sekund na slajd po wykładzie. Wyłączysz to w Ustawienia → Notatki AI → „Opisuj obrazy na slajdach”.
 
 Starsze notatki dostaną nowy układ po kliknięciu **Generuj ponownie**. Eksport do HTML i PDF ma ten sam wygląd (HTML także w trybie ciemnym). W edycji notatki zakreślenie to `==tekst==`, a ramka to akapit zaczynający się od `> **Definicja:**` (albo Wzór, Przykład, Ważne).
 
@@ -132,7 +132,7 @@ Gdy włączona jest opcja **„Notatki i pytania na żywo”** (w Opcjach przed 
 - W widoku nagrywania przełączasz się między **Transkrypcja | Notatki | Zapytaj**.
 - **Zapytaj** działa już w trakcie wykładu. Źródłem są gotowe fragmenty notatek i transkrypcja ostatnich minut, a obowiązują te same zabezpieczenia przed zgadywaniem.
 - W trakcie wykładu pracuje **lżejszy, szybszy model** (lokalnie Bielik 4.5B, w chmurze „Model szybki”), a po wykładzie **mocniejszy** (lokalnie Bielik 11B, w chmurze „Model dokładny”). Co dokładnie dzieje się po kliknięciu „Zakończ” – dopisanie reszty czy cała notatka od nowa – zależy od profilu (opis jest przy profilach w Ustawienia → Wydajność). Modele wybierzesz w Ustawienia → AI.
-- Przy AI w chmurze notatki na żywo wymagają internetu. Gdy go zabraknie, wstrzymują się („Nagranie trwa dalej, notatki wrócą same”), a nagranie i transkrypcja idą dalej.
+- Przy AI w chmurze notatki na żywo wymagają internetu. Gdy go zabraknie, wstrzymują się i wracają razem z internetem, a nagranie i transkrypcja idą dalej.
 - Jeśli transkrypcja zacznie nie nadążać, wyłącz tę opcję albo wybierz Whisper `large-v3-turbo`.
 
 ## Przerwa w wykładzie: kontynuacja
@@ -194,7 +194,7 @@ Spacja pokazuje odpowiedź, **1** oznacza „umiem”, **2** oznacza „jeszcze 
 | Model Whisper | `large-v3` jest najdokładniejszy. `large-v3-turbo` jest szybszy i prawie tak samo dobry. |
 | Próg zmiany slajdu | Ile procent slajdu musi się zmienić, żeby był to nowy slajd. Gdy łapie za dużo, zwiększ wartość. Gdy gubi slajdy, zmniejsz ją. |
 | Wygląd | Systemowy (dopasowuje się do jasnego lub ciemnego motywu Windows), Jasny albo Ciemny. |
-| AI | **Na tym komputerze** (domyślnie Bielik 11B – polski model; pobierzesz go przyciskiem „Pobierz”), **W chmurze** (dostawca, model dokładny i szybki, wysyłanie obrazów slajdów) albo **Ollama** (własne modele, np. `gemma3:12b`, `qwen3:14b`). Zobacz [AI na komputerze albo w chmurze](#ai-na-komputerze-albo-w-chmurze). |
+| AI | **Na tym komputerze** (domyślnie Bielik 11B – polski model; pobierzesz go przyciskiem „Pobierz”), **W chmurze** (dostawca, model dokładny i szybki, wysyłanie obrazów slajdów) albo **Ollama** (własne modele, np. `gemma3:12b`, `qwen3:14b`). Zobacz [AI na tym komputerze albo w chmurze](#ai-na-tym-komputerze-albo-w-chmurze). |
 | Notatki po nagraniu | Wyłącz, jeśli wolisz generować notatki ręcznie, np. wieczorem. |
 
 Gdzie są pliki: `Dokumenty\Wykłady\<data> <tytuł>\`, w folderze każdego wykładu: `audio.opus`, `transcript.jsonl`, `slides\`, `notes.md`, `notes.html`, `flashcards.json`.

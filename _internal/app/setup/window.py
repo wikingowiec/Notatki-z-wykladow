@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMessageBox, Q
                                QToolButton, QVBoxLayout, QWidget)
 
 from ..config import APP_NAME
-from ..ui.controls import label
+from ..ui.controls import label, later
 from ..ui.theme import DISPLAY_FAMILY, T, UI_FAMILY, icon_pixmap, logo_pixmap, mix, qcolor
 from ..i18n import tr
 
@@ -381,8 +381,94 @@ def _scroll(w: QWidget) -> QScrollArea:
     return sc
 
 
+class _FullRows(QWidget):
+    """Przewijana strona o wysokości dopasowanej do pełnych wierszy: na górze strony dolna krawędź widocznej części
+    wypada zawsze między wierszami, a gdy niżej jest coś jeszcze, mówi o tym przycisk „Pokaż więcej”."""
+    HINT = 30
+
+    def __init__(self, body: QWidget):
+        super().__init__()
+        self.body = body
+        self.area = _scroll(body)
+        self.area.setParent(self)
+        self.more = QPushButton(tr("Pokaż więcej"), self)
+        self.more.setObjectName("plain")
+        self.more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more.setStyleSheet("QPushButton { min-height: 26px; }")       # i18n: nie
+        from ..ui.controls import set_icon
+        set_icon(self.more, "chevron-down", "accent", 14)
+        self.more.clicked.connect(self._down)
+        self.more.hide()
+        bar = self.area.verticalScrollBar()
+        bar.valueChanged.connect(self._hint)
+        bar.rangeChanged.connect(lambda *_a: self._hint())
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(0)
+        self._timer.timeout.connect(self.fit)
+        body.installEventFilter(self)
+
+    def _edges(self) -> list[int]:
+        """Dolne krawędzie wierszy (współrzędne treści): wiersze grup, a poza grupami – całe elementy strony."""
+        from ..ui.controls import GroupSection
+        out = []
+
+        def walk(w: QWidget):
+            for i in range(w.layout().count()):
+                c = w.layout().itemAt(i).widget()
+                if c is None or c.isHidden() or not c.height():
+                    continue
+                if isinstance(c, GroupSection):
+                    lay = c.inner
+                    for k in range(lay.count()):
+                        r = lay.itemAt(k).widget()
+                        if r is not None and not r.isHidden() and r.height() > 4:
+                            out.append(r.mapTo(self.body, r.rect().bottomLeft()).y() + 2)      # z linią pod wierszem
+                    out[-1:] = [c.mapTo(self.body, c.rect().bottomLeft()).y() + 1]       # ostatni wiersz – z ramką
+                elif c.property("rows"):
+                    walk(c)
+                else:
+                    out.append(c.mapTo(self.body, c.rect().bottomLeft()).y() + 1)
+        walk(self.body)
+        return out
+
+    def fit(self):
+        w, h = self.width(), self.height()
+        need = self.body.heightForWidth(w) if self.body.hasHeightForWidth() else self.body.sizeHint().height()
+        if need <= h:
+            self.area.setGeometry(0, 0, w, h)
+            self.more.hide()
+            return
+        room = h - self.HINT
+        self.area.setGeometry(0, 0, w, room)
+        self.body.layout().activate()
+        full = [y for y in self._edges() if y <= room]
+        self.area.setGeometry(0, 0, w, max(full) if full else room)
+        self._hint()
+
+    def _hint(self, *_a):
+        bar = self.area.verticalScrollBar()
+        on = bar.maximum() > 0 and bar.value() < bar.maximum() - 2
+        self.more.setVisible(on)
+        s = self.more.sizeHint()
+        self.more.setGeometry((self.width() - s.width()) // 2, self.area.height() + 2, s.width(), self.HINT - 2)
+
+    def _down(self):
+        bar = self.area.verticalScrollBar()
+        bar.setValue(bar.value() + int(self.area.viewport().height() * 0.8))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit()
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == ev.Type.LayoutRequest:
+            self._timer.start()
+        return False
+
+
 class _Page(QWidget):
-    """Strona wyboru przed instalacją: tytuł, przewijana treść, na dole uwaga i przyciski."""
+    """Strona wyboru przed instalacją: przewijana jako całość (tytuł i treść), na dole uwaga i przyciski."""
     back = Signal()
 
     def __init__(self, title: str, back: bool):
@@ -390,7 +476,7 @@ class _Page(QWidget):
         self.body = QWidget()
         self.col = QVBoxLayout(self.body)
         self.col.setContentsMargins(0, 0, 0, 4)
-        self.col.setSpacing(12)
+        self.col.setSpacing(10)
         self.note = QLabel("")
         self.note.setObjectName("footnote")
         self.note.setWordWrap(True)
@@ -409,13 +495,15 @@ class _Page(QWidget):
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 6, 0, 0)
         v.setSpacing(10)
-        v.addWidget(label(title, "title2", wrap=True))
+        self.title = label(title, "title2", wrap=True)
         self.sub = QLabel("")
         self.sub.setObjectName("secondary")
         self.sub.setWordWrap(True)
         self.sub.setTextFormat(Qt.TextFormat.RichText)
-        v.addWidget(self.sub)
-        v.addWidget(_scroll(self.body), 1)
+        self.col.addWidget(self.title)
+        self.col.addWidget(self.sub)
+        self.pager = _FullRows(self.body)
+        v.addWidget(self.pager, 1)
         v.addLayout(self.row)
 
     def set_back(self, on: bool):
@@ -472,13 +560,12 @@ class CloudPage(_Page):
     """Dostawca, logowanie i zgoda. Można przejść dalej bez logowania."""
     done = Signal()
     prepared = Signal(object)          # None = gotowe, tekst = błąd
+    state_changed = Signal(bool)       # True = konto połączone
 
     def __init__(self, settings):
-        super().__init__(tr("Połącz AI w chmurze"), True)
+        super().__init__(tr("Wybierz firmę i zaloguj się"), True)
         self.settings = settings
         self.panel = None
-        self.sub.setText(tr("Wybierz firmę i zaloguj się. Bez logowania aplikacja nagrywa i robi transkrypcję, a notatki "
-                            "poczekają."))
         self.wait = QLabel(tr("Przygotowuję logowanie…"))
         self.wait.setObjectName("secondary")
         self.wait.setWordWrap(True)
@@ -523,15 +610,32 @@ class CloudPage(_Page):
             from ..ui.ai_setup import CloudPanel
             self.wait.hide()
             self.panel = CloudPanel(self.settings, setup=True)
+            self.panel.setProperty("rows", True)          # _FullRows: strona może się kończyć na dowolnym wierszu
             self.panel.changed.connect(self._buttons)
+            self.panel.changed.connect(lambda: later(self, 50, self._reveal))
             self.panel.ready.connect(self._buttons)
-            self.col.insertWidget(0, self.panel)
+            self.col.insertWidget(2, self.panel)
         self._buttons()
 
+    def _reveal(self):
+        """Formularz logowania albo klucza wybranej firmy ma być widać także na dole przewijanej listy."""
+        if self.panel is not None and self.panel.acc is not None and not self.connected():
+            self.pager.area.ensureWidgetVisible(self.panel.acc, 0, 12)
+
+    def connected(self) -> bool:
+        return self.panel is not None and self.panel.is_ready()
+
     def _buttons(self):
-        ok = self.panel is not None and self.panel.is_ready()
+        ok = self.connected()
         self.btn.setVisible(ok)
         self.btn_later.setVisible(not ok)
+        if not ok:
+            self.title.setText(tr("Wybierz firmę i zaloguj się"))
+            self.sub.setText(tr("Bez konta też nagrasz wykład i zrobisz transkrypcję – notatki zrobisz po zalogowaniu."))
+        else:
+            self.title.setText(tr("AI w chmurze jest połączone"))
+            self.sub.setText(tr("Możesz przejść dalej. Konto i opcje zmienisz też później w Ustawieniach → AI."))
+        self.state_changed.emit(ok)
 
     def _leave(self):
         if self.panel is not None:
@@ -548,7 +652,7 @@ class ProfileChooser(_Page):
         super().__init__(tr("Na jaki komputer przygotować aplikację?"), True)
         from .. import perf
         from ..ui.controls import AdaptiveBox
-        from ..ui.profile_card import ProfileCard
+        from ..ui.profile_card import ProfileCard, same_titles
         self.hw: dict = {}
         self.key = ""
         self.mode = "ollama"
@@ -561,6 +665,7 @@ class ProfileChooser(_Page):
             c.setEnabled(False)
             box.add(c, 1)
             self.cards[k] = c
+        same_titles(self.cards.values())
         self.col.addWidget(box)
         self.col.addStretch(1)
         self.btn.setText(tr("Zainstaluj"))
@@ -574,12 +679,15 @@ class ProfileChooser(_Page):
         self.hw, self.mode = rep["hw"], mode
         self.rec, self.why = rep["key"], rep["why"]
         self.sizes = rep["setup"][mode]
+        self.title.setText(tr("Jak dokładnie zapisywać mowę?") if mode == "cloud" else
+                           tr("Na jaki komputer przygotować aplikację?"))
         text = f"{perf.describe(self.hw)}<br>"
-        self.sub.setText(text + (tr("Notatki pisze AI w chmurze – profil dotyczy tylko rozpoznawania mowy.")
+        self.sub.setText(text + (tr("Notatki pisze AI w chmurze. Mowę zamienia na tekst Twój komputer – profil "
+                                    "dotyczy tylko tego.")
                                  if mode == "cloud" else self.why))
         for k, c in self.cards.items():
             c.setEnabled(True)
-            set_profile_mode(c, mode)
+            set_profile_mode(c, mode, self.hw)
             c.set_state(recommended=k == self.rec,
                         size_text=tr("Do pobrania ok. {fmt_gb}", fmt_gb=perf.fmt_gb(self.sizes[k])))
         self.btn.setEnabled(True)
@@ -687,7 +795,7 @@ class SetupWindow(NotebookWindow):
 
     def __init__(self, settings):
         super().__init__()
-        self.setWindowTitle(f"{APP_NAME} – przygotowanie")
+        self.setWindowTitle(tr("{app} – przygotowanie", app=APP_NAME))
         self.settings = settings
         from .installer import Installer
         self.inst = Installer(settings)
@@ -751,6 +859,7 @@ class SetupWindow(NotebookWindow):
         self.pages = (self.mode_page, self.cloud_page, self.chooser)
         self.mode_page.chosen.connect(self._mode_chosen)
         self.cloud_page.done.connect(lambda: self._show_page(self.chooser))
+        self.cloud_page.state_changed.connect(self._step_header)
         self.cloud_page.back.connect(lambda: self._show_page(self.mode_page))
         self.chooser.back.connect(self._profile_back)
         self.chooser.chosen.connect(self._profile_chosen)
@@ -790,12 +899,23 @@ class SetupWindow(NotebookWindow):
             w.setVisible(page is None)
         if page is not None:
             page.set_back(not self.mode_known)          # wrócić można tylko do pytania, które padło w tym oknie
-            self.sub.setText(tr("Najpierw dopasujmy aplikację do Twojego komputera"))
+            self._step_header()
         if page is self.cloud_page:
             page.prepare()
             page.note.setText(saved_text(self.rep) if self.rep and self.rep["level"] != "no" else "")
         elif page is self.chooser and self.rep:
             page.set_report(self.rep, self.settings.ai_mode)
+
+    def _step_header(self, *_a):
+        """Podtytuł okna: który to krok i czy jest już zrobiony."""
+        cloud = self.settings.ai_mode == "cloud"
+        if not self.mode_page.isHidden():
+            self.sub.setText(tr("Najpierw wybierz, jak ma działać AI"))
+        elif not self.cloud_page.isHidden():
+            self.sub.setText(tr("Konto AI jest gotowe") if self.cloud_page.connected() else tr("Teraz połącz konto AI"))
+        elif not self.chooser.isHidden():
+            self.sub.setText(tr("Na koniec wybierz dokładność rozpoznawania mowy") if cloud else
+                             tr("Na koniec dopasuj aplikację do komputera"))
 
     def _detect(self):
         import threading
@@ -837,7 +957,7 @@ class SetupWindow(NotebookWindow):
         size = perf.fmt_gb(self.rep["setup"][mode][key])
         self.hint.setText(tr("Pobiera się ok. {fmt_gb} (biblioteki i model mowy) – zwykle kilka–kilkanaście minut. Możesz "
                              "w tym czasie korzystać z komputera.", fmt_gb=size) if mode == "cloud" else
-                          tr("Pobiera się ok. {fmt_gb} (biblioteki i lokalne modele AI) – to może potrwać od kilkunastu "
+                          tr("Pobiera się ok. {fmt_gb} (biblioteki i modele AI) – to może potrwać od kilkunastu "
                              "minut do godziny. Możesz w tym czasie korzystać z komputera.", fmt_gb=size))
         self._show_page(None)
         self.sub.setText(tr("Przygotowuję wszystko do pierwszego wykładu"))

@@ -3,8 +3,10 @@
 Dokumentacja: developers.openai.com/api/docs/guides/{structured-outputs,reasoning,error-codes}."""
 from __future__ import annotations
 
+import ipaddress
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from ..i18n import tr
 from . import catalog_cloud
@@ -101,6 +103,33 @@ class OpenAIBackend(ResponsesBackend):
         return catalog_cloud.order(self.provider, [m for m in ids if _CHAT.match(m) and not _NOT_CHAT.search(m)])
 
 
+_LOCAL_NETS = [ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10")]
+
+
+def insecure_address(url: str) -> bool:
+    """http:// do hosta spoza tego komputera i sieci prywatnej: klucz i tekst idą przez internet otwartym tekstem.
+    Nazwa inna niż „localhost” liczy się jako publiczna – nie wiadomo, dokąd prowadzi."""
+    url = (url or "").strip()
+    if not url.lower().startswith("http://"):
+        return False
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").rstrip(".")
+    except ValueError:
+        return True
+    if "\\" in url or "@" in parts.netloc:        # biblioteki różnie czytają takie adresy – nie zgadujemy
+        return True
+    if host == "localhost":
+        return False
+    try:
+        ip = ipaddress.ip_address(host.split("%")[0])
+    except ValueError:
+        return True
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    return not any(ip in n for n in _LOCAL_NETS if n.version == ip.version)
+
+
 def bearer(b: CloudBackend, required: bool = True) -> dict:
     key = b.key()
     if not key and required:
@@ -131,13 +160,16 @@ class ChatCompletionsBackend(CloudBackend):
             return tr("Wpisz adres serwera AI w Ustawieniach.")
         if not re.match(r"https?://[^/\s]+", self._base()):
             return tr("Adres serwera AI musi zaczynać się od https:// albo http://.")
+        if insecure_address(self._base()) and getattr(self.settings, "cloud_http_ok", "") != self._base():
+            return tr("Połączenie z tym adresem jest nieszyfrowane, więc nic nie zostało wysłane. Potwierdź adres "
+                      "w Ustawieniach → AI albo użyj https://.")
         return ""
 
     def _url(self, model: str) -> str:
         return self._base() + "/chat/completions"
 
     def _headers(self) -> dict:
-        problem = self.credentials_problem()
+        problem = self.credentials_problem()     # także: http do obcego hosta bez potwierdzenia – ani klucza, ani tekstu
         if problem:
             raise CloudError(problem, "auth")
         return bearer(self, required=False)

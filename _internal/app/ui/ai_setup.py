@@ -14,10 +14,11 @@ import logging
 import re
 import threading
 import weakref
+from pathlib import Path
 from typing import Callable, Optional
 
 from PySide6.QtCore import QObject, QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QGuiApplication, QPainter, QPen
+from PySide6.QtGui import QFont, QFontMetrics, QGuiApplication, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (QComboBox, QCompleter, QHBoxLayout, QLineEdit, QMenu, QMessageBox, QProgressBar,
                                QPushButton, QSizePolicy, QVBoxLayout, QWidget)
 
@@ -26,7 +27,9 @@ from ..i18n import gb as gb_text
 from ..i18n import tr
 from . import theme as TH
 from .cloud_dialogs import ChatGPTNotice, ConsentDialog, open_url
-from .controls import AdaptiveBox, GroupSection, StatusDot, ToggleSwitch, hbox, label, set_icon, show_if
+from .controls import (AdaptiveBox, GroupSection, StatusDot, ToggleSwitch, editable_combo, hbox, label, set_icon,
+                       show_if)
+from .profile_card import common_px, fit_title, same_titles
 from .theme import T, icon_pixmap, qcolor
 
 log = logging.getLogger(__name__)
@@ -92,7 +95,7 @@ def short_hw(hw: dict) -> str:
 
 
 def hw_level(hw: dict) -> str:
-    """Czy lokalne AI ma sens: "good" / "slow" / "weak" / "no" (nieobsługiwane) / "" (nie wiadomo)."""
+    """Czy AI na tym komputerze ma sens: "good" / "slow" / "weak" / "no" (nieobsługiwane) / "" (nie wiadomo)."""
     from ..ai import engine
     if hw.get("t") and not engine.pick_variant(hw):
         return "no"
@@ -141,8 +144,8 @@ def level_text(rep: dict) -> tuple[str, str]:
     pc = short_hw(rep["hw"])
     return {"good": ("green", tr("Twój komputer: {pc} – da radę.", pc=pc)),
             "slow": ("orange", tr("Twój komputer: {pc} – da radę, ale wolno.", pc=pc)),
-            "weak": ("red", tr("Twój komputer: {pc} – za słaby na lokalne AI, wybierz chmurę.", pc=pc)),
-            "no": ("red", tr("Ten Mac nie obsłuży lokalnego AI (potrzebny układ Apple M1 lub nowszy) – wybierz chmurę.")),
+            "weak": ("red", tr("Twój komputer: {pc} – za słaby, wybierz AI w chmurze.", pc=pc)),
+            "no": ("red", tr("AI na tym komputerze potrzebuje Maca z układem Apple M1 lub nowszym – wybierz chmurę.")),
             }.get(rep["level"], ("gray", tr("Nie udało się sprawdzić sprzętu.")))
 
 
@@ -179,14 +182,24 @@ def apply_profile(settings, key: str, hw: dict) -> None:
         settings.builtin_model = settings.builtin_model_fast = settings.builtin_vision_model = ""
 
 
-def set_profile_mode(card, mode: str) -> None:
-    """Opis karty profilu: w chmurze profil dotyczy tylko rozpoznawania mowy."""
+def set_profile_mode(card, mode: str, hw: Optional[dict] = None) -> None:
+    """Opis karty profilu. W chmurze profil dotyczy tylko rozpoznawania mowy: model i dokładność (whisper_beam). Bez
+    karty NVIDIA dwa profile mają ten sam model – wtedy opis mówi, czym się naprawdę różnią."""
     if mode == "cloud":
-        card.desc = {"lekki": tr("Lekki model mowy – nie obciąża komputera podczas wykładu."),
-                     "zrownowazony": tr("Dokładniejszy model mowy, który nadąża za wykładem na lepszym komputerze."),
-                     "pelna": tr("Najdokładniejsze rozpoznawanie mowy – dla mocnego komputera.")}[card.key]
+        model = {k: perf.values(k, hw or {})["whisper_model"] for k in perf.ORDER}
+        same = {"zrownowazony": model["zrownowazony"] == model["lekki"], "pelna": model["pelna"] == model["zrownowazony"]}
+        card.for_text = {"lekki": tr("Najszybszy tekst"), "zrownowazony": tr("Dokładniej i nadal na bieżąco"),
+                         "pelna": tr("Najdokładniejszy tekst")}[card.key]
+        card.desc = {
+            "lekki": tr("Nie obciąża komputera podczas wykładu. Może być trochę więcej pomyłek w tekście."),
+            "zrownowazony": tr("Ten sam model mowy co „Lekki”, ale sprawdza każde zdanie dokładniej.") if
+            same["zrownowazony"] else tr("Większy model mowy: mniej pomyłek w tekście. Dobry na nowszy komputer."),
+            "pelna": tr("Ten sam model mowy co „Zrównoważony”, ale sprawdza każde zdanie najdokładniej – pracuje dłużej, "
+                        "więc potrzebuje mocnego komputera.") if same["pelna"] else
+            tr("Największy model mowy i najmniej pomyłek. Potrzebuje mocnej karty NVIDIA."),
+        }[card.key]
     else:
-        card.desc = perf.DESC.get(card.key, "")
+        card.for_text, card.desc = perf.FOR.get(card.key, ""), perf.DESC.get(card.key, "")
     card.updateGeometry()
     card.update()
 
@@ -199,6 +212,7 @@ class AiCard(QWidget):
     def __init__(self, key: str, icon: str, title: str, desc: str, compact: bool = False):
         super().__init__()
         self.key, self.icon, self.title, self.desc, self.compact = key, icon, title, desc, compact
+        self.peers = [self]             # karty tego samego rzędu (profile_card.same_titles)
         self.facts: list[tuple[str, str]] = []
         self.selected = self.recommended = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -209,6 +223,22 @@ class AiCard(QWidget):
         self.setSizePolicy(sp)
         self.setAccessibleName(title)
         self.setAccessibleDescription(desc)
+
+    TITLE_PX = (20, 19, 18, 17, 16, 15)
+
+    def title_px(self) -> int:
+        return fit_title(self.title, self._title_room(self.width()), self.TITLE_PX)
+
+    @staticmethod
+    def _title_room(width: int) -> float:
+        """Miejsce na nazwę: bez marginesów, ikony i „ptaszka” – on ma swoje miejsce także na niezaznaczonej karcie,
+        żeby nazwa nie zmieniała rozmiaru po kliknięciu."""
+        return width - 3 - 36 - 34 - 24
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        for c in self.peers:
+            c.update()
 
     def set_state(self, **kw):
         for k, v in kw.items():
@@ -262,11 +292,8 @@ class AiCard(QWidget):
         x, y, w = r.left() + 18, r.top() + 16, r.width() - 36
         f = QFont(TH.DISPLAY_FAMILY)
         f.setWeight(QFont.Weight.DemiBold)
-        room = w - 34 - (30 if self.selected else 0)
-        for px in (20, 19, 18, 17, 16, 15):
-            f.setPixelSize(px)
-            if QFontMetrics(f).horizontalAdvance(self.title) <= room:
-                break
+        room = self._title_room(width)
+        f.setPixelSize(common_px(self))
         if p:
             p.drawPixmap(int(x), int(y + 3), icon_pixmap(self.icon, t.accent, 22, self.devicePixelRatioF()))
             p.setFont(f)
@@ -334,6 +361,7 @@ class AiModeChooser(QWidget):
         for c in self.cards.values():
             c.clicked.connect(self._click)
             box.add(c, 1)
+        same_titles(self.cards.values())
         self.btn_ollama = QPushButton(tr("Mam już Ollamę – użyj jej"))
         self.btn_ollama.setObjectName("chipBtn")
         self.btn_ollama.setCheckable(True)
@@ -350,7 +378,8 @@ class AiModeChooser(QWidget):
 
     @staticmethod
     def _cloud_facts() -> list[tuple[str, str]]:
-        return [("orange", tr("Tekst notatek i slajdy są wysyłane do wybranej firmy.")),
+        return [("orange", tr("Do wybranej firmy trafiają: transkrypcja, notatki, pytania i – jeśli "
+                              "pozwolisz – obrazy slajdów.")),
                 ("green", tr("Nagranie dźwięku zostaje na komputerze."))]
 
     def set_report(self, rep: dict, installer: bool = False, downloaded: bool = False):
@@ -483,7 +512,7 @@ class BuiltinPanel(QWidget):
         self.bar.hide()
         top = QWidget()
         tv = QVBoxLayout(top)
-        tv.setContentsMargins(16, 12, 14, 12)
+        tv.setContentsMargins(16, 12, 16, 12)
         tv.setSpacing(8)
         head = QHBoxLayout()
         head.setSpacing(10)
@@ -614,9 +643,19 @@ class BuiltinPanel(QWidget):
         self.btn_retry.setEnabled(False)
 
         def done(_err: str):
-            self.btn_retry.setEnabled(True)
-            self.refresh()
-        in_thread(self, lambda: retry_engine(s), done)
+            try:
+                self.refresh()                    # powód niepowodzenia pamięta silnik – pokaże go _render()
+            finally:
+                self.btn_retry.setEnabled(True)
+
+        def failed(e: Exception):                 # nieoczekiwany błąd: przycisk musi wrócić, a powód – być widoczny
+            log.error("ponowne uruchomienie silnika AI", exc_info=e)
+            try:
+                self.dot.set("red")
+                self.text.setText(tr("Nie udało się uruchomić silnika AI. Spróbuj ponownie albo zobacz szczegóły w logu."))
+            finally:
+                self.btn_retry.setEnabled(True)
+        in_thread(self, lambda: retry_engine(s), done, failed)
 
     def _delete_menu(self):
         from ..ai import catalog
@@ -681,11 +720,12 @@ class _ProviderRow(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAccessibleName(info.name)
         v = QVBoxLayout(self)
-        v.setContentsMargins(46, 9, 16, 9)
+        v.setContentsMargins(46, 8, 16, 8)
         v.setSpacing(1)
         v.addWidget(label(info.name, "headline"))
-        v.addWidget(label(info.description, "footnote", wrap=True))
-        v.addWidget(label(info.price, "caption", wrap=True))
+        self.details = [label(info.description, "footnote", wrap=True), label(info.price, "caption", wrap=True)]
+        for x in self.details:
+            v.addWidget(x)
 
     def set_on(self, on: bool):
         self.on = on
@@ -719,6 +759,41 @@ class _ProviderRow(QWidget):
         p.end()
 
 
+# Logo ChatGPT na przycisku: nie mamy oficjalnego pliku, więc go nie rysujemy ani nie udajemy. Gdy autor dostanie plik
+# od OpenAI (wytyczne marki „Sign in with ChatGPT”), wystarczy zapisać go tutaj – przycisk sam go pokaże. Plik ma być
+# jednobarwny: czarny w chatgpt.svg, a biały wariant (na czarny przycisk w jasnym motywie) w chatgpt-white.svg.
+CHATGPT_ICON = Path(__file__).with_name("icons") / "chatgpt.svg"
+
+
+def style_chatgpt_button(b: QPushButton) -> None:
+    """Przycisk w kolorach dostawcy, nie motywu: czarny na jasnym tle, biały na ciemnym (czarny zlewał się z kartą)."""
+    def paint():
+        import shiboken6
+        if not shiboken6.isValid(b):
+            return
+        dark = T().dark
+        bg, fg, hover, edge = ("#FFFFFF", "#0D0D0D", "#E8E8E8", "#FFFFFF") if dark else \
+            ("#000000", "#FFFFFF", "#262626", "#000000")
+        b.setStyleSheet(f"QPushButton {{ background: {bg}; color: {fg}; border: 1px solid {edge}; }} "
+                        f"QPushButton:hover {{ background: {hover}; }} "
+                        f"QPushButton:focus {{ border: 2px solid {T().accent}; }}")
+        white = CHATGPT_ICON.with_name("chatgpt-white.svg")
+        icon = CHATGPT_ICON if dark or not white.is_file() else white
+        if icon.is_file():
+            b.setIcon(QIcon(str(icon)))
+            b.setIconSize(QSize(18, 18))
+    paint()
+    TH.theme().changed.connect(paint)
+    b.destroyed.connect(lambda *_a: _disconnect(paint))
+
+
+def _disconnect(fn) -> None:
+    try:
+        TH.theme().changed.disconnect(fn)
+    except (RuntimeError, TypeError):
+        pass
+
+
 class CloudPanel(QWidget):
     """Dostawca AI w chmurze i konto. Wybór innego dostawcy to na razie podgląd: w ustawieniach zapisuje się dopiero po
     zgodzie i zalogowaniu (commit), więc działająca konfiguracja nie psuje się od samego przeglądania listy."""
@@ -731,7 +806,7 @@ class CloudPanel(QWidget):
         self.cloud = cloud
         self.s, self.busy, self.setup = settings, busy, setup
         self.infos = {i.id: i for i in cloud.providers()}
-        self.sel = settings.cloud_provider if settings.cloud_provider in self.infos else "chatgpt"
+        self.sel = settings.cloud_provider if settings.cloud_provider in self.infos else next(iter(self.infos))
         self.phase = ""                 # "" / "wait" (logowanie w przeglądarce) / "work" (krótka praca w tle)
         self.message: tuple[str, str] = ("", "")       # (rodzaj: error/info, tekst) pod kontem
         self.login_url = ""
@@ -744,19 +819,14 @@ class CloudPanel(QWidget):
 
         v = QVBoxLayout(self)
         v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(18)
-        self.g_prov = GroupSection(tr("Dostawca AI"))
+        v.setSpacing(14 if setup else 18)
+        self.g_prov = GroupSection("" if setup else tr("Dostawca AI"))       # w instalatorze mówi o tym tytuł strony
         self.rows: dict[str, _ProviderRow] = {}
-        self._wraps: dict[str, QWidget] = {}
         for i in self.infos.values():
             r = _ProviderRow(i)
             r.clicked.connect(self.select)
             self.g_prov.add(r)
             self.rows[i.id] = r
-            # linia nad wierszem (GroupSection.add) chowa się razem z nim
-            n = self.g_prov.inner.indexOf(r)
-            if n > 0:
-                self._wraps[i.id] = self.g_prov.inner.itemAt(n - 1).widget()
         self.btn_more = QPushButton(tr("Zmień dostawcę"))
         self.btn_more.setObjectName("plain")
         self.btn_more.clicked.connect(self._expand)
@@ -770,10 +840,8 @@ class CloudPanel(QWidget):
         self.models: dict[str, QComboBox] = {}
         for field, title, sub in (("cloud_model", tr("Model dokładny"), tr("Notatki, pytania, egzaminy i opisy slajdów.")),
                                   ("cloud_model_fast", tr("Model szybki"), tr("Notatki na żywo i szybkie egzaminy."))):
-            c = QComboBox()
-            c.setEditable(True)               # długie listy (OpenRouter) – wpisz fragment nazwy
+            c = editable_combo(min_width=270)          # długie listy (OpenRouter) – wpisz fragment nazwy
             c.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-            c.setMinimumWidth(270)
             comp = QCompleter(c.model(), c)
             comp.setFilterMode(Qt.MatchFlag.MatchContains)
             comp.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -794,11 +862,12 @@ class CloudPanel(QWidget):
         self.test_text = label("", "footnote", wrap=True)
         tw = QWidget()
         tl = QHBoxLayout(tw)
-        tl.setContentsMargins(16, 10, 14, 10)
+        tl.setContentsMargins(16, 10, 16, 10)
         tl.setSpacing(10)
         tl.addWidget(self.test_dot)
         tl.addWidget(self.test_text, 1)
         tl.addWidget(self.btn_test)
+        self.test_row = tw
         self.g_opt.add(tw)
         v.addWidget(self.g_opt)
         self._set_test("gray", "")
@@ -1007,6 +1076,8 @@ class CloudPanel(QWidget):
             QMessageBox.information(self, tr("AI w chmurze"), self.busy())
             return False
         old = self.s.cloud_base_url
+        if self.sel == "custom" and not self._confirm_http(address):
+            return False
         if self.sel == "custom":
             if address != old and self.s.cloud_provider == "custom":
                 self.s.cloud_consent = ""             # inny serwer = inny odbiorca danych
@@ -1026,6 +1097,34 @@ class CloudPanel(QWidget):
             self._after_connect()
             self.test()
         return True
+
+    def _confirm_http(self, address: str) -> bool:
+        """Adres http:// spoza sieci lokalnej: zapis dopiero po wyraźnym potwierdzeniu. Potwierdzenie dotyczy tylko tego
+        adresu (Settings.cloud_http_ok) – bez niego backend niczego tam nie wyśle."""
+        from ..ai.cloud_openai import insecure_address
+        if not insecure_address(address):
+            self.s.cloud_http_ok = ""
+            return True
+        if self.s.cloud_http_ok == address:
+            return True
+        box = QMessageBox(QMessageBox.Icon.Warning, tr("Połączenie nieszyfrowane"),
+                          tr("Połączenie nieszyfrowane – klucz i tekst mogą zostać podejrzane.") + "\n\n" + address,
+                          QMessageBox.StandardButton.NoButton, self)
+        box.setInformativeText(tr("Każdy po drodze (np. w tej samej sieci Wi-Fi) może odczytać wysyłane notatki i klucz. "
+                                  "Jeśli serwer to obsługuje, użyj adresu https://."))
+        go = box.addButton(tr("Zapisz mimo to"), QMessageBox.ButtonRole.DestructiveRole)
+        no = box.addButton(tr("Anuluj"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(no)
+        box.setEscapeButton(no)
+        box.exec()
+        if box.clickedButton() is not go:
+            return False
+        self.s.cloud_http_ok = address
+        return True
+
+    @staticmethod
+    def _http_warning() -> QWidget:
+        return label(tr("Połączenie nieszyfrowane – klucz i tekst mogą zostać podejrzane."), "errorText", wrap=True)
 
     def edit_key(self, on: bool = True):
         self._editing, self.message = on, ("", "")
@@ -1100,14 +1199,18 @@ class CloudPanel(QWidget):
     # ------------------------------------------------------------------ rysowanie
     def render(self):
         on = self.connected()
-        listed = self._open_list or not on
+        # małe okno instalatora: w trakcie logowania i po nim liczy się tylko wybrana firma
+        short = self.setup and (bool(self.phase) or (on and not self._open_list and not self._editing))
+        listed = (self._open_list or not on) and not short
         for pid, r in self.rows.items():
             r.set_on(pid == self.sel)
             show_if(r, listed or pid == self.sel)
-            if pid in self._wraps:
-                show_if(self._wraps[pid], listed)
-        show_if(self.more_box, not listed)
+            for x in r.details:
+                show_if(x, not short)
+        show_if(self.more_box, not listed and not self.phase)
         show_if(self.g_opt, on and self.plan_ok())
+        # instalator: logowanie właśnie potwierdziło połączenie; przy kluczu wynik próby jest potrzebny
+        show_if(self.test_row, not self.setup or self.infos[self.sel].method != "login")
         if self.acc is not None:
             self.g_prov.inner.removeWidget(self.acc)
             self.acc.hide()
@@ -1145,9 +1248,8 @@ class CloudPanel(QWidget):
         chatgpt = info.id == "chatgpt"
         # napis wymagany przez wytyczne OpenAI – bez tłumaczenia
         self.btn_login = b = self._button("Continue with ChatGPT" if chatgpt else info.button, self.login, "primary")
-        if chatgpt:                       # przycisk w kolorach dostawcy (czarny), nie motywu
-            b.setStyleSheet("QPushButton { background: #000000; color: #FFFFFF; border: 1px solid "
-                            f"{T().line2}; }} QPushButton:hover {{ background: #262626; }}")
+        if chatgpt:
+            style_chatgpt_button(b)
         hint = tr("Zaloguj się kontem ChatGPT. Strona logowania otworzy się w przeglądarce.") if chatgpt else \
             tr("Strona logowania otworzy się w przeglądarce.")
         box = AdaptiveBox(threshold=430, spacing=14, vspacing=8)
@@ -1203,6 +1305,8 @@ class CloudPanel(QWidget):
         row.addWidget(self._button(tr("Wyloguj") if login else tr("Usuń"), self.logout if self.sel != "custom" or a
                                    else self._forget_custom))
         v.addLayout(row)
+        if self.sel == "custom" and self.s.cloud_http_ok:
+            v.addWidget(self._http_warning())
         if self.sel == "chatgpt":
             if not self.plan_ok():
                 v.addWidget(label(tr("Zalogowano, ale nie pozwolono na użycie planu."), "errorText", wrap=True))
@@ -1232,6 +1336,11 @@ class CloudPanel(QWidget):
         if self.sel == "custom":
             v.addWidget(label(tr("Adres serwera"), "headline"))
             v.addWidget(self.addr_field)
+            from ..ai.cloud_openai import insecure_address
+            self.http_warn = warn = self._http_warning()
+            v.addWidget(warn)
+            show_if(warn, insecure_address(self.addr_field.text()))
+            self.addr_field.textChanged.connect(lambda t: show_if(warn, insecure_address(t)))
             v.addWidget(label(tr("Klucz API (jeśli serwer go wymaga)"), "headline"))
         self.key_field = f = QLineEdit()
         f.setEchoMode(QLineEdit.EchoMode.Password)

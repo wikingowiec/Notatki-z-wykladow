@@ -141,10 +141,11 @@ def generate_flashcards(lecture: Lecture, settings: Settings, progress: Progress
 
 def generate_notes(lecture: Lecture, settings: Settings, progress: Progress, cancel: threading.Event,
                    on_token: Optional[Callable[[str], None]] = None, use_cache: bool = False) -> None:
-    """Notatki wykładu. Gdy zawiedzie AI w chmurze (sieć, konto, limit), wykład nie jest „błędny”: dostaje stan
-    „czeka na AI” (ai_tasks.WAITING) z powodem, a gotowe części zostają na dysku. Wyjątek i tak leci dalej."""
+    """Notatki wykładu. Gdy zawiedzie AI w chmurze z powodu, który mija (ai_tasks.WAIT_CODES: sieć, konto, limit),
+    wykład nie jest „błędny”: dostaje stan „czeka na AI” (ai_tasks.WAITING) z powodem, a gotowe części zostają na
+    dysku. Inne błędy chmury (np. zły model, odmowa) to zwykły błąd z treścią. Wyjątek i tak leci dalej."""
     from .ai import ai_mode
-    from .ai_tasks import WAITING, code_of
+    from .ai_tasks import WAIT_CODES, WAITING, code_of, error_text
     if ai_mode(settings) == "cloud" and not use_cache:
         # od nowa: bez starych odpowiedzi – inaczej „Spróbuj ponownie” po przerwie wzięłoby je z poprzednich notatek
         for name in ("notes_cache.json", RESUME_FILE):
@@ -152,9 +153,12 @@ def generate_notes(lecture: Lecture, settings: Settings, progress: Progress, can
     try:
         _generate_notes(lecture, settings, progress, cancel, on_token, use_cache)
     except Exception as e:
-        if code_of(e) and not cancel.is_set():
-            log.info("Notatki czekają na AI (%s)", code_of(e))
-            lecture.meta.status, lecture.meta.error, lecture.meta.ai_wait = WAITING, str(e), code_of(e)
+        code = code_of(e)
+        if code and not cancel.is_set():
+            log.info("Notatki: błąd AI w chmurze (%s)", code)
+            wait = code in WAIT_CODES
+            lecture.meta.status = WAITING if wait else "błąd"  # i18n: nie
+            lecture.meta.error, lecture.meta.ai_wait = error_text(e), code if wait else ""
             lecture.save_meta()
         raise
 
@@ -166,7 +170,7 @@ def _generate_notes(lecture: Lecture, settings: Settings, progress: Progress, ca
                     on_token: Optional[Callable[[str], None]], use_cache: bool) -> None:
     from .notes_pipeline import generate
     from .ai import get_llm
-    from .ai_tasks import Meter, Resume, is_cloud
+    from .ai_tasks import Meter, Resume, error_text, is_cloud
     c = _notes_llm(settings, progress, cancel, tr("Generuj notatki"))
     resume = Resume(c.backend, lecture.folder / RESUME_FILE) if is_cloud(c.backend) else None
     llm, model = Meter(resume or c.backend), c.model
@@ -197,7 +201,8 @@ def _generate_notes(lecture: Lecture, settings: Settings, progress: Progress, ca
             resume.done()
     except Exception as e:
         lecture.meta.status = "nagrany" if cancel.is_set() else "błąd"  # i18n: nie
-        lecture.meta.error = "" if cancel.is_set() else str(e)
+        lecture.meta.error = "" if cancel.is_set() else error_text(e)
+        lecture.meta.ai_wait = ""
         raise
     finally:
         _add_usage(lecture, llm)

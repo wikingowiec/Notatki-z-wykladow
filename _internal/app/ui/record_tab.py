@@ -65,6 +65,7 @@ class _Host(QWidget):
     def __init__(self, inner: QWidget):
         super().__init__()
         self.setObjectName("content")
+        self.inner = inner
         self.lay = QHBoxLayout(self)
         self.lay.addStretch()
         self.lay.addWidget(inner, 10)
@@ -191,8 +192,7 @@ class RecordTab(QWidget):
         v.setSpacing(22)
 
         from .controls import Heading
-        self.heading = Heading(tr("Nowa notatka"), greeting() + tr(" Wybierz rodzaj notatki – transkrypcja i notatki "
-                               "zrobią się same."), today_line())
+        self.heading = Heading(tr("Nowa notatka"), self._intro(True), today_line())
         self.setup_title = self.heading.title
         # AI nie działa / brakuje modelu – baner na górze, sprawdzany w tle co ok. 10 s (healthcheck, 2.3)
         from .health_ui import OllamaBanner, OllamaWatch
@@ -417,7 +417,7 @@ class RecordTab(QWidget):
         show_if(self.when_hint, False)
         cap.addWidget(self.when_row)
         self.setup_status = label(tr("Nagrywanie możesz zakończyć w dowolnym momencie."), "footnote", wrap=True)
-        self.setup_status.setMaximumWidth(420)
+        self.setup_status.setMaximumWidth(560)
         cap.addWidget(self.setup_status)
         self.btn_create = QPushButton(tr("Utwórz notatkę"))
         self.btn_create.setObjectName("big")
@@ -481,6 +481,7 @@ class RecordTab(QWidget):
         avail = min(w - 72, 1280 if wide else 780)
         self._layout_modes(4 if avail >= 1000 else (2 if avail >= 470 else 1))
         self._relayout_live()
+        self._fit_status()
         if hasattr(self, "_prev_timer"):
             self._prev_timer.start()
 
@@ -689,15 +690,38 @@ class RecordTab(QWidget):
         self.start_caption.setVisible(rec)
         show_if(self.when_row, rec and LIVE_RECORDING)
         self._update_start_caption()
+        self._status_text()
+        if mode in ("av", "slides") and self._preview_img is None:
+            QTimer.singleShot(50, self._video_changed)
+        self._update_perms()
+
+    def _status_text(self):
         self.setup_status.setText({
             "av": tr("Nagrywanie możesz zakończyć w dowolnym momencie."),
             "audio": tr("Nagrywanie możesz zakończyć w dowolnym momencie."),
             "slides": tr("Notatka powstanie z tekstu na slajdach (bez dźwięku)."),
-            "files": tr("Transkrypcja i notatki zrobią się w tle – postęp zobaczysz w bibliotece."),
-        }[mode])
-        if mode in ("av", "slides") and self._preview_img is None:
-            QTimer.singleShot(50, self._video_changed)
-        self._update_perms()
+            "files": tr("Transkrypcja i notatki zrobią się w tle – postęp zobaczysz w bibliotece.") if self._notes_ok() else
+            tr("Transkrypcja zrobi się w tle, a notatki zrobisz później w bibliotece."),
+        }[self.mode])
+        self._fit_status()
+
+    @staticmethod
+    def _intro(notes_ok: bool) -> str:
+        return greeting() + (tr(" Wybierz rodzaj notatki – transkrypcja i notatki zrobią się same.") if notes_ok else
+                             tr(" Wybierz rodzaj notatki."))
+
+    def _notes_ok(self) -> bool:
+        """Czy wolno obiecać, że notatki powstaną same (nie, gdy baner mówi, że AI teraz nie zadziała)."""
+        w = self._watch
+        if w.mode == "ollama":
+            return w.up is not False
+        return w.problem is None or not (w.problem.critical or w.problem.key == "cloud_offline")
+
+    def _fit_status(self):
+        """Podpowiedź na dolnym pasku tak szeroka, jak pozwala miejsce – bez tego Qt łamie krótkie zdanie na trzy wiersze."""
+        lb = self.setup_status
+        text = lb.fontMetrics().horizontalAdvance(lb.text()) + 4
+        lb.setMinimumWidth(max(120, min(text, 560, self.width() - 300)))
 
     # ------------------------------------------------------------------ zgody macOS
     def _update_perms(self):
@@ -1598,7 +1622,7 @@ class RecordTab(QWidget):
             return
         self._grab_now()
         if self._preview_img is None:
-            QMessageBox.warning(self, "Podgląd", "Nie udało się zrobić zrzutu tego źródła.")
+            QMessageBox.warning(self, tr("Podgląd"), tr("Nie udało się zrobić zrzutu tego źródła."))
             return
         key = self._video_key(info)
         dlg = RoiDialog(self._preview_img, self.rois.get(key), self)
@@ -2496,15 +2520,18 @@ class RecordTab(QWidget):
         self.problem_card.set_problems(rec, failed=True)
 
     def _health_proceed(self):
-        """„Nagrywaj mimo to” – karta znika, nagrywanie idzie dalej (AI dorobi transkrypcję i notatki później)."""
-        from ..healthcheck import ai_only
+        """„Nagrywaj mimo to” – karta znika, nagrywanie idzie dalej (brakującą transkrypcję albo notatki robi się potem w bibliotece)."""
+        from ..healthcheck import ai_only, speech_down
         p = self._attempt
         probs = self.problem_card.problems
         self.problem_card.set_problems([])
         if p is not None:
             p["proceed"] = True
         if probs and ai_only(probs) and self.session is not None and self.session.audio_info is not None:
-            self._set_status(tr("Nagrywanie trwa – transkrypcja i notatki zrobią się po zakończeniu, gdy AI zadziała."))
+            self._set_status(tr("Nagrywanie trwa. Transkrypcję i notatki zrobisz później w bibliotece.")
+                             if speech_down(probs) else
+                             tr("Nagrywanie trwa. Jeśli AI nie zadziała do końca wykładu, notatki zrobisz później "
+                                "w bibliotece."))
 
     def _health_cancel(self):
         if self._plan is not None:               # „Anuluj nagrywanie” na karcie w czasie oczekiwania
@@ -2591,8 +2618,10 @@ class RecordTab(QWidget):
             self._field_warn(self.row_video, tr("Wybierz ekran albo okno, które jest teraz widoczne."))
 
     def _watch_changed(self):
-        """Postęp uruchamiania Ollamy / pobierania modelu na karcie problemu."""
+        """Postęp uruchamiania Ollamy / pobierania modelu na karcie problemu; teksty zależne od tego, czy AI działa."""
         w = self._watch
+        self.heading.subtitle.setText(self._intro(self._notes_ok()))
+        self._status_text()
         if self._fix_key and w.busy:
             self.problem_card.set_busy(self._fix_key, w.busy_text, w.busy_frac)
 

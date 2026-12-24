@@ -80,7 +80,7 @@ class ConsentDialog(_FitDialog):
         b.addLayout(_point("share", "accent", tr("Co jest wysyłane"), sent))
         b.addLayout(_point("info", "accent", tr("Do kogo: {name}", name=who),
                            tr("Obowiązuje regulamin i polityka prywatności tej firmy.") +
-                           (" " + tr("W darmowym planie Google może używać wysłanych treści do ulepszania usług.")
+                           (" " + tr("W darmowej wersji Google może używać wysłanych treści do ulepszania usług.")
                             if provider == "gemini" else "")))
         b.addLayout(_point("mic", "green", tr("Czego nie wysyłamy"),
                            tr("Nagranie dźwięku zostaje na komputerze. Mowę zamienia na tekst Twój komputer.")))
@@ -89,7 +89,7 @@ class ConsentDialog(_FitDialog):
                               "nagrywania i automatyczne notatki po nagraniu.") +
                            (" " + tr("Zużywają one limit Twojego planu ChatGPT.") if provider == "chatgpt" else "")))
         v.addWidget(box)
-        v.addWidget(label(tr("W każdej chwili możesz wrócić do AI na komputerze: Ustawienia → AI."), "footnote", wrap=True))
+        v.addWidget(label(tr("W każdej chwili możesz wrócić do AI na tym komputerze: Ustawienia → AI."), "footnote", wrap=True))
         row = QHBoxLayout()
         row.setSpacing(8)
         link = QPushButton(tr("Polityka prywatności"))

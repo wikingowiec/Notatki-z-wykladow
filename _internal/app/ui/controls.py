@@ -5,10 +5,10 @@ from __future__ import annotations
 import weakref
 
 from PySide6.QtCore import (Property, QEasingCurve, QEvent, QObject, QPointF, QPropertyAnimation, QRectF, QSize, Qt,
-                            Signal)
+                            QTimer, Signal)
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QWheelEvent
 from PySide6.QtWidgets import (QAbstractButton, QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QBoxLayout,
-                               QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollBar,
+                               QButtonGroup, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollBar,
                                QSizePolicy, QStyle, QStyledItemDelegate, QToolButton, QVBoxLayout, QWidget)
 
 from .theme import T, display_font, icon_pixmap, palette_color, qcolor, soft, svg_icon, theme
@@ -18,6 +18,16 @@ from ..i18n import tr
 # Ikony zależne od motywu
 # ---------------------------------------------------------------------------
 _icon_refs: list = []
+
+
+def later(owner: QObject, ms: int, fn) -> QTimer:
+    """Jak QTimer.singleShot, ale timer ginie razem z owner – fn nie ruszy na usuniętych widżetach (np. gdy okno
+    zamknięto, zanim minął czas)."""
+    t = QTimer(owner)
+    t.setSingleShot(True)
+    t.timeout.connect(fn)
+    t.start(ms)
+    return t
 
 
 def show_if(w, on) -> None:
@@ -418,7 +428,7 @@ class Row(QWidget):
         self.widget = widget
         self.stretch_widget = stretch_widget
         self.lay = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
-        self.lay.setContentsMargins(16, 9, 14, 9)
+        self.lay.setContentsMargins(16, 9, 16, 9)
         self.lay.setSpacing(14)
         texts = QVBoxLayout()
         texts.setSpacing(2)
@@ -449,15 +459,17 @@ class Row(QWidget):
 
 
 class GroupSection(QWidget):
-    """Sekcja: nagłówek, zaokrąglona karta z wierszami oddzielonymi linią, stopka."""
+    """Sekcja: nagłówek, zaokrąglona karta z wierszami oddzielonymi linią, stopka. Linie mają równe wcięcie z obu stron
+    i znikają razem z ukrytym wierszem (bez podwójnej linii)."""
 
     def __init__(self, title: str = "", footer: str = ""):
         super().__init__()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(7)
-        if title:
-            lay.addWidget(label(title.upper(), "sectionHeader"))
+        self.header = label(title.upper(), "sectionHeader")
+        show_if(self.header, title)
+        lay.addWidget(self.header)
         self.frame = QFrame()
         self.frame.setObjectName("group")
         self.inner = QVBoxLayout(self.frame)
@@ -468,19 +480,34 @@ class GroupSection(QWidget):
         self.footer.setContentsMargins(6, 0, 6, 0)
         show_if(self.footer, footer)
         lay.addWidget(self.footer)
-        self._count = 0
+        self._rows: list[tuple[QWidget, QWidget | None]] = []        # (wiersz, linia nad nim)
 
     def add(self, w: QWidget) -> QWidget:
-        if self._count:
-            h = hairline()
+        wrap = None
+        if self._rows:
             wrap = QWidget()
             hl = QHBoxLayout(wrap)
-            hl.setContentsMargins(16, 0, 0, 0)
-            hl.addWidget(h)
+            hl.setContentsMargins(16, 0, 16, 0)
+            hl.addWidget(hairline())
             self.inner.addWidget(wrap)
         self.inner.addWidget(w)
-        self._count += 1
+        self._rows.append((w, wrap))
+        w.installEventFilter(self)
+        self._sync_lines()
         return w
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent):
+            self._sync_lines()
+        return False
+
+    def _sync_lines(self):
+        above = False
+        for w, line in self._rows:
+            on = not w.isHidden()
+            if line is not None and line.isHidden() == (on and above):
+                show_if(line, on and above)
+            above = above or on
 
     def add_row(self, title: str, widget: QWidget | None = None, subtitle: str = "", stretch: bool = False) -> Row:
         return self.add(Row(title, widget, subtitle, stretch))
@@ -1114,7 +1141,7 @@ def title_font_for(size: float) -> QFont:
 # ---------------------------------------------------------------------------
 # Listy rozwijane z kolorami (zakres: wszystkie / przedmiot / wykład)
 # ---------------------------------------------------------------------------
-from PySide6.QtWidgets import QStyleOptionComboBox, QStylePainter  # noqa: E402
+from PySide6.QtWidgets import QStyleOptionComboBox, QStyleOptionFrame, QStylePainter  # noqa: E402
 
 C_COLOR = Qt.ItemDataRole.UserRole + 20
 C_TAG = Qt.ItemDataRole.UserRole + 21
@@ -1164,6 +1191,45 @@ class _ChoiceDelegate(QStyledItemDelegate):
         p.drawText(rr, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                    p.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, int(rr.width())))
         p.restore()
+
+
+class ElideLineEdit(QLineEdit):
+    """Pole edytowalnej listy: gdy nie jest edytowane, pokazuje początek tekstu i „…” na końcu (zwykłe pole pokazuje
+    koniec, więc z długiej nazwy modelu zostawało „ruct:Q4_K_M”). Cały tekst jest w podpowiedzi."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("comboEdit")            # ramkę i odstępy ma sama lista
+        self.textChanged.connect(self.setToolTip)
+
+    def focusOutEvent(self, e):
+        super().focusOutEvent(e)
+        self.setCursorPosition(0)
+
+    def paintEvent(self, e):
+        opt = QStyleOptionFrame()
+        self.initStyleOption(opt)
+        r = self.style().subElementRect(QStyle.SubElement.SE_LineEditContents, opt, self).adjusted(2, 0, -2, 0)
+        fm = self.fontMetrics()
+        if self.hasFocus() or fm.horizontalAdvance(self.text()) <= r.width():
+            super().paintEvent(e)
+            return
+        p = QPainter(self)
+        p.setPen(qcolor(T().text if self.isEnabled() else T().text3))
+        p.drawText(r, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                   fm.elidedText(self.text(), Qt.TextElideMode.ElideRight, r.width()))
+        p.end()
+
+
+def editable_combo(chars: int = 26, min_width: int = 190) -> QComboBox:
+    """Lista, w której można też wpisać nazwę spoza listy; szerokość nie zależy od najdłuższej pozycji."""
+    c = QComboBox()
+    c.setEditable(True)
+    c.setLineEdit(ElideLineEdit())
+    c.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+    c.setMinimumContentsLength(chars)
+    c.setMinimumWidth(min_width)
+    return c
 
 
 def style_combo(c: QComboBox, min_popup: int = 340):

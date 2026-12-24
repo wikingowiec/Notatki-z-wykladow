@@ -21,6 +21,8 @@ BIG_CTX = 32768              # tyle kontekstu wykorzystujemy w chmurze na zwykł
 SUMMARY_CTX = 120_000        # …a tyle na podsumowanie całego wykładu (bez skracania notatek po drodze)
 OFFLINE_RETRY_S = 5.0        # przerwane połączenie: jedna ponowna próba po tylu sekundach
 WAITING = "czeka na AI"      # i18n: nie – LectureMeta.status: transkrypcja jest, notatki czekają na AI w chmurze
+# tylko te przeszkody mijają albo da się je usunąć bez zmiany wykładu – przy nich wykład „czeka na AI”
+WAIT_CODES = ("offline", "auth", "funds", "plan_limit", "plan_off", "rate", "server", "consent")
 # błędy dotyczące tylko jednego zapytania – reszta zadania ma sens. Wszystkie inne (sieć, konto, limit) zatrzymują pracę.
 ONE_REQUEST = ("refusal", "context", "images", "other")
 
@@ -74,7 +76,12 @@ def wait_reason(code: str) -> str:
     """Krótki powód oczekiwania – do etykiety przy wykładzie."""
     return {"offline": tr("brak internetu"), "plan_limit": tr("limit planu"), "rate": tr("limit zapytań"),
             "funds": tr("brak środków"), "auth": tr("brak logowania"), "plan_off": tr("brak dostępu w planie"),
-            "consent": tr("brak zgody"), "server": tr("awaria dostawcy"), "model": tr("niedostępny model")}.get(code, "")
+            "consent": tr("brak zgody"), "server": tr("awaria dostawcy")}.get(code) or tr("AI nie odpowiada")
+
+
+def error_text(e: BaseException) -> str:
+    """Treść błędu dla użytkownika – nigdy pusta."""
+    return str(e).strip() or tr("Nieznany błąd ({x}). Szczegóły są w logu.", x=type(e).__name__)
 
 
 def tokens_text(tokens: int) -> str:

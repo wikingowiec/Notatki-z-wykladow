@@ -9,6 +9,7 @@ from typing import Iterable, Optional, Union
 
 from ..i18n import tr
 from . import cloud_chatgpt, cloud_openrouter, oauth, registry, secrets
+from .registry import chatgpt_login_allowed, default_provider
 from .cloud_anthropic import AnthropicBackend
 from .cloud_chatgpt import ChatGPTBackend
 from .cloud_common import APP_URL, CloudBackend, CloudError, HttpError, LLMOffline, money
@@ -41,31 +42,37 @@ class ProviderInfo:
     name: str
     method: str                              # "login" | "key"
     description: str
-    price: str                               # krótko: płatne / darmowy próg
+    price: str                               # krótko: płatne / darmowa wersja
     key_url: str = ""                        # skąd wziąć klucz (tylko "key")
-    button: str = ""                         # napis na przycisku logowania (tylko "login")
+    button: str = ""                         # napis na przycisku logowania (tylko "login"; ChatGPT ma własny, z wytycznych OpenAI)
 
 
 def make_cloud_backend(settings) -> CloudBackend:
     """Silnik dla settings.cloud_provider. Bez sieci. Obiekt czyta zgodę i adres z settings na bieżąco."""
-    p = getattr(settings, "cloud_provider", "") or "chatgpt"
+    p = getattr(settings, "cloud_provider", "") or default_provider()
     if p not in _BACKENDS:
         raise CloudError(tr("Nieznany dostawca AI w ustawieniach. Wybierz go ponownie."))
+    if p == "chatgpt" and not chatgpt_login_allowed():
+        raise CloudError(_no_chatgpt(), "auth")
     return _BACKENDS[p](settings)
 
 
+def _no_chatgpt() -> str:
+    return tr("Logowanie kontem ChatGPT nie jest dostępne w tej wersji aplikacji. Wybierz innego dostawcę AI "
+              "w Ustawieniach.")
+
+
 def providers() -> list[ProviderInfo]:
-    """Opisy dostawców w kolejności do pokazania."""
-    return [
+    """Opisy dostawców w kolejności do pokazania. Bez „chatgpt”, gdy chatgpt_login_allowed() na to nie pozwala."""
+    out = [
         ProviderInfo("chatgpt", "ChatGPT", "login",
                      tr("Logujesz się swoim kontem ChatGPT, a aplikacja korzysta z Twojego planu."),
-                     tr("Wymaga planu ChatGPT Plus albo Pro. Bez dodatkowych opłat, w ramach limitów planu."),
-                     button=tr("Kontynuuj z ChatGPT")),
+                     tr("Wymaga planu ChatGPT Plus albo Pro. Bez dodatkowych opłat, w ramach limitów planu.")),
         ProviderInfo("openrouter", "OpenRouter", "login",
                      tr("Jedno konto i wiele modeli: GPT, Claude, Gemini i inne."),
                      tr("Płatne za użycie – doładowujesz konto dowolną kwotą."), button=tr("Zaloguj przez OpenRouter")),
         ProviderInfo("gemini", "Google Gemini", "key", tr("Klucz z Google AI Studio, gotowy w minutę."),
-                     tr("Ma darmowy próg. W darmowym progu Google może używać wysłanych treści do ulepszania usług."),
+                     tr("Ma darmową wersję. W darmowej wersji Google może używać wysłanych treści do ulepszania usług."),
                      GeminiBackend.key_url),
         ProviderInfo("openai", "OpenAI", "key", tr("Klucz API OpenAI (osobny od planu ChatGPT)."), tr("Płatne za użycie."),
                      OpenAIBackend.key_url),
@@ -75,6 +82,7 @@ def providers() -> list[ProviderInfo]:
                      tr("Dowolny serwer zgodny z API OpenAI, na przykład w sieci uczelni. Klucz jest opcjonalny."),
                      tr("Zależy od serwera.")),
     ]
+    return [i for i in out if i.id != "chatgpt" or chatgpt_login_allowed()]
 
 
 # ------------------------------------------------------------------------------------------------ konto
@@ -84,6 +92,8 @@ def login(provider: str, settings=None, cancel=None, on_url=None, *, new_account
     new_account / reconsent – tylko ChatGPT: inne konto / ponowne pytanie o zgodę na użycie planu.
     Rzuca Cancelled, CloudError, LLMOffline. AccountInfo.plan_ok=False = zalogowany bez zgody na plan."""
     if provider == "chatgpt":
+        if not chatgpt_login_allowed():
+            raise CloudError(_no_chatgpt(), "auth")
         cloud_chatgpt.login(cancel, on_url, new_account, reconsent)
     elif provider == "openrouter":
         cloud_openrouter.login(cancel, on_url)
@@ -208,6 +218,6 @@ def usage_note(stats: Union[dict, Iterable[dict]]) -> str:
     return text
 
 
-__all__ = ["APP_URL", "AccountInfo", "CloudError", "LLMOffline", "ProviderInfo", "account", "forget_all",
-           "has_credentials", "login", "logout", "make_cloud_backend", "providers", "set_api_key", "submit_code",
+__all__ = ["APP_URL", "AccountInfo", "CloudError", "LLMOffline", "ProviderInfo", "account", "chatgpt_login_allowed",
+           "default_provider", "forget_all", "has_credentials", "login", "logout", "make_cloud_backend", "providers", "set_api_key", "submit_code",
            "test_connection", "usage_note"]

@@ -113,21 +113,6 @@ class OllamaWatch(QObject):
             self._result.emit(res)
         threading.Thread(target=work, name="OllamaWatch", daemon=True).start()
 
-    @staticmethod
-    def _check_backend(settings) -> dict:
-        """AI wbudowane / w chmurze: status() i (tylko lokalnie) pobrane modele."""
-        from ..ai import LLMError, backend_for
-        from ..uninstall import canon
-        try:
-            b = backend_for(settings)
-            ok, why = b.status()
-            return {"up": ok, "why": why, "have": {canon(m) for m in b.list_models()} if ok and b.is_local else None}
-        except LLMError as e:
-            return {"up": False, "why": str(e)}
-        except Exception as e:  # noqa: BLE001
-            log.exception("Sprawdzenie AI")
-            return {"up": False, "why": str(e)}
-
     def _on_result(self, res: dict):
         self._checking = False
         self._last = time.monotonic()
@@ -339,20 +324,19 @@ class OllamaBanner(QFrame):
         from .theme import icon_pixmap
         w = self.watch
         t = T()
-        self.icon.setPixmap(icon_pixmap("warning", t.wazBar, 20))
         models = [m for m, _r in self.models()]
         if not models:
             show_if(self, False)
             return
         roles = dict(self.models())
-        action, title, sub, btn = "", "", "", ""
+        action, title, sub, btn, crit = "", "", "", "", True
         self._action2 = ""
         if w.busy == "start":
             title, sub = tr("Uruchamiam Ollamę…"), tr("To potrwa kilka sekund.")
         elif w.mode != "ollama":
             p = self._problem(models)
             if p is not None:
-                action, btn, title, sub = p.action, p.action_label, p.title, p.desc
+                action, btn, title, sub, crit = p.action, p.action_label, p.title, p.desc, p.critical
                 if w.busy:
                     sub = w.busy_text
                 elif w.error:
@@ -372,11 +356,12 @@ class OllamaBanner(QFrame):
                 sub = w.error or (tr("Kliknij „Uruchom Ollamę” albo otwórz ją z {where}.",
                                      where=tr("folderu Aplikacje") if hc.IS_MAC else tr("menu Start")))
                 if not self.compact and not w.error:
-                    sub += " " + tr("Nagrywać możesz i bez niej – notatki zrobią się później.")
+                    sub += " " + tr("Nagrywać możesz i bez niej – notatki zrobisz później w bibliotece.")
         else:
             miss = w.missing(models)
             if w.busy == "pull" or miss:
                 action, btn = "pull", tr("Pobierz")
+                crit = any(roles.get(m, "notes") in ("notes", "qa") for m in (miss or w.pulling))
                 names = ", ".join(hc._short(m) for m in (miss or w.pulling))
                 title = (tn(len(miss or w.pulling), "Brakuje modelu {names}", "Brakuje modeli: {names}",
                             "Brakuje modeli: {names}", names=names))
@@ -393,6 +378,11 @@ class OllamaBanner(QFrame):
             show_if(self, False)
             return
         self._action = action
+        self.icon.setPixmap(icon_pixmap("warning", t.wazBar if crit else t.orange, 20))
+        if self.property("level") != ("crit" if crit else "warn"):
+            for x in (self, self.title):          # kolory: theme.build_qss, [level=…]
+                x.setProperty("level", "crit" if crit else "warn")
+                repolish(x)
         self.title.setText(title)
         self.sub.setText(sub)
         show_if(self.sub, bool(sub) and not (self.compact and w.busy == "" and not w.error and action == "start"))
@@ -538,7 +528,7 @@ class ProblemCard(QFrame):
         crit = self.failed or any(p.critical for p in self.problems)
         self.setProperty("crit", "true" if crit else "false")
         repolish(self)
-        self.icon.setPixmap(icon_pixmap("warning", t.red if crit else t.wazBar, 26))
+        self.icon.setPixmap(icon_pixmap("warning", t.red if crit else t.orange, 26))
         single = len(self.problems) == 1
         for p in self.problems:
             box = QFrame()
@@ -608,9 +598,14 @@ class ProblemCard(QFrame):
         elif self.waiting:
             lead = tr("Do startu jest jeszcze czas – napraw to teraz, żeby nagrywanie ruszyło bez kłopotów. "
                       "Zaplanowany start i tak nastąpi o czasie.")
-        elif ai:
-            lead = tr("Nagranie wykładu jest najważniejsze – „Nagrywaj mimo to” nagra dźwięk i slajdy, a transkrypcja "
-                      "i notatki zrobią się później, gdy AI zadziała.")
+        elif ai and hc.speech_down(ps):
+            lead = tr("Nagranie wykładu jest najważniejsze – „Nagrywaj mimo to” nagra dźwięk i slajdy. Transkrypcję "
+                      "i notatki zrobisz później w bibliotece.")
+        elif ai and any(p.critical for p in ps):
+            lead = tr("Nagranie wykładu jest najważniejsze – „Nagrywaj mimo to” nagra dźwięk i slajdy i zrobi "
+                      "transkrypcję. Notatki zrobisz później w bibliotece.")
+        elif ai:                                  # samo ostrzeżenie: nagranie i transkrypcja działają
+            lead = tr("Możesz nagrywać od razu – dźwięk, slajdy i transkrypcja działają.")
         else:
             lead = tr("Bez naprawy nagranie może być niepełne. Napraw problem albo nagrywaj mimo to.")
         self.lead.setText(lead)

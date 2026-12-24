@@ -14,12 +14,38 @@ from .theme import T, qcolor
 from ..i18n import tr
 
 
+TITLE_PX = (21, 20, 19, 18, 17, 16, 15, 14)
+
+
+def fit_title(title: str, room: float, sizes=TITLE_PX) -> int:
+    """Największy rozmiar fontu, przy którym nazwa mieści się w jednym wierszu (najmniejszy, gdy żaden)."""
+    f = QFont(TH.DISPLAY_FAMILY)
+    f.setWeight(QFont.Weight.DemiBold)
+    for px in sizes:
+        f.setPixelSize(px)
+        if QFontMetrics(f).horizontalAdvance(title) <= room:
+            return px
+    return sizes[-1]
+
+
+def same_titles(cards) -> None:
+    """Karty jednego rzędu: wspólny rozmiar nazwy (najmniejszy potrzebny którejś z nich)."""
+    cards = list(cards)
+    for c in cards:
+        c.peers = cards
+
+
+def common_px(card) -> int:
+    return min(c.title_px() for c in card.peers)
+
+
 class ProfileCard(QWidget):
     clicked = Signal(str)
 
     def __init__(self, key: str, compact: bool = False):
         super().__init__()
         self.key = key
+        self.peers = [self]                  # karty tego samego rzędu (same_titles)
         self.compact = compact
         self.selected = False
         self.recommended = False
@@ -41,6 +67,18 @@ class ProfileCard(QWidget):
         if size_text is not None:
             self.size_text = size_text
         self.update()
+
+    def _title_room(self) -> float:
+        """Miejsce na nazwę; na „ptaszek” zaznaczenia zawsze zostaje wolne, żeby nazwa nie malała po kliknięciu."""
+        return self.width() - 3 - 18 - 28 - 14 - 30
+
+    def title_px(self) -> int:
+        return fit_title(self.title, self._title_room())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        for c in self.peers:
+            c.update()
 
     def sizeHint(self):
         return QSize(250, 160 if self.compact else 216)
@@ -89,13 +127,10 @@ class ProfileCard(QWidget):
             p.drawRoundedRect(bar, 1.5, 1.5)
         # nazwa
         right = r.right() - 14
-        tw = right - (x + 28) - (30 if self.selected else 0)
+        tw = self._title_room()
         f = QFont(TH.DISPLAY_FAMILY)
         f.setWeight(QFont.Weight.DemiBold)
-        for px in (21, 20, 19, 18, 17, 16, 15, 14):        # długa nazwa w wąskiej karcie – mniejszy font zamiast „…”
-            f.setPixelSize(px)
-            if QFontMetrics(f).horizontalAdvance(self.title) <= tw:
-                break
+        f.setPixelSize(common_px(self))        # długa nazwa w wąskiej karcie – mniejszy font zamiast „…”
         p.setFont(f)
         p.setPen(qcolor(t.text))
         p.drawText(QRectF(x + 28, y, tw, 30), Qt.AlignmentFlag.AlignVCenter,

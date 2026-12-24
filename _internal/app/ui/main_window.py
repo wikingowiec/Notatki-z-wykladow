@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 
-from PySide6.QtCore import QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QFont, QPainter, QPen
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow,
                                QMessageBox, QProgressBar, QStackedWidget, QStyle, QStyledItemDelegate, QVBoxLayout,
@@ -11,8 +11,9 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QListWidget, QListWi
 
 from ..config import APP_NAME
 from ..storage import card_stats, fmt_time, list_lectures
+from ..recovery import interrupted
 from ..system import IS_MAC, LIVE_RECORDING
-from .controls import label
+from .controls import label, later
 from .library_tab import LibraryTab
 from .record_tab import RecordTab
 from .settings_tab import SettingsTab
@@ -363,6 +364,11 @@ class MainWindow(QMainWindow):
         right.setContentsMargins(0, 0, 0, 0)
         right.setSpacing(0)
         self.news = self._ai_news()
+        # środkowe kolumny stron, do których wyrównuje się karta
+        self._columns = [self.record.setup_col, self.settings_tab.scroll.widget().inner]
+        for c in self._columns:
+            c.installEventFilter(self)
+        self.pages.currentChanged.connect(lambda _i: later(self, 0, self._fit_news))
         right.addWidget(self.news)
         right.addWidget(self.pages, 1)
         cl.addLayout(right, 1)
@@ -408,7 +414,10 @@ class MainWindow(QMainWindow):
             sc.setContext(Qt.ShortcutContext.ApplicationShortcut)
             sc.activated.connect(fn)
         self._select_key(("library", None) if list_lectures(settings.library_path()) else ("record", None))
-        QTimer.singleShot(800, self._recover)
+        # przerwane zadania zapamiętane teraz, zanim cokolwiek ruszy – za chwilę ten sam stan będzie miało zadanie, które
+        # użytkownik właśnie uruchomił
+        self._interrupted = interrupted(settings.library_path())
+        later(self, 800, self._recover)
         # wszystkie listy rozwijane: wyższe, czytelne pozycje
         from PySide6.QtWidgets import QComboBox
         from .controls import ChoiceCombo, style_combo
@@ -422,7 +431,7 @@ class MainWindow(QMainWindow):
         self.record._watch.open_settings.connect(self.open_ai_settings)
         self.settings_tab.updates.update_available.connect(self._update_badge)
         self.settings_tab.updates.restart_requested.connect(self._restart_after_update)
-        QTimer.singleShot(6000, lambda: self.settings_tab.updates.check(silent=True))
+        later(self, 6000, lambda: self.settings_tab.updates.check(silent=True))
 
     # ------------------------------------------------------------------ AI (2.4)
     def _ai_news(self) -> QWidget:
@@ -431,7 +440,7 @@ class MainWindow(QMainWindow):
         from .controls import AdaptiveBox, show_if
         host = QWidget()
         host.setObjectName("page")
-        hl = QVBoxLayout(host)
+        self._news_lay = hl = QVBoxLayout(host)
         hl.setContentsMargins(16, 14, 16, 0)
         card = QFrame()
         card.setObjectName("banner")
@@ -441,8 +450,10 @@ class MainWindow(QMainWindow):
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(2)
         tl.addWidget(label(tr("Nowość: AI wbudowane w aplikację albo w chmurze"), "headline", wrap=True))
+        from ..ai.registry import default_provider
+        name = "ChatGPT" if default_provider() == "chatgpt" else "OpenRouter"
         tl.addWidget(label(tr("Notatki mogą powstawać bez programu Ollama – na tym komputerze albo przez Twoje konto, "
-                              "np. ChatGPT. Obecne ustawienia dalej działają."), "footnote", wrap=True))
+                              "np. {name}. Obecne ustawienia dalej działają.", name=name), "footnote", wrap=True))
         go = QPushButton(tr("Zobacz opcje"))
         go.setObjectName("primary")
         go.clicked.connect(lambda: (self._news_seen(), self.open_ai_settings()))
@@ -462,6 +473,22 @@ class MainWindow(QMainWindow):
         hl.addWidget(card)
         show_if(host, self.settings.ai_mode == "ollama" and not self.settings.seen_ai_news)
         return host
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show) and obj in self._columns:
+            self._fit_news()
+        return super().eventFilter(obj, ev)
+
+    def _fit_news(self):
+        """Karta „Nowość” ma tę samą szerokość co kolumna strony pod nią (i baner na jej górze)."""
+        if self.news.isHidden():
+            return
+        left = right = 16
+        col = next((c for c in self._columns if c.isVisible()), None)
+        if col is not None:
+            left = max(0, col.mapTo(self.pages, QPoint(0, 0)).x())
+            right = max(0, self.pages.width() - left - col.width())
+        self._news_lay.setContentsMargins(left, 14, right, 0)
 
     def _news_seen(self):
         self.settings.seen_ai_news = True
@@ -810,8 +837,15 @@ class MainWindow(QMainWindow):
     def _recover(self):
         from ..recovery import find_and_repair
         from .widgets import run_async
-        lib = self.settings.library_path()
-        run_async(lambda: find_and_repair(lib), self._recovered)
+        lib, todo = self.settings.library_path(), self._interrupted
+
+        def in_use(folder: str) -> bool:
+            """Wykład, nad którym aplikacja właśnie pracuje – to nie jest przerwane zadanie."""
+            job = self.runner.lecture if self.runner.busy else None
+            rec = getattr(self.record.session, "lecture", None)
+            return any(x is not None and str(x.folder) == folder for x in (job, rec))
+        if todo:
+            run_async(lambda: find_and_repair(lib, todo, in_use), self._recovered)
 
     def _recovered(self, items):
         if not items:
@@ -824,9 +858,9 @@ class MainWindow(QMainWindow):
                 msg = (tr("Generowanie notatek dla „{title}” zostało przerwane (aplikacja się zamknęła).\n\nWygenerować "
                           "notatki teraz?", title=lec.meta.title))
             elif not r.ok:
-                QMessageBox.warning(self, "Przerwane nagranie",
-                                    f"Nagranie „{lec.meta.title}” zostało przerwane i nie udało się go w pełni "
-                                    f"odczytać.\n\n{r.message}")
+                QMessageBox.warning(self, tr("Przerwane nagranie"),
+                                    tr("Nagranie „{title}” zostało przerwane i nie udało się go w pełni odczytać.\n\n"
+                                       "{message}", title=lec.meta.title, message=r.message))
                 continue
             else:
                 msg = (tr("Aplikacja została zamknięta w trakcie nagrywania „{title}”.\n\nNagranie ({fmt_time}) zostało "

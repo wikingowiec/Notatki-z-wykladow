@@ -3,17 +3,18 @@ from __future__ import annotations
 
 import threading
 
-from PySide6.QtCore import QPointF, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QPointF, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QFrame, QHBoxLayout, QLineEdit, QMessageBox,
                                QProgressBar, QPushButton, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
 from ..config import log_path
-from ..ai import ai_label, ai_mode, reset_cache, role_models
-from ..ai.registry import ollama_backend
+from ..ai import ai_mode, reset_cache, role_models
+from ..ai.registry import ollama_backend, provider_name
 from .ai_setup import (AiModeChooser, BuiltinPanel, BuiltinTask, CloudPanel, apply_profile, current_profile, hw_report,
                        set_profile_mode)
-from .controls import GroupSection, SegmentedControl, StatusDot, ToggleSwitch, hbox, label, show_if
+from .controls import (GroupSection, SegmentedControl, StatusDot, ToggleSwitch, editable_combo, hbox, label,
+                       later, show_if)
 from .record_tab import _centered
 from . import tokens as TK
 from .. import perf
@@ -194,9 +195,7 @@ class SettingsTab(QWidget):
         self.ai_text.setOpenExternalLinks(True)
         b_ai = QPushButton(tr("Odśwież"))
         b_ai.clicked.connect(self.check_ollama)
-        self.model = QComboBox()
-        self.model.setEditable(True)
-        self.model.setMinimumWidth(220)
+        self.model = editable_combo()
         self.btn_pull = QPushButton(tr("Pobierz"))
         self.btn_pull.clicked.connect(lambda: self._pull(self.model))
         self.pull_bar = QProgressBar()
@@ -205,16 +204,12 @@ class SettingsTab(QWidget):
         self.pull_bar.hide()
         self.ctx = combo([(8192, tr("8 tys. tokenów")), (16384, tr("16 tys. tokenów")), (32768, tr("32 tys. tokenów"))],
                          self.s.ollama_ctx, 200)
-        self.live_model = QComboBox()
-        self.live_model.setEditable(True)
-        self.live_model.setMinimumWidth(220)
+        self.live_model = editable_combo()
         self.btn_pull_live = QPushButton(tr("Pobierz"))
         self.btn_pull_live.clicked.connect(lambda: self._pull(self.live_model))
         self.url = QLineEdit(self.s.ollama_url)
         self.url.setMinimumWidth(260)
-        self.vision_model = QComboBox()
-        self.vision_model.setEditable(True)
-        self.vision_model.setMinimumWidth(260)
+        self.vision_model = editable_combo()
         for m_, d_ in VISION_MODELS:
             self.vision_model.addItem(d_, m_)
         i_ = self.vision_model.findData(self.s.vision_model)
@@ -222,9 +217,11 @@ class SettingsTab(QWidget):
             self.vision_model.setCurrentIndex(i_)
         else:
             self.vision_model.setEditText(self.s.vision_model)
-        g = GroupSection("Ollama", tr("Notatki tworzy lokalny model w programie Ollama – bez internetu i bez opłat. "
+        g = GroupSection("Ollama", tr("Notatki tworzy model w programie Ollama na tym komputerze – bez internetu i bez opłat. "
                                       "Polecane: ") + "; ".join(d for _m, d in RECOMMENDED_MODELS) + ".")
-        g.add_row(tr("Stan"), hbox(self.ai_dot, self.ai_text, b_ai, spacing=8), stretch=True)
+        state = hbox(self.ai_dot, self.ai_text, b_ai, spacing=8)
+        state.layout().setStretch(1, 1)                 # rozciąga się tekst, a nie przycisk
+        g.add_row(tr("Stan"), state, stretch=True)
         self.model_row = g.add_row(tr("Model notatek (po wykładzie)"), hbox(self.model, self.btn_pull, spacing=6),
                                    tr("Mocniejszy model – pełna notatka, podsumowanie, fiszki, pytania i egzaminy."))
         lm = g.add_row(tr("Model na żywo (w trakcie)"), hbox(self.live_model, self.btn_pull_live, spacing=6),
@@ -241,7 +238,7 @@ class SettingsTab(QWidget):
 
         # ---------------- Wydajność ----------------
         from .controls import AdaptiveBox
-        from .profile_card import ProfileCard
+        from .profile_card import ProfileCard, same_titles
         gp = GroupSection(tr("Wydajność"), tr("Profil dobiera modele i tryby pracy do mocy komputera. Pojedyncze ustawienia "
                                        "możesz potem zmieniać niżej – wtedy profil zmienia się na „Własne”."))
         b_hw = QPushButton(tr("Sprawdź ponownie"))
@@ -256,6 +253,7 @@ class SettingsTab(QWidget):
             c.clicked.connect(self._profile_clicked)
             pcards.add(c, 1)
             self.profile_cards[k] = c
+        same_titles(self.profile_cards.values())
         pw = QWidget()
         pl = QVBoxLayout(pw)
         pl.setContentsMargins(16, 16, 16, 12)
@@ -387,7 +385,7 @@ class SettingsTab(QWidget):
         self.chunk.setSuffix(" s")
         self.chunk.setValue(int(self.s.live_chunk_seconds))
         self.gpu_dot = StatusDot("gray")
-        self.gpu_text = label(tr("Nie sprawdzono"), "secondary")
+        self.gpu_text = label(tr("Nie sprawdzono"), "secondary", wrap=True)
         b_gpu = QPushButton(tr("Sprawdź"))
         b_gpu.clicked.connect(self._check_gpu)
         g = GroupSection(tr("Transkrypcja"), tr("Rozpoznawanie mowy (Whisper) działa lokalnie na komputerze."))
@@ -401,7 +399,9 @@ class SettingsTab(QWidget):
         if LIVE_RECORDING:
             g.add_row(tr("Fragment na żywo co"), self.chunk, tr("Co ile sekund dopisywać tekst podczas wykładu."))
         if not IS_MAC:          # CUDA – tylko karty NVIDIA (Windows)
-            g.add_row(tr("Karta graficzna"), hbox(self.gpu_dot, self.gpu_text, b_gpu, spacing=8))
+            gpu = hbox(self.gpu_dot, self.gpu_text, b_gpu, spacing=8)
+            gpu.layout().setStretch(1, 1)
+            g.add_row(tr("Karta graficzna"), gpu, stretch=True)
         v.addWidget(g)
 
         # ---------------- Slajdy ----------------
@@ -523,8 +523,8 @@ class SettingsTab(QWidget):
         self._update_profiles()
         self._show_mode()
         self.builtin_panel.refresh()
-        QTimer.singleShot(400, self.check_ollama)
-        QTimer.singleShot(200, lambda: self._detect_hw(False))
+        later(self, 400, self.check_ollama)
+        later(self, 200, lambda: self._detect_hw(False))
 
     # ------------------------------------------------------------------ tryb AI
     def show_ai(self, view: str = ""):
@@ -559,7 +559,7 @@ class SettingsTab(QWidget):
             size = gb(sum(i.size for i in self.builtin_panel.missing()))
             if QMessageBox.question(self, tr("Zmiana AI"),
                                     tr("AI na tym komputerze trzeba najpierw pobrać ({size}). Pobrać teraz w tle? Do tego "
-                                       "czasu notatki poczekają.", size=size)) == QMessageBox.StandardButton.Yes:
+                                       "czasu nowe notatki nie powstaną.", size=size)) == QMessageBox.StandardButton.Yes:
                 self.builtin_panel.task.start()
         old = ai_mode(self.s)
         self.s.ai_mode = mode
@@ -618,7 +618,8 @@ class SettingsTab(QWidget):
         show_if(self.ollama_group, view == "ollama")
         show_if(self.pend, view != cur)
         if view != cur:
-            now = tr("Teraz działa – {mode}.", mode=ai_label(self.s))
+            now = {"builtin": tr("Teraz notatki pisze AI na tym komputerze."), "ollama": tr("Teraz notatki pisze Ollama."),
+                   "cloud": tr("Teraz notatki pisze AI w chmurze ({name}).", name=provider_name(self.s))}[cur]
             self.pend_text.setText(now + " " + {
                 "builtin": tr("Przełączy się samo, gdy modele będą pobrane."),
                 "cloud": tr("Przełączy się samo, gdy zalogujesz się albo dodasz klucz.")}.get(view, ""))
@@ -637,7 +638,7 @@ class SettingsTab(QWidget):
                                                          else tr("Dodaje ok. 5 s na slajd po wykładzie.")))
         self.about_text.setText(self._about_html())
         for c in self.profile_cards.values():
-            set_profile_mode(c, cur)
+            set_profile_mode(c, cur, self.hw)
 
     @staticmethod
     def _style_combos(w: QWidget):
@@ -712,7 +713,8 @@ class SettingsTab(QWidget):
 
     def _about_html(self) -> str:
         from .. import version
-        where = tr("Nagrania zostają na Twoim komputerze. Tekst notatek i slajdy trafiają do wybranej firmy AI.") \
+        where = tr("Nagrania zostają na Twoim komputerze. Do wybranej firmy AI trafiają: transkrypcja, notatki, pytania i – jeśli "
+                   "pozwalasz – obrazy slajdów.") \
             if ai_mode(self.s) == "cloud" else \
             tr("Wszystko działa lokalnie: nagrania, notatki i fiszki nie opuszczają Twojego komputera.")
         return tr("Aplikacja stworzona przez <b>{author}</b> wyłącznie w celach osobistych – do własnej nauki. "
@@ -857,8 +859,8 @@ class SettingsTab(QWidget):
         self.btn_pull_live.setEnabled(state != "down" and not has(live))
         if state == "down":
             self.ai_dot.set("red")
-            self.ai_text.setText(tr("Ollama nie działa. Zainstaluj ją (<a href='https://ollama.com/download'>ollama.com</a>) "
-                                 "albo uruchom install.bat."))
+            self.ai_text.setText(tr("Ollama nie działa. Uruchom ją (np. przyciskiem „Uruchom Ollamę” na ekranie „Nowa notatka”) "
+                                    "albo zainstaluj ze strony <a href='https://ollama.com/download'>ollama.com</a>."))
         elif has(main) and has(live):
             self.ai_dot.set("green")
             self.ai_text.setText(tr("Gotowe – oba modele są pobrane."))
@@ -899,7 +901,7 @@ class SettingsTab(QWidget):
         self._pulling_many = False
         self.btn_get.setEnabled(True)
         if not ok:
-            QMessageBox.warning(self, "Pobieranie modelu", msg)
+            QMessageBox.warning(self, tr("Pobieranie modelu"), msg)
         self.check_ollama()
         self._check_whisper()
 
@@ -1075,7 +1077,10 @@ class SettingsTab(QWidget):
                 if cuda_available():
                     self.gpu_result.emit("green", tr("Działa – transkrypcja na karcie graficznej."))
                 elif n > 0:
-                    self.gpu_result.emit("orange", tr("Brak bibliotek CUDA – uruchom ponownie install.bat."))
+                    self.gpu_result.emit("orange", tr("Brakuje bibliotek karty graficznej (CUDA). Odinstaluj aplikację i "
+                                                      "zainstaluj ją ponownie z Microsoft Store.") if IS_STORE else
+                                         tr("Brakuje bibliotek karty graficznej (CUDA). Zamknij aplikację i uruchom "
+                                            "„Wykłady.exe --setup” – instalator je dogra."))
                 else:
                     self.gpu_result.emit("red", tr("Nie wykryto karty NVIDIA – użyty zostanie procesor."))
             except Exception as e:  # noqa: BLE001

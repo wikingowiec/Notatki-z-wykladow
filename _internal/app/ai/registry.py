@@ -10,6 +10,7 @@ import logging
 import threading
 from dataclasses import dataclass
 
+from .. import system
 from ..i18n import tr
 from .base import LLMBackend, LLMError
 
@@ -39,6 +40,20 @@ class LLMChoice:
     label: str               # do pokazania, np. „Ollama · bielik-11b-v3.0-instruct”
 
 
+# Logowanie kontem ChatGPT w paczce z Microsoft Store: warunki OpenAI nie rozstrzygają, czy wolno je oferować w aplikacji
+# rozprowadzanej przez sklepy. Dopóki OpenAI tego nie potwierdzi – wyłączone. Po potwierdzeniu: True (to jedyne miejsce).
+CHATGPT_IN_STORE = False
+
+
+def chatgpt_login_allowed() -> bool:
+    """Czy w tej wersji aplikacji można używać dostawcy „chatgpt” (wersja z GitHuba – zawsze)."""
+    return CHATGPT_IN_STORE or not system.IS_STORE
+
+
+def default_provider() -> str:
+    return "chatgpt" if chatgpt_login_allowed() else "openrouter"
+
+
 _cache: dict[tuple, LLMBackend] = {}
 _lock = threading.Lock()
 _logged: set[str] = set()       # brak silnika logujemy raz (baner pyta często)
@@ -51,7 +66,7 @@ def ai_mode(settings) -> str:
 
 
 def _provider(settings) -> str:
-    return getattr(settings, "cloud_provider", "") or "chatgpt"
+    return getattr(settings, "cloud_provider", "") or default_provider()
 
 
 def _cache_key(settings) -> tuple:
@@ -92,7 +107,7 @@ def _make(settings, mode: str) -> LLMBackend:
         if mode not in _logged:
             _logged.add(mode)
             log.warning("AI (%s) niedostępne: %s", mode, e)
-        raise LLMError(tr("AI wbudowane w aplikację nie jest jeszcze dostępne w tej wersji.") if mode == "builtin" else
+        raise LLMError(tr("AI na tym komputerze nie jest jeszcze dostępne w tej wersji.") if mode == "builtin" else
                        tr("AI w chmurze nie jest jeszcze dostępne w tej wersji.")) from e
 
 
@@ -164,12 +179,16 @@ def role_models(settings, roles) -> list[tuple[str, str]]:
     return out
 
 
+def provider_name(settings) -> str:
+    """Nazwa dostawcy z ustawień do pokazania: „ChatGPT”, „OpenRouter”, „własny adres”…"""
+    return _PROVIDERS.get(_provider(settings)) or tr("własny adres")
+
+
 def ai_label(settings) -> str:
     """Krótki opis trybu dla interfejsu."""
     mode = ai_mode(settings)
     if mode == "builtin":
         return tr("AI: na tym komputerze")
     if mode == "cloud":
-        p = _provider(settings)
-        return tr("AI: chmura ({name})", name=_PROVIDERS.get(p) or tr("własny adres"))
+        return tr("AI: chmura ({name})", name=provider_name(settings))
     return tr("AI: Ollama")

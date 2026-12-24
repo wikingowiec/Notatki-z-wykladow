@@ -167,7 +167,7 @@
       <li><b>OpenRouter</b> (logowanie kontem OpenRouter) – OpenRouter oraz firma, której model tam wybierzesz
         (np. OpenAI, Anthropic, Google),</li>
       <li><b>Claude</b> (klucz API) – Anthropic,</li>
-      <li><b>Google Gemini</b> (klucz API z Google AI Studio) – Google. <b>W darmowym progu Gemini Google może
+      <li><b>Google Gemini</b> (klucz API z Google AI Studio) – Google. <b>W darmowej wersji Gemini Google może
         używać wysłanych treści do ulepszania swoich usług</b> – aplikacja przypomina o tym przy wyborze tego
         dostawcy,</li>
       <li><b>Własny adres</b> – serwer, którego adres sam wpiszesz (np. w sieci uczelni).</li>
@@ -232,9 +232,10 @@
       <li><b>Cofnięcie zgody na chmurę:</b> Ustawienia → AI → „Na tym komputerze”. Od tej chwili aplikacja niczego
         nie wysyła do dostawcy AI. Zmiana dostawcy wymaga nowej zgody.</li>
       <li><b>Wylogowanie:</b> Ustawienia → AI → „Wyloguj” (przy kluczu API: „Usuń”). Aplikacja usuwa dane dostępu
-        z magazynu haseł; przy koncie ChatGPT prosi też OpenAI o unieważnienie sesji. Identyfikator aplikacji nadany
-        przez OpenAI oraz nazwa i adres e-mail ostatnio używanego konta zostają w magazynie haseł (ułatwiają ponowne
-        logowanie) – usuwa je „Odinstaluj” w Ustawieniach. Dostęp aplikacji możesz
+        z magazynu haseł; przy koncie ChatGPT prosi też OpenAI o unieważnienie sesji. Nazwa i adres e-mail konta też są
+        wtedy usuwane. W magazynie haseł zostają tylko identyfikatory techniczne: aplikacji (nadany przez OpenAI, razem
+        z identyfikatorem konta, którego dotyczy) i tej instalacji – dzięki nim następne logowanie nie rejestruje
+        aplikacji od nowa. Usuwa je „Odinstaluj” w Ustawieniach. Dostęp aplikacji możesz
         dodatkowo odwołać w ustawieniach swojego konta u dostawcy (dla OpenRouter – usuwając klucz na stronie
         OpenRouter).</li>
       <li><b>Dane już wysłane do dostawcy</b> są u niego – ich usunięcia możesz żądać tylko od tej firmy, na jej zasadach.</li>
@@ -330,7 +331,7 @@
       <li><b>OpenRouter</b> (sign-in with your OpenRouter account) – OpenRouter and the company whose model you
         pick there (e.g. OpenAI, Anthropic, Google),</li>
       <li><b>Claude</b> (API key) – Anthropic,</li>
-      <li><b>Google Gemini</b> (API key from Google AI Studio) – Google. <b>On the Gemini free tier, Google may use
+      <li><b>Google Gemini</b> (API key from Google AI Studio) – Google. <b>In the free version of Gemini, Google may use
         the content you send to improve its services</b> – the app reminds you of this when you pick this provider,</li>
       <li><b>Custom address</b> – the server whose address you enter yourself (e.g. on your university network).</li>
     </ul>
@@ -393,9 +394,11 @@
       <li><b>Withdraw consent to cloud AI:</b> Settings → AI → “On this computer”. From then on the app sends
         nothing to the AI provider. Changing the provider requires a new confirmation.</li>
       <li><b>Sign out:</b> Settings → AI → “Sign out” (for an API key: “Remove”). The app deletes the credentials
-        from the password store; for a ChatGPT account it also asks OpenAI to revoke the session. The app
-        identifier issued by OpenAI and the name and e-mail address of the last used account stay in the password
-        store (they make signing in again easier) – “Uninstall” in Settings removes them. You can
+        from the password store; for a ChatGPT account it also asks OpenAI to revoke the session. The account's
+        name and e-mail address are deleted as well. Only technical identifiers stay in the password store: the app
+        identifier issued by OpenAI (with the identifier of the account it belongs to) and the identifier of this
+        installation, so that signing in again does not register the app a second time. “Uninstall” in Settings
+        removes them. You can
         additionally revoke the app's access in your account settings with the provider (for OpenRouter – by
         deleting the key on the OpenRouter website).</li>
       <li><b>Data already sent to a provider</b> is held by that provider – you can request its deletion only from

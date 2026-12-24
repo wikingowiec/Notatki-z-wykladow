@@ -15,7 +15,7 @@
   <img alt="Polski i angielski" src="https://img.shields.io/badge/j%C4%99zyk-PL%20%7C%20EN-DCE8E0">
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3B5BA5">
   <img alt="Qt 6" src="https://img.shields.io/badge/UI-PySide6%20(Qt%206)-86569A">
-  <img alt="AI na komputerze albo w chmurze" src="https://img.shields.io/badge/AI-na%20komputerze%20albo%20w%20chmurze-B4553A">
+  <img alt="AI na tym komputerze albo w chmurze" src="https://img.shields.io/badge/AI-na%20tym%20komputerze%20albo%20w%20chmurze-B4553A">
 </p>
 
 <p align="center">
@@ -76,7 +76,7 @@
 
 1. Wejdź na **[stronę pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/)** i kliknij **Pobierz na Windows** (albo weź plik `Wyklady-…-Windows.zip` z zakładki **[Releases](https://github.com/wikingowiec/Notatki-z-wykladow/releases/latest)**). Rozpakuj go w stałym miejscu, np. `C:\Wykłady`.
 2. Uruchom **`Wykłady.exe`**. To jedyny plik, którego używasz – folder `_internal` zawiera resztę programu.
-3. Przy pierwszym uruchomieniu aplikacja sprawdzi komputer i zapyta, **jak ma działać AI**: *Na tym komputerze* albo *W chmurze* (podpowie, co pasuje do Twojego sprzętu – zobacz [niżej](#ai-na-komputerze-albo-w-chmurze)). Potem zaproponuje **profil** (Lekki / Zrównoważony / Pełna moc), a **ekran z notesem** sam pobierze wszystko, co potrzebne: biblioteki, model mowy Whisper i – przy AI na komputerze – silnik i modele AI. Razem to ok. 7–24 GB przy AI na komputerze albo ok. 2–6 GB przy AI w chmurze. Potem notes się zamyka, otwiera się aplikacja, a na pulpicie pojawia się skrót.
+3. Przy pierwszym uruchomieniu aplikacja sprawdzi komputer i zapyta, **jak ma działać AI**: *Na tym komputerze* albo *W chmurze* (podpowie, co pasuje do Twojego sprzętu – zobacz [niżej](#ai-na-tym-komputerze-albo-w-chmurze)). Potem zaproponuje **profil** (Lekki / Zrównoważony / Pełna moc), a **ekran z notesem** sam pobierze wszystko, co potrzebne: biblioteki, model mowy Whisper i – przy AI na tym komputerze – silnik i modele AI. Razem to ok. 7–24 GB przy AI na tym komputerze albo ok. 2–6 GB przy AI w chmurze. Potem notes się zamyka, otwiera się aplikacja, a na pulpicie pojawia się skrót.
 
 > **„System Windows ochronił ten komputer”** – `Wykłady.exe` nie ma płatnego podpisu. Kliknij **Więcej informacji → Uruchom mimo to** (jednorazowo).
 
@@ -86,11 +86,11 @@
 
 1. Pobierz `Wyklady-…-Mac.dmg` ze [strony pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/), otwórz go i przeciągnij **Wykłady** do **Aplikacji**.
 2. Za pierwszym razem: prawy przycisk na aplikacji → **Otwórz** (na macOS 15+: **Ustawienia systemowe → Prywatność i ochrona → Otwórz mimo to**). Aplikacja nie ma podpisu Apple.
-3. Małe okienko pobierze Pythona. Potem wybierasz, jak ma działać AI (na tym komputerze albo w chmurze), a ekran z notesem pobiera biblioteki, model mowy i – przy AI na komputerze – silnik i modele AI (ok. 7–15 GB, zależnie od pamięci Maca; przy AI w chmurze ok. 2–3 GB). Python, biblioteki, silnik i modele trafiają do `~/Library/Application Support/WykladyAI`, notatki do `Dokumenty/Wykłady`.
+3. Małe okienko pobierze Pythona. Potem wybierasz, jak ma działać AI (na tym komputerze albo w chmurze), a ekran z notesem pobiera biblioteki, model mowy i – przy AI na tym komputerze – silnik i modele AI (ok. 7–15 GB, zależnie od pamięci Maca; przy AI w chmurze ok. 2–3 GB). Python, biblioteki, silnik i modele trafiają do `~/Library/Application Support/WykladyAI`, notatki do `Dokumenty/Wykłady`.
 
 **Nagrywanie na żywo od macOS 14.4** – dźwięk wybranej aplikacji albo całego systemu (Core Audio, zapasowo ScreenCaptureKit), mikrofon i slajdy z ekranu lub okna (ScreenCaptureKit). Przy pierwszym nagrywaniu macOS pyta o zgody (mikrofon, dźwięk systemu, nagrywanie ekranu) – aplikacja wyjaśnia, po co, i otwiera właściwe miejsce w Ustawieniach systemowych. Na starszym macOS wykład dodajesz z pliku (Dyktafon, mp3, wideo, zdjęcia slajdów). Mowę rozpoznaje procesor (faster-whisper), lokalne modele AI liczy GPU przez pamięć wspólną (Metal), tekst ze slajdów czyta Apple Vision.
 
-## AI na komputerze albo w chmurze
+## AI na tym komputerze albo w chmurze
 
 Wybierasz przy instalacji, zmieniasz w **Ustawienia → AI**. Rozpoznawanie mowy (Whisper) zawsze działa na Twoim komputerze, a nagranie dźwięku nigdy go nie opuszcza.
 
@@ -107,7 +107,7 @@ Wybierasz przy instalacji, zmieniasz w **Ustawienia → AI**. Rozpoznawanie mowy
 
 - **ChatGPT** – logujesz się swoim kontem ChatGPT w przeglądarce; aplikacja korzysta z Twojego planu (wymaga Plus albo Pro), w ramach jego limitów.
 - **OpenRouter** – logujesz się kontem OpenRouter; jedno konto i wiele modeli (GPT, Claude, Gemini i inne), płatne za użycie.
-- **Klucz API** – Google Gemini (ma darmowy próg; w darmowym progu Google może używać wysłanych treści do ulepszania usług), OpenAI, Claude (Anthropic) albo własny adres zgodny z API OpenAI, np. serwer uczelni.
+- **Klucz API** – Google Gemini (ma darmową wersję; w darmowej wersji Google może używać wysłanych treści do ulepszania usług), OpenAI, Claude (Anthropic) albo własny adres zgodny z API OpenAI, np. serwer uczelni.
 
 Przed pierwszym wysłaniem czegokolwiek aplikacja pokazuje, co i do kogo trafi, i pyta o zgodę. Logowania i klucze są zapisane w magazynie haseł systemu (Menedżer poświadczeń Windows / Pęk kluczy macOS), nie w plikach aplikacji. Opłaty i limity nalicza dostawca, nie aplikacja. Szczegóły: [polityka prywatności](https://wikingowiec.github.io/Notatki-z-wykladow/prywatnosc.html).
 
@@ -161,7 +161,7 @@ Zainstaluj **Dysk Google na komputer**, a w **Ustawienia → Notatki na telefoni
 
 - Uruchom **`Wykłady.exe --debug`**, żeby zobaczyć komunikaty, albo otwórz log w **Ustawienia → Pomoc**.
 - `Wykłady.exe --setup` ponownie sprawdza i doinstalowuje biblioteki.
-- **Brak notatek:** baner na ekranie „Nowa notatka” mówi, czego brakuje (modele do pobrania, logowanie, brak internetu, wyczerpany limit) i ma przycisk naprawy. Nagrywać można zawsze – notatki zrobią się później.
+- **Brak notatek:** baner na ekranie „Nowa notatka” mówi, czego brakuje (modele do pobrania, logowanie, brak internetu, wyczerpany limit) i ma przycisk naprawy. Nagrywać można zawsze – notatki zrobisz później w bibliotece.
 - Więcej w [poradniku](docs/PORADNIK.md#gdy-coś-nie-działa).
 
 > Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć. Nagrania i notatki są do własnej nauki.

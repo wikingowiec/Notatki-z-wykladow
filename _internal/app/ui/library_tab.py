@@ -880,7 +880,7 @@ class LibraryTab(QWidget):
             progress = None
             if self._job_is_for(lec):
                 frac = getattr(self, "_job_frac", -1.0)
-                status = (f"AI {int(frac * 100)}%" if frac >= 0 else "AI pracuje", "blue")
+                status = (f"AI {int(frac * 100)}%" if frac >= 0 else tr("AI pracuje"), "blue")
                 progress = frac
             elif m.status == "nagrywanie":
                 status = (tr("Nagrywanie"), "red")
@@ -965,7 +965,7 @@ class LibraryTab(QWidget):
         n_topics = len(sections_of(lec.read_text(lec.notes_path))) if has_notes else 0
         n_cards, due = card_stats(lec)
         if busy_here:
-            self.pill.set("AI pracuje", "blue")
+            self.pill.set(tr("AI pracuje"), "blue")
         elif m.status == WAITING:
             why = wait_reason(m.ai_wait)
             self.pill.set(tr("Czeka na AI") + (f" – {why}" if why else ""), "orange")
@@ -1608,8 +1608,8 @@ class LibraryTab(QWidget):
             except OSError:
                 pass
         if not lec.load_segments() and not lec.load_slides().get("slides"):
-            QMessageBox.warning(self, "Notatki", "Ten wykład nie ma jeszcze transkrypcji. "
-                                                 "Użyj „Więcej → Transkrybuj ponownie z nagrania”.")
+            QMessageBox.warning(self, tr("Notatki"), tr("Ten wykład nie ma jeszcze transkrypcji. Użyj „Więcej → Transkrybuj "
+                                                          "ponownie z nagrania”."))
             return
         if notes_language is not None and notes_language != (lec.meta.notes_language or ""):
             lec.meta.notes_language = notes_language
@@ -1697,7 +1697,7 @@ class LibraryTab(QWidget):
                 it = self.list.item(i)
                 if it.data(Qt.ItemDataRole.UserRole) == str(lec.folder):
                     d = dict(it.data(LectureDelegate.ROLE) or {})
-                    d["pill"] = (f"AI {int(frac * 100)}%" if frac >= 0 else "AI pracuje", "blue")
+                    d["pill"] = (f"AI {int(frac * 100)}%" if frac >= 0 else tr("AI pracuje"), "blue")
                     d["progress"] = frac
                     it.setData(LectureDelegate.ROLE, d)
                     break
@@ -1752,7 +1752,7 @@ class LibraryTab(QWidget):
         if not ok and lecture is not None and Lecture(lecture.folder).meta.status == WAITING:
             return                      # powód i „Spróbuj ponownie” są przy wykładzie – bez okna z błędem
         if not ok and "anulowano" not in msg:
-            QMessageBox.warning(self, "Nie udało się", msg)
+            QMessageBox.warning(self, tr("Nie udało się"), msg)
 
     # ------------------------------------------------------------------ akcje
     def open_folder(self):

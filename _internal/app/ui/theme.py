@@ -97,6 +97,8 @@ class Tokens:
         self.green, self.green_soft = d["ok"], d["okSoft"]
         self.orange, self.orange_soft = d["streak"], d["wazBg"]
         self.highlight, self.highlight_soft = d["markLine"], d["mark"]
+        # ostrzeżenie niekrytyczne (np. brak internetu): żółty zakreślacz motywu, wyraźnie inny niż czerwony błąd
+        self.warn, self.warn_soft = d["markLine"], mix(d["surface"], d["mark"], 0.45 if dark else 0.55)
         self.shadow = d["shadow"]
         self.track = mix(d["surface2"], d["line"], 0.75)
         self.subjects = TK.SUBJECTS_DARK if dark else TK.SUBJECTS_LIGHT
@@ -512,11 +514,13 @@ QFrame#card {{ background: {t.surface}; border-radius: {R['xl']}px; border: 1px 
 QFrame#banner {{ background: {t.accent_soft}; border-radius: {R['md']}px; border: none; }}
 QFrame#warnBanner {{ background: {t.highlight_soft}; border-radius: {R['md']}px; border: none; }}
 QFrame#healthBanner {{ background: {t.wazBg}; border-radius: {R['md']}px; border: none; border-left: 4px solid {t.wazBar}; }}
+QFrame#healthBanner[level="warn"] {{ background: {t.warn_soft}; border-left: 4px solid {t.warn}; }}
 QFrame#problemCard {{ background: {t.surface}; border-radius: {R['lg']}px; border: 1px solid {t.separator};
-    border-left: 4px solid {t.wazBar}; }}
+    border-left: 4px solid {t.warn}; }}
 QFrame#problemCard[crit="true"] {{ border-left: 4px solid {t.red}; }}
 QFrame#problemItem {{ background: {t.surface2}; border-radius: {R['md']}px; border: none; }}
-QLabel#warnTitle {{ color: {t.wazText}; font-weight: 600; }}
+QLabel#warnTitle {{ color: {t.text}; font-weight: 600; }}
+QLabel#warnTitle[level="crit"] {{ color: {t.wazText}; }}
 QLabel#errTitle {{ color: {t.red_text}; font-weight: 600; }}
 QFrame#recBar {{ background: {t.surface}; border-radius: {R['lg']}px; border: 1px solid {t.separator}; }}
 QFrame#pane {{ background: {t.surface}; border-radius: {R['lg']}px; border: 1px solid {t.separator}; }}
@@ -534,6 +538,8 @@ QLineEdit#search:focus {{ border: 2px solid {focus_ring}; padding: 0 9px 0 33px;
 QLineEdit#bare, QComboBox#bare {{ background: transparent; border: none; padding: 4px 0; min-height: 0; }}
 QLineEdit#askInput {{ border-radius: {R['md']}px; padding: 0 14px; min-height: 42px; font-size: 10.75pt; }}
 QLineEdit#askInput:focus {{ padding: 0 13px; }}
+QLineEdit#comboEdit, QLineEdit#comboEdit:hover, QLineEdit#comboEdit:focus, QLineEdit#comboEdit:disabled {{
+    background: transparent; border: none; padding: 0; min-height: 0; }}
 QComboBox {{ combobox-popup: 0; }}
 QComboBox::drop-down {{ border: none; width: 28px; }}
 QComboBox::down-arrow {{ {arrow_css} margin-right: 8px; }}

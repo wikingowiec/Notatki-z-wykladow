@@ -17,6 +17,11 @@ def _appdata_dir() -> Path:
     return data_dir()
 
 
+def _default_provider() -> str:
+    from .ai.registry import default_provider          # wersja ze Store nie ma logowania kontem ChatGPT
+    return default_provider()
+
+
 def _default_library() -> str:
     docs = Path.home() / "Documents"
     if not docs.exists():
@@ -57,10 +62,11 @@ class Settings:
     # Istniejący settings.json bez tego pola → "ollama" (patrz load) – obecnym użytkownikom nic się nie zmienia.
     ai_mode: str = "builtin"
     # AI w chmurze (klucze i tokeny NIGDY tutaj – są w magazynie haseł systemu)
-    cloud_provider: str = "chatgpt"          # chatgpt / openrouter / openai / anthropic / gemini / custom
+    cloud_provider: str = field(default_factory=_default_provider)   # chatgpt / openrouter / openai / anthropic / gemini / custom
     cloud_model: str = ""                    # model dokładny ("" = zalecany dla dostawcy)
     cloud_model_fast: str = ""               # model szybki: na żywo, „Szybciej” ("" = zalecany)
     cloud_base_url: str = ""                 # adres API zgodnego z OpenAI (tylko "custom")
+    cloud_http_ok: str = ""                  # adres http://… spoza sieci lokalnej, na który użytkownik się zgodził
     cloud_send_images: bool = True           # wysyłaj obrazy slajdów do opisania
     cloud_consent: str = ""                  # data zgody na wysyłanie tekstu do chmury ("" = brak zgody)
     # AI wbudowane ("" = domyślne z katalogu modeli)
@@ -128,6 +134,9 @@ class Settings:
             # uszkodzony plik (np. zapis przerwany wyłączeniem komputera): nie przełączaj po cichu na Ollamę kogoś,
             # kto wybrał inne AI
             s.ai_mode = _known_ai_mode(raw, "ollama")
+        if s.cloud_provider == "chatgpt" and _default_provider() != "chatgpt":
+            # dostawca niedostępny w tej wersji: zgoda i modele dotyczyły innej firmy, więc nie przechodzą na następną
+            s.cloud_provider, s.cloud_model, s.cloud_model_fast, s.cloud_consent = _default_provider(), "", "", ""
         return s
 
     def save(self) -> None:
