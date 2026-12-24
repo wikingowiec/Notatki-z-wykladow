@@ -125,10 +125,13 @@ class ChatGPTNotice(_FitDialog):
         v = QVBoxLayout(self)
         v.setContentsMargins(26, 24, 26, 20)
         v.setSpacing(10)
-        v.addWidget(label("You're using your ChatGPT plan", "title2", wrap=True))
+        v.addWidget(label("You’re using your ChatGPT plan", "title2", wrap=True))
+        # treść z wytycznych OpenAI – bez tłumaczenia; niżej to samo po ludzku, w języku aplikacji
+        v.addWidget(label("Eligible usage in this app uses your ChatGPT plan. Manage usage in your ChatGPT settings.",
+                          "secondary", wrap=True))
         v.addWidget(label(tr("Notatki, fiszki i odpowiedzi na pytania korzystają teraz z Twojego planu ChatGPT i z jego "
                              "limitów. Zużycie sprawdzisz w ustawieniach ChatGPT – link „Manage usage” jest też "
-                             "w Ustawieniach aplikacji."), "secondary", wrap=True))
+                             "w Ustawieniach aplikacji."), "footnote", wrap=True))
         ok = QPushButton("Got it")
         ok.setObjectName("primary")
         ok.setMinimumWidth(120)

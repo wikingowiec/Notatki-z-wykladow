@@ -1,5 +1,52 @@
 # Poradnik
 
+## Instalacja
+1. **Windows:** pobierz plik `.zip` ze [strony pobierania](https://wikingowiec.github.io/Notatki-z-wykladow/), rozpakuj go w stałym miejscu (np. `C:\Wykłady`) i uruchom **`Wykłady.exe`**. Przy komunikacie „System Windows ochronił ten komputer” kliknij **Więcej informacji → Uruchom mimo to**.
+   **Mac (M1–M4):** otwórz plik `.dmg`, przeciągnij **Wykłady** do **Aplikacji**, a za pierwszym razem otwórz prawym przyciskiem → **Otwórz** (na macOS 15+: Ustawienia systemowe → Prywatność i ochrona → **Otwórz mimo to**).
+2. Na ekranie **„Jak ma działać AI?”** wybierz **Na tym komputerze** albo **W chmurze**. Aplikacja sprawdza sprzęt i oznacza polecaną opcję; przy każdej widać, ile się pobierze. Opis obu opcji jest [niżej](#ai-na-komputerze-albo-w-chmurze).
+3. Przy **chmurze**: wybierz dostawcę i zaloguj się albo wklej klucz. Możesz też kliknąć **„Zaloguję się później”** – aplikacja będzie nagrywać i robić transkrypcję, a notatki poczekają.
+4. Wybierz **profil** (Lekki / Zrównoważony / Pełna moc) – polecany jest zaznaczony – i kliknij **Zainstaluj**.
+5. **Ekran z notesem** pobiera biblioteki, model mowy i (przy AI na komputerze) silnik i modele AI. To może potrwać od kilkunastu minut do godziny; w tym czasie możesz korzystać z komputera. Jeśli zabraknie miejsca albo internetu, kliknij **„Dokończ później”** / **„Otwórz aplikację”** – nagrywać możesz od razu, a modele AI pobierzesz jednym kliknięciem na ekranie „Nowa notatka” albo w Ustawienia → AI.
+
+Niczego więcej nie instalujesz – osobny program Ollama nie jest już potrzebny.
+
+## AI na komputerze albo w chmurze
+AI pisze notatki, fiszki i egzaminy i odpowiada na pytania. **Mowę na tekst zawsze zamienia Twój komputer**, a nagranie dźwięku nigdy go nie opuszcza. Wybór zmienisz w każdej chwili: **Ustawienia → AI** (albo kliknij plakietkę „AI: …” na ekranie „Nowa notatka”).
+
+### Na tym komputerze
+- Aplikacja sama pobiera silnik AI i modele do własnego folderu: **Bielik 11B** (notatki po wykładzie), **Bielik 4.5B** (lżejszy – notatki na żywo, profil Lekki) i **Qwen3-VL** (opisy slajdów).
+- Prywatnie, bez internetu i za darmo – notatki i slajdy nie opuszczają komputera. Internet jest potrzebny tylko do pobrania.
+- Najlepiej działa z kartą NVIDIA (8 GB pamięci lub więcej) albo na Macu z 16 GB pamięci. Na słabszym komputerze notatki z wykładu mogą powstawać godzinę albo dłużej – wtedy lepsza będzie chmura.
+- **Ustawienia → AI → Modele na tym komputerze:** przycisk **Pobierz** (pobieranie idzie w tle, można je przerwać i wznowić), wybór modelu notatek, modelu na żywo i modelu do slajdów oraz **Usuń pobrane modele**.
+
+### W chmurze
+Notatki pisze AI firmy, którą wybierzesz. Dostawcy:
+
+| Dostawca | Jak się łączysz | Koszt |
+|---|---|---|
+| **ChatGPT** | Przycisk „Continue with ChatGPT” otwiera stronę logowania w przeglądarce. | Wymaga planu ChatGPT Plus albo Pro; bez dodatkowych opłat, w ramach limitów planu. |
+| **OpenRouter** | Logowanie kontem OpenRouter w przeglądarce. Jedno konto, wiele modeli (GPT, Claude, Gemini i inne). | Płatne za użycie – doładowujesz konto dowolną kwotą. |
+| **Google Gemini** | Klucz z Google AI Studio. | Ma darmowy próg. W darmowym progu Google może używać wysłanych treści do ulepszania usług. |
+| **OpenAI** | Klucz API OpenAI (osobny od planu ChatGPT). | Płatne za użycie. |
+| **Claude (Anthropic)** | Klucz API Anthropic (osobny od planu Claude). | Płatne za użycie. |
+| **Własny adres** | Dowolny serwer zgodny z API OpenAI, np. w sieci uczelni. Klucz jest opcjonalny. | Zależy od serwera. |
+
+- **Logowanie** odbywa się w przeglądarce. Jeśli po zalogowaniu strona się nie otwiera, skopiuj jej adres z paska przeglądarki i wklej w aplikacji (pole „Wklej adres z przeglądarki”).
+- **Zgoda.** Zanim cokolwiek zostanie wysłane, zobaczysz okno **„Włączyć AI w chmurze?”**: co jest wysyłane (tekst transkrypcji, notatki, Twoje pytania i obrazy slajdów), do kogo i czego aplikacja nie wysyła (nagrania dźwięku). Bez „Rozumiem, włącz” nic nie wychodzi z komputera.
+- **Praca w tle.** W chmurze aplikacja wysyła dane także wtedy, gdy nic nie klikasz: przy notatkach na żywo i automatycznych notatkach po nagraniu. Przy ChatGPT zużywa to limit Twojego planu.
+- **Opcje** (Ustawienia → AI): **Model dokładny** (notatki, pytania, egzaminy, opisy slajdów), **Model szybki** (notatki na żywo, szybkie egzaminy) – zostaw „Zalecany”, jeśli nie masz powodu zmieniać; **Wysyłaj obrazy slajdów** (wyłączone = wysyłany jest tylko tekst); **Sprawdź połączenie** (jedno krótkie zapytanie bez Twoich danych).
+- **Zużycie i koszty** nalicza dostawca. Przy wykładzie zobaczysz, ile tokenów poszło na notatki; link do strony konta („Manage usage” przy ChatGPT) jest w Ustawienia → AI.
+- **Wylogowanie:** Ustawienia → AI → **Wyloguj** (przy kluczu: **Usuń**). Logowania i klucze są zapisane w magazynie haseł systemu, nie w plikach aplikacji.
+
+**Gdy nie ma internetu albo skończył się limit:** nagrywanie i transkrypcja działają normalnie. Na ekranie „Nowa notatka” pojawia się baner (np. „Brak internetu – nagrywać możesz, notatki zrobią się później”), a wykład w bibliotece dostaje stan **„Czeka na AI”** z powodem. Gdy przeszkoda zniknie, otwórz wykład i kliknij **Spróbuj ponownie** – gotowe części nie robią się drugi raz. Notatki na żywo wstrzymują się i wracają same.
+
+### Ollama (dla zaawansowanych)
+Jeśli używasz aplikacji od wersji 2.3 lub starszej, po aktualizacji nic się nie zmienia – notatki dalej pisze Twoja Ollama, a u góry pojawi się karta **„Nowość: AI wbudowane w aplikację albo w chmurze”** z przyciskami „Zobacz opcje” i „Zostaję przy obecnym”. Przy nowej instalacji Ollamę wybierzesz przyciskiem **„Mam już Ollamę – użyj jej”** (w instalatorze widać go, gdy aplikacja wykryje Ollamę; jest też w Ustawienia → AI). Ollamę instalujesz i aktualizujesz wtedy samodzielnie ze strony ollama.com.
+
+### Przełączanie
+W Ustawienia → AI kliknij drugą kartę. Dopóki nowy wybór nie jest gotowy (modele niepobrane albo brak logowania), aplikacja pracuje po staremu i pokazuje pasek „Teraz działa – …”; przełączy się sama, gdy wszystko będzie gotowe. Notatki zrobione wcześniej zostają bez zmian; **Generuj ponownie** tworzy je od nowa aktualnym AI.
+
+## Okno aplikacji
 Po lewej jest pasek boczny:
 
 | Pasek boczny | Co tam jest |
@@ -18,7 +65,7 @@ Każdy temat wykładu ma ten sam, czytelny układ:
 - kolorowe ramki: **Definicja**, **Wzór**, **Przykład**, **Ważne** (to, co prowadzący podkreślał),
 - pod każdym slajdem podpis, a gdy na slajdzie jest zdjęcie, schemat, wykres albo tabela, ramka **Na slajdzie** z opisem, co przedstawia.
 
-Opisy slajdów robi drugi lokalny model, który „widzi” obrazy (Qwen3-VL 8B, ok. 6 GB, pobiera się przy instalacji albo sam przy pierwszym użyciu). Przy okazji dokładniej odczytuje tekst i wzory ze slajdów. Dodaje ok. 5 s na slajd po wykładzie. Wyłączysz to w Ustawienia → Notatki AI → „Opisuj obrazy na slajdach”.
+Opisy slajdów robi model, który „widzi” obrazy. Przy AI na komputerze to Qwen3-VL (4B – ok. 3 GB, albo 8B – ok. 6 GB w profilu Pełna moc; pobiera się przy instalacji albo przyciskiem „Pobierz”). Przy AI w chmurze slajdy opisuje model dostawcy – tylko gdy włączona jest opcja „Wysyłaj obrazy slajdów”. Przy okazji model dokładniej odczytuje tekst i wzory ze slajdów. Lokalnie dodaje to kilka sekund na slajd po wykładzie. Wyłączysz to w Ustawienia → Notatki AI → „Opisuj obrazy na slajdach”.
 
 Starsze notatki dostaną nowy układ po kliknięciu **Generuj ponownie**. Eksport do HTML i PDF ma ten sam wygląd (HTML także w trybie ciemnym). W edycji notatki zakreślenie to `==tekst==`, a ramka to akapit zaczynający się od `> **Definicja:**` (albo Wzór, Przykład, Ważne).
 
@@ -84,7 +131,8 @@ Gdy przez 10 minut nic nie słychać (czas zmienisz w Ustawieniach) albo zamknie
 Gdy włączona jest opcja **„Notatki i pytania na żywo”** (w Opcjach przed nagraniem albo w Ustawieniach), AI pisze notatki **w trakcie wykładu**. Każdy zakończony fragment trafia do notatki po zmianie slajdu albo po kilku minutach mowy.
 - W widoku nagrywania przełączasz się między **Transkrypcja | Notatki | Zapytaj**.
 - **Zapytaj** działa już w trakcie wykładu. Źródłem są gotowe fragmenty notatek i transkrypcja ostatnich minut, a obowiązują te same zabezpieczenia przed zgadywaniem.
-- W trakcie wykładu pracuje **lżejszy model (Bielik 4.5B)**. Po kliknięciu „Zakończ” cała notatka powstaje od nowa **mocniejszym modelem (Bielik 11B)**, więc jest lepsza niż wersja na żywo. Oba modele wybierzesz w Ustawieniach.
+- W trakcie wykładu pracuje **lżejszy, szybszy model** (lokalnie Bielik 4.5B, w chmurze „Model szybki”), a po wykładzie **mocniejszy** (lokalnie Bielik 11B, w chmurze „Model dokładny”). Co dokładnie dzieje się po kliknięciu „Zakończ” – dopisanie reszty czy cała notatka od nowa – zależy od profilu (opis jest przy profilach w Ustawienia → Wydajność). Modele wybierzesz w Ustawienia → AI.
+- Przy AI w chmurze notatki na żywo wymagają internetu. Gdy go zabraknie, wstrzymują się („Nagranie trwa dalej, notatki wrócą same”), a nagranie i transkrypcja idą dalej.
 - Jeśli transkrypcja zacznie nie nadążać, wyłącz tę opcję albo wybierz Whisper `large-v3-turbo`.
 
 ## Przerwa w wykładzie: kontynuacja
@@ -146,7 +194,7 @@ Spacja pokazuje odpowiedź, **1** oznacza „umiem”, **2** oznacza „jeszcze 
 | Model Whisper | `large-v3` jest najdokładniejszy. `large-v3-turbo` jest szybszy i prawie tak samo dobry. |
 | Próg zmiany slajdu | Ile procent slajdu musi się zmienić, żeby był to nowy slajd. Gdy łapie za dużo, zwiększ wartość. Gdy gubi slajdy, zmniejsz ją. |
 | Wygląd | Systemowy (dopasowuje się do jasnego lub ciemnego motywu Windows), Jasny albo Ciemny. |
-| Model AI | Domyślnie **Bielik 11B** (polski). Alternatywy: `gemma3:12b`, `qwen3:14b`. Model pobierzesz przyciskiem „Pobierz”. |
+| AI | **Na tym komputerze** (domyślnie Bielik 11B – polski model; pobierzesz go przyciskiem „Pobierz”), **W chmurze** (dostawca, model dokładny i szybki, wysyłanie obrazów slajdów) albo **Ollama** (własne modele, np. `gemma3:12b`, `qwen3:14b`). Zobacz [AI na komputerze albo w chmurze](#ai-na-komputerze-albo-w-chmurze). |
 | Notatki po nagraniu | Wyłącz, jeśli wolisz generować notatki ręcznie, np. wieczorem. |
 
 Gdzie są pliki: `Dokumenty\Wykłady\<data> <tytuł>\`, w folderze każdego wykładu: `audio.opus`, `transcript.jsonl`, `slides\`, `notes.md`, `notes.html`, `flashcards.json`.
@@ -157,7 +205,13 @@ Gdzie są pliki: `Dokumenty\Wykłady\<data> <tytuł>\`, w folderze każdego wyk�
 - **Brak dźwięku z aplikacji (pasek stoi):** w *Ustawieniach* zmień „Przechwytywanie dźwięku aplikacji” na inną opcję albo wybierz „Cały dźwięk systemowy”.
 - **Transkrypcja jest wolna, „nie nadąża”:** w *Ustawieniach* kliknij „Sprawdź GPU”. Jeśli GPU nie działa, uruchom `Wykłady.exe --setup` (ponowne sprawdzenie i doinstalowanie bibliotek). Możesz też wybrać `large-v3-turbo`.
 - **Okno daje czarne slajdy:** wybierz cały monitor zamiast okna.
-- **Brak notatek, błąd Ollamy:** sprawdź, czy Ollama jest uruchomiona (ikonka lamy w zasobniku systemowym).
+- **Brak notatek:** zobacz baner na ekranie „Nowa notatka” albo stan wykładu w bibliotece – aplikacja pisze, czego brakuje, i daje przycisk naprawy:
+  - *„AI na tym komputerze nie jest jeszcze pobrane”* → **Pobierz** (albo „Przełącz na chmurę”),
+  - *„Silnik AI się nie uruchomił”* → zamknij inne duże programy i kliknij **Spróbuj ponownie**; jeśli to nie pomaga, przełącz się na chmurę,
+  - *„AI w chmurze nie jest połączone z kontem”* / *„czeka na Twoją zgodę”* → **Otwórz ustawienia AI** i zaloguj się albo wklej klucz,
+  - *„Brak internetu…”* → nagrywaj dalej; po powrocie sieci otwórz wykład i kliknij **Spróbuj ponownie**,
+  - *„Limit planu ChatGPT został wykorzystany”* / *„Skończyły się środki…”* → poczekaj na odnowienie limitu, doładuj konto albo kliknij **Zmień AI**,
+  - *Ollama:* sprawdź, czy jest uruchomiona (ikonka lamy w zasobniku systemowym) albo kliknij **Uruchom Ollamę**.
 - Uruchom **`Wykłady.exe --debug`** (np. z wiersza poleceń albo skrótu z dopisanym `--debug`), żeby zobaczyć komunikaty w konsoli. Log znajdziesz też w *Ustawienia → Otwórz log*. Treść błędu możesz wkleić do rozmowy z Claude.
 
 > Pamiętaj o zasadach uczelni dotyczących nagrywania zajęć. Nagrania i notatki zachowaj do własnej nauki.

@@ -94,7 +94,7 @@ class LiveNotes:
             if self.model != main and self.llm.has_model(main):
                 self.model = main            # brak lżejszego modelu – używamy głównego
             else:
-                self.on_status(tr("Notatki na żywo wyłączone: model AI nie jest pobrany (Ustawienia → Notatki AI)."))
+                self.on_status(tr("Notatki na żywo wyłączone: model AI nie jest pobrany (Ustawienia → AI)."))
                 return
         self.available = True
         self.on_status(tr("Notatki na żywo: czekam na pierwszy pełny fragment (zmiana slajdu albo kilka minut mowy)."))

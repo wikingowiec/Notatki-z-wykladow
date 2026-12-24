@@ -51,6 +51,8 @@ class _Flow:
     def __init__(self, path: str, state: str, bare_code: bool, stateless_denial: bool):
         self.path, self.state, self.bare_code, self.stateless_denial = path, state, bare_code, stateless_denial
         self.result: "queue.Queue[dict]" = queue.Queue(maxsize=1)
+        self._taken = False               # pierwszy przyjęty powrót zamyka logowanie – także po odebraniu wyniku
+        self._lock = threading.Lock()
 
     def offer(self, params: dict[str, list[str]]) -> bool:
         """Przyjmij parametry powrotu. False = nie dotyczą tego logowania (czekamy dalej)."""
@@ -69,11 +71,12 @@ class _Flow:
         return self._put(p)
 
     def _put(self, p: dict) -> bool:
-        try:
-            self.result.put_nowait(p)
-            return True
-        except queue.Full:
-            return False
+        with self._lock:
+            if self._taken:
+                return False
+            self._taken = True
+        self.result.put_nowait(p)
+        return True
 
     def paste(self, text: str) -> bool:
         text = text.strip()

@@ -683,6 +683,11 @@ class Uninstaller(QObject):
             from .ai import secrets
             secrets.delete_all()
         else:
+            try:                                # odwołaj sesję ChatGPT w OpenAI – samo skasowanie tokenu by jej nie zamknęło
+                self.progress.emit(min(1.0, self.done / self.total), tr("Wylogowuję z AI w chmurze…"))
+                cloud.logout("chatgpt")         # bez logowania nie łączy się z siecią; bez internetu kończy od razu
+            except Exception:  # noqa: BLE001 – klucze i tak znikają z komputera
+                log.info("Odinstalowanie: nie udało się odwołać sesji ChatGPT")
             cloud.forget_all()
         return "done"
 

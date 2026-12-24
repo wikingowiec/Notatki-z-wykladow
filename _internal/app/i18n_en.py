@@ -698,8 +698,8 @@ EN: dict[str, str] = {
     "Nie udało się zainicjalizować przechwytywania: {last_exc}": "Couldn't initialize capture: {last_exc}",
     "Notatki na żywo wyłączone: Ollama nie działa. Notatki powstaną po zakończeniu.":
         "Live notes off: Ollama isn't running. Notes will be made afterwards.",
-    "Notatki na żywo wyłączone: model AI nie jest pobrany (Ustawienia → Notatki AI).":
-        "Live notes off: the AI model isn't downloaded (Settings → AI notes).",
+    "Notatki na żywo wyłączone: model AI nie jest pobrany (Ustawienia → AI).":
+        "Live notes off: the AI model isn't downloaded (Settings → AI).",
     "Notatki na żywo: czekam na pierwszy pełny fragment (zmiana slajdu albo kilka minut mowy).":
         "Live notes: waiting for the first full part (a slide change or a few minutes of speech).",
     "Notatki na żywo: błąd ({e}) – spróbuję ponownie.": "Live notes: error ({e}) – will try again.",
@@ -1909,6 +1909,9 @@ EN: dict[str, str] = {
         "The AI engine didn’t start. Try again or choose a smaller model in Settings.",
     "Pobrana paczka silnika AI jest nieprawidłowa.": "The downloaded AI engine package is invalid.",
     "Nie udało się rozpakować silnika AI.": "Couldn’t unpack the AI engine.",
+    "Wylogowuję z AI w chmurze…": "Signing out of cloud AI…",
+    "Nie udało się bezpiecznie pobrać pliku – serwer nie pozwolił go sprawdzić. Spróbuj ponownie później.":
+        "Couldn’t download the file safely – the server didn’t let the app verify it. Try again later.",
     "Za mało pamięci, żeby uruchomić ten model AI. Zamknij inne programy albo wybierz mniejszy model w Ustawieniach.":
         "Not enough memory to run this AI model. Close other programs or choose a smaller model in Settings.",
     "Plik modelu AI jest uszkodzony. Usuń go w Ustawieniach i pobierz ponownie.":

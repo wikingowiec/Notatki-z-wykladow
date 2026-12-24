@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, asdict, field
 from pathlib import Path
 
@@ -110,21 +111,31 @@ class Settings:
     @classmethod
     def load(cls) -> "Settings":
         s = cls()
-        if not cls.path().exists():          # świeża instalacja – wartości domyślne
+        if not cls.path().exists():
+            # świeża instalacja – wartości domyślne; ale gdy aplikacja była już zainstalowana (zginął sam plik
+            # ustawień), zostaje dotychczasowe AI, a nie niepobrane „wbudowane”
+            s.ai_mode = _known_ai_mode("", s.ai_mode)
             return s
         s.ai_mode = "ollama"                 # plik sprzed 2.4 (bez „ai_mode”) – zostaje Ollama
+        raw = ""
         try:
-            data = json.loads(cls.path().read_text(encoding="utf-8"))
+            raw = cls.path().read_text(encoding="utf-8")
+            data = json.loads(raw)
             for k, v in data.items():
                 if hasattr(s, k):
                     setattr(s, k, v)
         except Exception:
-            pass
+            # uszkodzony plik (np. zapis przerwany wyłączeniem komputera): nie przełączaj po cichu na Ollamę kogoś,
+            # kto wybrał inne AI
+            s.ai_mode = _known_ai_mode(raw, "ollama")
         return s
 
     def save(self) -> None:
-        try:
-            self.path().write_text(json.dumps(asdict(self), ensure_ascii=False, indent=2), encoding="utf-8")
+        try:                                 # przez plik tymczasowy – przerwany zapis nie zostawia połowy pliku
+            path = self.path()
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(json.dumps(asdict(self), ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, path)
         except Exception:
             pass
 
@@ -132,6 +143,23 @@ class Settings:
         p = Path(self.library_dir)
         p.mkdir(parents=True, exist_ok=True)
         return p
+
+
+def _known_ai_mode(raw: str, default: str) -> str:
+    """Tryb AI, gdy settings.json nie da się odczytać: z resztek pliku, a potem ze znacznika instalacji (setup.json:
+    „ai_choice” zapisuje wybór od 2.4; ukończona instalacja bez niego pochodzi sprzed 2.4, czyli z Ollamą)."""
+    import re
+    m = re.search(r'"ai_mode"\s*:\s*"(builtin|cloud|ollama)"', raw or "")
+    if m:
+        return m.group(1)
+    try:
+        from .setup.state import load_marker
+        marker = load_marker()
+    except Exception:  # noqa: BLE001
+        return default
+    if marker.get("ai_choice") in ("builtin", "cloud", "ollama"):
+        return marker["ai_choice"]
+    return "ollama" if marker.get("complete") else default
 
 
 def log_path() -> Path:

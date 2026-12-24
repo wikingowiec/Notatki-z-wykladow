@@ -9,6 +9,7 @@ import shutil
 import time
 from pathlib import Path
 from typing import Callable, Optional
+from urllib.parse import urlsplit
 
 from ..i18n import tr
 from .base import Cancelled, LLMError
@@ -52,9 +53,12 @@ def _sleep(seconds: float, cancel) -> None:
         time.sleep(0.1)
 
 
-def _linked(r) -> tuple[int, str]:
-    """Hugging Face podaje w pierwszej odpowiedzi (przed przekierowaniem) rozmiar i SHA-256 pliku."""
+def _linked(r, host: str) -> tuple[int, str]:
+    """Hugging Face podaje w pierwszej odpowiedzi (przed przekierowaniem) rozmiar i SHA-256 pliku. Liczy się tylko
+    odpowiedź serwera, o który pytaliśmy (host) – serwery, na które nas przekierowano, nie mogą podać własnej sumy."""
     for x in [*r.history, r]:
+        if (urlsplit(x.url).hostname or "").lower() != host:
+            continue
         tag = x.headers.get("X-Linked-Etag", "").removeprefix("W/").strip('"').lower()
         if re.fullmatch(r"[0-9a-f]{64}", tag):
             size = x.headers.get("X-Linked-Size", "")
@@ -62,11 +66,20 @@ def _linked(r) -> tuple[int, str]:
     return 0, ""
 
 
+def _unsafe() -> LLMError:
+    return LLMError(tr("Nie udało się bezpiecznie pobrać pliku – serwer nie pozwolił go sprawdzić. Spróbuj ponownie "
+                       "później."))
+
+
 def download(url: str, dest: Path, size: int = 0, sha256: str = "",
              progress: Optional[Callable[[int, int], None]] = None, cancel=None) -> None:
     """Pobiera url do dest (gotowy plik pojawia się dopiero po sprawdzeniu). size = dokładny rozmiar albo 0.
-    progress(pobrane, całość). Przerwane pobieranie zostawia .part i następnym razem zaczyna od tego miejsca."""
+    progress(pobrane, całość). Przerwane pobieranie zostawia .part i następnym razem zaczyna od tego miejsca.
+
+    Bezpieczeństwo: adres https musi zostać https na każdym przekierowaniu, a plik bez znanej sumy SHA-256 (z katalogu
+    albo z nagłówka serwera, o który pytaliśmy) nie jest przyjmowany."""
     import requests
+    secure, host = url.lower().startswith("https://"), (urlsplit(url).hostname or "").lower()
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = part_path(dest, url)
     want_sha, total = sha256.lower(), size
@@ -98,7 +111,10 @@ def download(url: str, dest: Path, size: int = 0, sha256: str = "",
                 if have:
                     headers["Range"] = f"bytes={have}-"
                 with requests.get(url, headers=headers, stream=True, timeout=TIMEOUT) as r:
-                    lsize, lsha = _linked(r)
+                    if secure and any(urlsplit(x.url).scheme != "https" for x in [*r.history, r]):
+                        log.error("Pobieranie %s: przekierowanie na adres bez szyfrowania – odrzucam", dest.name)
+                        raise _unsafe()
+                    lsize, lsha = _linked(r, host)
                     want_sha = want_sha or lsha
                     total = total or lsize
                     if r.status_code == 416:            # .part dłuższy niż plik na serwerze albo już cały
@@ -111,6 +127,9 @@ def download(url: str, dest: Path, size: int = 0, sha256: str = "",
                                               name=dest.name, code=r.status_code))
                         raise OSError(f"HTTP {r.status_code}")
                     else:
+                        if secure and not want_sha:             # zanim cokolwiek trafi na dysk
+                            log.error("Pobieranie %s: brak sumy SHA-256 – odrzucam", dest.name)
+                            raise _unsafe()
                         if have and r.status_code != 206:       # serwer nie umie wznawiać
                             restart()
                         length = r.headers.get("Content-Length", "")
@@ -152,6 +171,9 @@ def download(url: str, dest: Path, size: int = 0, sha256: str = "",
                                   "Zacznie się od miejsca, w którym stanęło.")) from e
             _sleep(min(15, 2 ** (fails - 1)), cancel)
     if not want_sha:
+        if secure:                # np. plik był już cały w .part, a serwer nie podał sumy
+            restart()
+            raise _unsafe()
         log.warning("Pobieranie %s: brak sumy SHA-256, sprawdzono tylko rozmiar", dest.name)
     os.replace(part, dest)
     if progress:
