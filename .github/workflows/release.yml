@@ -62,10 +62,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
+          # Opis wydania: plik .github/wydania/<tag>.md, a gdy go nie ma – wiadomość tagu.
+          if [ -s ".github/wydania/$GITHUB_REF_NAME.md" ]; then
+            cp ".github/wydania/$GITHUB_REF_NAME.md" notes.md
+          else
+            git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
+          fi
           [ -s notes.md ] || echo "Wykłady ${{ steps.ver.outputs.version }}" > notes.md
-          gh release create "$GITHUB_REF_NAME" "Wyklady-${{ steps.ver.outputs.version }}-Windows.zip" \
-            --title "Wykłady ${{ steps.ver.outputs.version }}" --notes-file notes.md --verify-tag
+          ZIP="Wyklady-${{ steps.ver.outputs.version }}-Windows.zip"
+          # Wydanie mogło już powstać ręcznie na stronie GitHuba (Releases → Draft a new release → nowy tag):
+          # wtedy tylko uzupełniamy tytuł, opis i paczkę.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "Wykłady ${{ steps.ver.outputs.version }}" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" \
+              --title "Wykłady ${{ steps.ver.outputs.version }}" --notes-file notes.md --verify-tag
+          fi
 
   macos:
     name: Paczka Mac (.dmg) i test dymny
