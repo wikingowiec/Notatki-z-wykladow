@@ -18,7 +18,7 @@ def _appdata_dir() -> Path:
 
 
 def _default_provider() -> str:
-    from .ai.registry import default_provider          # wersja ze Store nie ma logowania kontem ChatGPT
+    from .ai.registry import default_provider          # w wersji ze Store zależy od CHATGPT_IN_STORE
     return default_provider()
 
 

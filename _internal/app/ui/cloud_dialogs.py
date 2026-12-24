@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
+from .. import system
 from ..i18n import tr
 from .controls import label
 from .theme import T, icon_pixmap
@@ -26,6 +27,18 @@ def company(provider: str, base_url: str = "") -> str:
     return {"chatgpt": "OpenAI", "openai": "OpenAI", "anthropic": "Anthropic", "gemini": "Google",
             "openrouter": tr("OpenRouter (i firma, której model wybierzesz)"),
             }.get(provider) or (base_url or tr("serwer pod Twoim adresem"))
+
+
+def browser_name_note(provider: str) -> str:
+    """Zdanie o nazwie widocznej na stronie dostawcy, gdy jest inna niż w oknie aplikacji („Wykłady”); inaczej ""."""
+    from ..ai.cloud_common import APP_TITLE
+    if system.APP_DISPLAY_NAME == APP_TITLE:
+        return ""
+    if provider == "chatgpt":
+        return tr("W przeglądarce aplikacja przedstawi się jako {name}.", name=APP_TITLE)
+    if provider == "openrouter":          # strona OpenRoutera pokazuje nazwę jako etykietę tworzonego klucza
+        return tr("Klucz na stronie OpenRouter będzie się nazywał {name}.", name=APP_TITLE)
+    return ""
 
 
 class _FitDialog(QDialog):
@@ -81,7 +94,8 @@ class ConsentDialog(_FitDialog):
         b.addLayout(_point("info", "accent", tr("Do kogo: {name}", name=who),
                            tr("Obowiązuje regulamin i polityka prywatności tej firmy.") +
                            (" " + tr("W darmowej wersji Google może używać wysłanych treści do ulepszania usług.")
-                            if provider == "gemini" else "")))
+                            if provider == "gemini" else "") +
+                           (" " + note if (note := browser_name_note(provider)) else "")))
         b.addLayout(_point("mic", "green", tr("Czego nie wysyłamy"),
                            tr("Nagranie dźwięku zostaje na komputerze. Mowę zamienia na tekst Twój komputer.")))
         b.addLayout(_point("clock", "accent", tr("Praca w tle"),

@@ -18,15 +18,17 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from PySide6.QtCore import QObject, QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QGuiApplication, QIcon, QPainter, QPen
+from PySide6.QtGui import QFont, QFontMetrics, QGuiApplication, QIcon, QImage, QPainter, QPen, QPixmap
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QComboBox, QCompleter, QHBoxLayout, QLineEdit, QMenu, QMessageBox, QProgressBar,
                                QPushButton, QSizePolicy, QVBoxLayout, QWidget)
 
 from .. import perf
+from ..ai.registry import provider_title
 from ..i18n import gb as gb_text
 from ..i18n import tr
 from . import theme as TH
-from .cloud_dialogs import ChatGPTNotice, ConsentDialog, open_url
+from .cloud_dialogs import ChatGPTNotice, ConsentDialog, browser_name_note, open_url
 from .controls import (AdaptiveBox, GroupSection, StatusDot, ToggleSwitch, editable_combo, hbox, label, set_icon,
                        show_if)
 from .profile_card import common_px, fit_title, same_titles
@@ -709,9 +711,104 @@ def retry_engine(settings) -> str:
 
 
 # ---------------------------------------------------------------------------------------------- chmura
+# Ikony dostawców. Znaków firmowych nie rysujemy ani nie dołączamy – oficjalne pliki wgrywa autor (icons/providers/
+# README.md). Bez pliku: neutralny kafelek z pierwszą literą nazwy.
+ICONS_DIR = Path(__file__).with_name("icons")
+
+
+def provider_icon_file(pid: str, dark: bool) -> Optional[Path]:
+    """Plik ikony na ciemne (dark) albo jasne tło; None = nie ma. Dla ChatGPT działają też starsze nazwy
+    icons/chatgpt.svg i icons/chatgpt-white.svg."""
+    d = ICONS_DIR / "providers"
+    old = {"": ICONS_DIR / "chatgpt.svg", "-dark": ICONS_DIR / "chatgpt-white.svg"} if pid == "chatgpt" else {}
+    for suffix in ("-dark", "") if dark else ("",):
+        for f in (d / f"{pid}{suffix}.svg", d / f"{pid}{suffix}.png", old.get(suffix)):
+            if f is not None and f.is_file():
+                return f
+    return None
+
+
+def _load_icon(f: Path, px: int) -> Optional[QImage]:
+    """Obraz wpisany w kwadrat px × px (z zachowaniem proporcji); None, gdy pliku nie da się odczytać."""
+    out = QImage(px, px, QImage.Format.Format_ARGB32_Premultiplied)
+    out.fill(Qt.GlobalColor.transparent)
+    svg = QSvgRenderer(str(f)) if f.suffix == ".svg" else None
+    img = QImage() if svg else QImage(str(f))
+    size = svg.defaultSize() if svg else img.size()
+    if (svg and not svg.isValid()) or size.isEmpty():
+        log.warning("ikona dostawcy: nie da się odczytać %s", f.name)
+        return None
+    s = size.scaled(px, px, Qt.AspectRatioMode.KeepAspectRatio)
+    r = QRectF((px - s.width()) / 2, (px - s.height()) / 2, s.width(), s.height())
+    p = QPainter(out)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    if svg:
+        svg.render(p, r)
+    else:
+        p.drawImage(r.topLeft(), img.scaled(s, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                            Qt.TransformationMode.SmoothTransformation))
+    p.end()
+    return out
+
+
+def _too_dark(img: QImage) -> bool:
+    """Czy znak jest (prawie) czarny – na ciemnym tle nie byłoby go widać."""
+    small = img.scaled(16, 16, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    px = [small.pixelColor(x, y) for x in range(16) for y in range(16)]
+    alpha = sum(c.alphaF() for c in px)
+    return alpha > 0 and sum(c.lightnessF() * c.alphaF() for c in px) / alpha < 0.25
+
+
+def provider_icon(pid: str, size: int, dark: bool, dpr: float = 2.0) -> QPixmap:
+    """Ikona dostawcy: z pliku, a gdy go nie ma (albo jest uszkodzony) – kafelek z literą w kolorach motywu.
+    Czarny znak bez wersji „-dark” dostaje na ciemnym tle jasną podkładkę (samego znaku nie zmieniamy)."""
+    t, f = T(), provider_icon_file(pid, dark)
+    letter = provider_title(pid)[:1].upper()
+    key = ("provider", pid, str(f or ""), letter, size, dark, dpr, t.surface2, t.text2)
+    pm = TH._pixmap_cache.get(key)
+    if pm is not None:
+        return pm
+    px = max(1, round(size * dpr))
+    img = _load_icon(f, px) if f else None
+    out = QImage(px, px, QImage.Format.Format_ARGB32_Premultiplied)
+    out.fill(Qt.GlobalColor.transparent)
+    p = QPainter(out)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    edge = max(1.0, dpr)
+    box = QRectF(0, 0, px, px).adjusted(edge / 2, edge / 2, -edge / 2, -edge / 2)
+    if img is None:
+        p.setPen(QPen(qcolor(t.line2), edge))
+        p.setBrush(qcolor(t.surface2))
+        p.drawRoundedRect(box, px * 0.24, px * 0.24)
+        font = QFont(TH.UI_FAMILY)
+        font.setPixelSize(max(1, round(px * 0.5)))
+        font.setWeight(QFont.Weight.DemiBold)
+        p.setFont(font)
+        p.setPen(qcolor(t.text2))
+        # wyśrodkowany kształt litery, a nie jej wiersz (ten ma zapas na ogonki i litera siedziałaby za wysoko)
+        g = QFontMetrics(font).tightBoundingRect(letter)
+        p.drawText(QPointF((px - g.width()) / 2 - g.x(), (px - g.height()) / 2 - g.y()), letter)
+    elif dark and _too_dark(img):
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(qcolor("#FFFFFF"))
+        p.drawRoundedRect(QRectF(0, 0, px, px), px * 0.24, px * 0.24)
+        m = px * 0.14
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        p.drawImage(QRectF(m, m, px - 2 * m, px - 2 * m), img)
+    else:
+        p.drawImage(0, 0, img)
+    p.end()
+    pm = QPixmap.fromImage(out)
+    pm.setDevicePixelRatio(dpr)
+    TH._pixmap_cache[key] = pm
+    return pm
+
+
 class _ProviderRow(QWidget):
-    """Wiersz dostawcy: kółko wyboru, nazwa, opis, cena."""
+    """Wiersz dostawcy: kółko wyboru, ikona, nazwa, opis, cena. Zwinięta lista = nagłówek wybranego dostawcy."""
     clicked = Signal(str)
+    ICON, ICON_X, ICON_Y = 28, 44, 10            # ciasno, bo w oknie 720 px opisy mają się zmieścić bez łamania
+    TEXT_X = ICON_X + ICON + 8
 
     def __init__(self, info):
         super().__init__()
@@ -720,8 +817,9 @@ class _ProviderRow(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAccessibleName(info.name)
         v = QVBoxLayout(self)
-        v.setContentsMargins(46, 8, 16, 8)
+        v.setContentsMargins(self.TEXT_X, 8, 16, 8)
         v.setSpacing(1)
+        self.setMinimumHeight(self.ICON + 2 * self.ICON_Y)
         v.addWidget(label(info.name, "headline"))
         self.details = [label(info.description, "footnote", wrap=True), label(info.price, "caption", wrap=True)]
         for x in self.details:
@@ -748,7 +846,8 @@ class _ProviderRow(QWidget):
         if self.hasFocus():
             p.setPen(QPen(qcolor(t.accent, 120), 1, Qt.PenStyle.DashLine))
             p.drawRoundedRect(QRectF(self.rect()).adjusted(4, 3, -4, -3), 6, 6)
-        c = QRectF(17, 12, 17, 17)
+        p.drawPixmap(self.ICON_X, self.ICON_Y, provider_icon(self.info.id, self.ICON, t.dark, self.devicePixelRatioF()))
+        c = QRectF(17, self.ICON_Y + (self.ICON - 17) / 2, 17, 17)
         p.setPen(QPen(qcolor(t.accent if self.on else t.line2), 1.6))
         p.setBrush(qcolor(t.accent if self.on else t.surface))
         p.drawEllipse(c)
@@ -759,14 +858,9 @@ class _ProviderRow(QWidget):
         p.end()
 
 
-# Logo ChatGPT na przycisku: nie mamy oficjalnego pliku, więc go nie rysujemy ani nie udajemy. Gdy autor dostanie plik
-# od OpenAI (wytyczne marki „Sign in with ChatGPT”), wystarczy zapisać go tutaj – przycisk sam go pokaże. Plik ma być
-# jednobarwny: czarny w chatgpt.svg, a biały wariant (na czarny przycisk w jasnym motywie) w chatgpt-white.svg.
-CHATGPT_ICON = Path(__file__).with_name("icons") / "chatgpt.svg"
-
-
 def style_chatgpt_button(b: QPushButton) -> None:
-    """Przycisk w kolorach dostawcy, nie motywu: czarny na jasnym tle, biały na ciemnym (czarny zlewał się z kartą)."""
+    """Przycisk w kolorach dostawcy, nie motywu: czarny na jasnym tle, biały na ciemnym (czarny zlewał się z kartą).
+    Logo tylko z pliku (provider_icon_file) – kafelka z literą tu nie ma, bo udawałby logo."""
     def paint():
         import shiboken6
         if not shiboken6.isValid(b):
@@ -777,10 +871,8 @@ def style_chatgpt_button(b: QPushButton) -> None:
         b.setStyleSheet(f"QPushButton {{ background: {bg}; color: {fg}; border: 1px solid {edge}; }} "
                         f"QPushButton:hover {{ background: {hover}; }} "
                         f"QPushButton:focus {{ border: 2px solid {T().accent}; }}")
-        white = CHATGPT_ICON.with_name("chatgpt-white.svg")
-        icon = CHATGPT_ICON if dark or not white.is_file() else white
-        if icon.is_file():
-            b.setIcon(QIcon(str(icon)))
+        if provider_icon_file("chatgpt", not dark):         # tło przycisku jest odwrotne niż motyw
+            b.setIcon(QIcon(provider_icon("chatgpt", 18, not dark)))
             b.setIconSize(QSize(18, 18))
     paint()
     TH.theme().changed.connect(paint)
@@ -830,7 +922,7 @@ class CloudPanel(QWidget):
         self.btn_more = QPushButton(tr("Zmień dostawcę"))
         self.btn_more.setObjectName("plain")
         self.btn_more.clicked.connect(self._expand)
-        self.more_box = hbox(self.btn_more, "stretch", margins=(38, 0, 0, 8))
+        self.more_box = hbox(self.btn_more, "stretch", margins=(_ProviderRow.ICON_X - 8, 0, 0, 8))
         self.g_prov.inner.addWidget(self.more_box)
         v.addWidget(self.g_prov)
 
@@ -1217,7 +1309,7 @@ class CloudPanel(QWidget):
             self.acc.deleteLater()
         self.acc = w = QWidget()
         v = QVBoxLayout(w)
-        v.setContentsMargins(46, 2, 16, 14)
+        v.setContentsMargins(_ProviderRow.ICON_X, 2, 16, 14)
         v.setSpacing(10)
         info = self.infos[self.sel]
         if self.phase == "wait":
@@ -1252,6 +1344,8 @@ class CloudPanel(QWidget):
             style_chatgpt_button(b)
         hint = tr("Zaloguj się kontem ChatGPT. Strona logowania otworzy się w przeglądarce.") if chatgpt else \
             tr("Strona logowania otworzy się w przeglądarce.")
+        if browser_name_note(info.id):         # krótko – trzeci wiersz zabrałby miejsce liście w małym oknie instalatora
+            hint = tr("Strona logowania otworzy się w przeglądarce. Zobaczysz tam nazwę {name}.", name=self.cloud.APP_TITLE)
         box = AdaptiveBox(threshold=430, spacing=14, vspacing=8)
         box.add(b, 0, align_v=Qt.AlignmentFlag.AlignLeft)
         box.add(label(hint, "footnote", wrap=True), 1)
@@ -1262,6 +1356,8 @@ class CloudPanel(QWidget):
 
     def _waiting(self, v: QVBoxLayout):
         v.addWidget(label(tr("Otwieram przeglądarkę… dokończ logowanie w przeglądarce."), "headline", wrap=True))
+        if note := browser_name_note(self.sel):
+            v.addWidget(label(note, "footnote", wrap=True))
         bar = QProgressBar()
         bar.setTextVisible(False)
         bar.setRange(0, 0)

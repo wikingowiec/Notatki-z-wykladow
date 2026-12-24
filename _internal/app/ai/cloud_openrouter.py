@@ -37,7 +37,7 @@ class OpenRouterBackend(ChatCompletionsBackend):
 
     def _headers(self) -> dict:
         # nazwa i strona aplikacji (nie użytkownika) – tak prosi OpenRouter; nagłówki tylko w ASCII
-        return {**bearer(self), "HTTP-Referer": APP_URL, "X-Title": "Wyklady"}
+        return {**bearer(self), "HTTP-Referer": APP_URL, "X-Title": APP_TITLE}
 
     def _body(self, ask: Ask) -> dict:
         body = super()._body(ask)

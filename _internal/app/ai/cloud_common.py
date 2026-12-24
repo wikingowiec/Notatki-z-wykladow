@@ -25,8 +25,10 @@ from .base import Cancelled, JsonEnd, LLMBackend, LLMError, strip_think
 
 log = logging.getLogger(__name__)
 
-APP_TITLE = "Wykłady"  # i18n: nie
-APP_URL = "https://github.com/wikingowiec/Notatki-z-wykladow"
+# Jedna stała nazwa i strona aplikacji dla dostawców (rejestracja ChatGPT, OpenRouter) – ta sama w wersji z GitHuba i ze
+# Sklepu, tylko ASCII (idzie w nagłówkach). Nazwa w oknie aplikacji to osobna sprawa: system.APP_DISPLAY_NAME.
+APP_TITLE = "SlideScribe"
+APP_URL = "https://slidescribe.wystrychowski.pl"
 ATTEMPTS = 4                  # razem z pierwszą próbą
 MAX_WAIT = 60.0               # dłuższego Retry-After nie czekamy – mówimy użytkownikowi
 BACKOFF = (1.0, 3.0, 8.0)     # odczekanie, gdy serwer nie podał Retry-After

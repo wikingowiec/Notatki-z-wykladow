@@ -40,13 +40,14 @@ class LLMChoice:
     label: str               # do pokazania, np. „Ollama · bielik-11b-v3.0-instruct”
 
 
-# Logowanie kontem ChatGPT w paczce z Microsoft Store: warunki OpenAI nie rozstrzygają, czy wolno je oferować w aplikacji
-# rozprowadzanej przez sklepy. Dopóki OpenAI tego nie potwierdzi – wyłączone. Po potwierdzeniu: True (to jedyne miejsce).
-CHATGPT_IN_STORE = False
+# Logowanie kontem ChatGPT także w paczce z Microsoft Store – decyzja autora z 24.12.2026: aplikacja jest i pozostanie
+# darmowa i open source, tak samo w Sklepie jak na GitHubie. Warunki OpenAI nie mówią nic o sklepach, więc przełącznik
+# zostaje: gdyby OpenAI odpowiedziało odmownie, wystarczy tu False (to jedyne miejsce).
+CHATGPT_IN_STORE = True
 
 
 def chatgpt_login_allowed() -> bool:
-    """Czy w tej wersji aplikacji można używać dostawcy „chatgpt” (wersja z GitHuba – zawsze)."""
+    """Czy w tej wersji aplikacji można używać dostawcy „chatgpt” (z GitHuba – zawsze, ze Sklepu – CHATGPT_IN_STORE)."""
     return CHATGPT_IN_STORE or not system.IS_STORE
 
 
@@ -179,9 +180,14 @@ def role_models(settings, roles) -> list[tuple[str, str]]:
     return out
 
 
+def provider_title(provider: str) -> str:
+    """Krótka nazwa dostawcy: „ChatGPT”, „OpenRouter”, „własny adres”…"""
+    return _PROVIDERS.get(provider) or tr("własny adres")
+
+
 def provider_name(settings) -> str:
-    """Nazwa dostawcy z ustawień do pokazania: „ChatGPT”, „OpenRouter”, „własny adres”…"""
-    return _PROVIDERS.get(_provider(settings)) or tr("własny adres")
+    """Nazwa dostawcy z ustawień do pokazania."""
+    return provider_title(_provider(settings))
 
 
 def ai_label(settings) -> str:

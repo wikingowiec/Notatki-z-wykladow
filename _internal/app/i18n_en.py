@@ -2012,6 +2012,10 @@ EN: dict[str, str] = {
     "Zaloguj się kontem ChatGPT. Strona logowania otworzy się w przeglądarce.":
         "Sign in with your ChatGPT account. The sign-in page opens in your browser.",
     "Strona logowania otworzy się w przeglądarce.": "The sign-in page opens in your browser.",
+    "Strona logowania otworzy się w przeglądarce. Zobaczysz tam nazwę {name}.":
+        "The sign-in page opens in your browser. It will show the name {name}.",
+    "W przeglądarce aplikacja przedstawi się jako {name}.": "In the browser, the app will appear as {name}.",
+    "Klucz na stronie OpenRouter będzie się nazywał {name}.": "On the OpenRouter page, the key will be named {name}.",
     "Otwórz ponownie": "Open again",
     "Skopiuj adres": "Copy address",
     "Wklej adres z przeglądarki": "Paste the address from the browser",
